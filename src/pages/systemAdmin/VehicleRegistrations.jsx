@@ -8,14 +8,13 @@ import PaginationFooter, { PaginationRegion } from '../../components/common/Pagi
 import RefreshButton from '../../components/common/RefreshButton';
 import { AlertTriangle, Briefcase, Car, CheckCircle2, Filter, Mail, Phone, Search, User, Users, X, XCircle, ChevronDown, Loader2, RefreshCw, ScanSearch } from 'lucide-react';
 import { FaBicycle, FaCar, FaMotorcycle } from 'react-icons/fa';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import {
     getAdminVehicleRegistrations,
     getUserById,
-    getUsers,
     resyncVehicleRegistration,
     resyncAllVehicleRegistrations,
     reconcileHgvisionPlates,
@@ -54,6 +53,8 @@ const normaliseOwner = (owner) => {
         phoneNumber:  owner.phoneNumber  || owner.phone_number  || owner.phone || owner.user?.phoneNumber || '',
         department:   owner.department?.departmentName || owner.department || owner.departmentName || owner.department_name || owner.user?.department || '',
         employeeCode: owner.employeeCode || owner.employee_code || owner.user?.employeeCode || '',
+        // Ảnh đại diện lấy thẳng từ API danh sách xe (trước đây tra trong 1.000 user tải sẵn → thiếu ảnh).
+        avatarUrl:    owner.avatarUrl    || owner.avatar_url    || owner.user?.avatarUrl || null,
     };
 };
 
@@ -68,9 +69,9 @@ const formatDateTime = (iso) => {
 
 // ─── stat card ─────────────────────────────────────────────────────────────
 
-const StatCard = ({ icon, label, value, colorCls, loading, onClick, selected, hint }) => (
+const StatCard = ({ icon, label, value, colorCls, loading, onClick, selected, hint, title }) => (
     <StatisticCard icon={icon} label={label} value={value} tone={statisticTone(colorCls)} loading={loading}
-        onClick={onClick} selected={selected} helper={hint} />
+        onClick={onClick} selected={selected} helper={hint} title={title} />
 );
 
 // ─── main component ─────────────────────────────────────────────────────────
@@ -80,10 +81,11 @@ const VehicleRegistrations = () => {
     const [loading, setLoading]             = useState(true);
     const [error, setError]                 = useState(null);
     const [meta, setMeta]                   = useState(null);
-    const [usersMap, setUsersMap]           = useState({});
 
-    const [filters, setFilters] = useState({ page: 1, limit: 10, search: '', status: '', vehicleType: '', owner: '' });
-    const [showOwnerFilter, setShowOwnerFilter] = useState(false);
+    const [filters, setFilters] = useState({ page: 1, limit: 10, search: '', status: '', vehicleType: '' });
+    // Ô Tìm kiếm đã tìm theo tên/email chủ xe → thẻ "Số chủ xe" chỉ đưa con trỏ vào ô này
+    // (không mở thêm ô lọc riêng, bộ lọc giữ cố định 3 ô).
+    const searchInputRef = useRef(null);
 
     // owner modal
     const [selectedOwner,      setSelectedOwner]      = useState(null);
@@ -197,20 +199,6 @@ const VehicleRegistrations = () => {
         }
     };
 
-    // usersMap — one-time, for avatar resolution
-    useEffect(() => {
-        (async () => {
-            try {
-                const res = await getUsers({ limit: 1000 });
-                if (res?.success && res.data) {
-                    const map = {};
-                    (Array.isArray(res.data) ? res.data : res.data.users || []).forEach(u => { map[u.id] = u; });
-                    setUsersMap(map);
-                }
-            } catch (_) {}
-        })();
-    }, []);
-
     // silent polling every 60s
     useEffect(() => {
         const id = setInterval(() => fetchRegistrations(filters, true), 60000);
@@ -219,9 +207,18 @@ const VehicleRegistrations = () => {
 
     // ── derived stats ───────────────────────────────────────────────────────
 
-    const activeCount   = registrations.filter(r => (r.status || '').toLowerCase() === 'active').length;
-    const disabledCount = registrations.filter(r => (r.status || '').toLowerCase() === 'disabled').length;
-    const uniqueOwners  = new Set(registrations.map(r => r.owner?.userId || r.owner?.user_id || r.owner?.id).filter(Boolean)).size;
+    // BE trả meta.summary đếm trên TOÀN BỘ kết quả lọc (không chỉ trang đang xem; bỏ qua lọc trạng
+    // thái để 2 thẻ trạng thái luôn đủ số). BE cũ chưa có summary → tạm đếm trên trang hiện tại.
+    // Chỉ lần tải ĐẦU (chưa có dữ liệu) mới hiện khung chờ. Các lần sau (bấm thẻ, lọc, đổi trang)
+    // giữ nguyên số liệu & các dòng cũ, chỉ làm mờ bảng → trang không co giãn / nhảy cuộn.
+    const initialLoading = loading && !meta;
+    const refreshing     = loading && !!meta;
+    const summary       = meta?.summary;
+    const totalCount    = summary?.total ?? meta?.total ?? registrations.length;
+    const activeCount   = summary?.active ?? registrations.filter(r => (r.status || '').toLowerCase() === 'active').length;
+    const disabledCount = summary?.disabled ?? registrations.filter(r => (r.status || '').toLowerCase() === 'disabled').length;
+    const uniqueOwners  = summary?.owners ?? new Set(registrations.map(r => r.owner?.userId || r.owner?.user_id || r.owner?.id).filter(Boolean)).size;
+    const pageOnlyHint  = summary ? undefined : 'Trong trang hiện tại';
 
     // ── owner modal ─────────────────────────────────────────────────────────
 
@@ -310,22 +307,22 @@ const VehicleRegistrations = () => {
 
             {/* ── Stat cards ── */}
             <StatisticGrid columns={4} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard icon={Car} label="Tổng phương tiện" value={meta?.total ?? registrations.length}
-                    colorCls="bg-indigo-50 text-indigo-600" loading={loading}
-                    selected={!filters.status && !filters.search && !filters.vehicleType && !filters.owner && !showOwnerFilter}
-                    onClick={() => { setShowOwnerFilter(false); setFilters(prev => ({ ...prev, page: 1, search: '', status: '', vehicleType: '', owner: '' })); }} />
+                <StatCard icon={Car} label="Tổng phương tiện" value={totalCount}
+                    colorCls="bg-indigo-50 text-indigo-600" loading={initialLoading}
+                    selected={!filters.status && !filters.search && !filters.vehicleType}
+                    onClick={() => setFilters(prev => ({ ...prev, page: 1, search: '', status: '', vehicleType: '' }))} />
                 <StatCard icon={CheckCircle2} label="Đang hoạt động" value={activeCount}
-                    colorCls="bg-emerald-50 text-emerald-600" loading={loading}
-                    selected={filters.status === 'active'} hint="Trong trang hiện tại"
+                    colorCls="bg-emerald-50 text-emerald-600" loading={initialLoading}
+                    selected={filters.status === 'active'} hint={pageOnlyHint}
                     onClick={() => handleFilterChange('status', filters.status === 'active' ? '' : 'active')} />
                 <StatCard icon={XCircle} label="Vô hiệu" value={disabledCount}
-                    colorCls="bg-red-50 text-red-500" loading={loading}
-                    selected={filters.status === 'disabled'} hint="Trong trang hiện tại"
+                    colorCls="bg-red-50 text-red-500" loading={initialLoading}
+                    selected={filters.status === 'disabled'} hint={pageOnlyHint}
                     onClick={() => handleFilterChange('status', filters.status === 'disabled' ? '' : 'disabled')} />
                 <StatCard icon={Users} label="Số chủ xe" value={uniqueOwners}
-                    colorCls="bg-blue-50 text-action-blue" loading={loading}
-                    selected={showOwnerFilter} hint="Trong trang hiện tại"
-                    onClick={() => { setShowOwnerFilter(prev => !prev); handleFilterChange('owner', ''); }} />
+                    colorCls="bg-blue-50 text-action-blue" loading={initialLoading}
+                    hint={pageOnlyHint} title="Tìm xe theo tên hoặc email chủ xe"
+                    onClick={() => searchInputRef.current?.focus()} />
             </StatisticGrid>
 
             {/* ── Error ── */}
@@ -349,6 +346,7 @@ const VehicleRegistrations = () => {
                     <FilterField label="Tìm kiếm" className="lg:col-span-2"><div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue pointer-events-none" />
                         <input
+                            ref={searchInputRef}
                             type="text"
                             placeholder="Tên / Email / Biển số..."
                             value={filters.search}
@@ -356,19 +354,6 @@ const VehicleRegistrations = () => {
                             className="w-full pl-9 pr-3 py-2.5 bg-cloud-mist border border-platinum-tint rounded-xl text-sm text-midnight-indigo focus:ring-2 focus:ring-action-blue/20 focus:border-action-blue outline-none transition-all"
                         />
                     </div></FilterField>
-
-                    {showOwnerFilter && (
-                        <FilterField label="Chủ xe"><div className="relative">
-                            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue pointer-events-none" />
-                            <input
-                                type="text"
-                                placeholder="Tên hoặc email chủ xe..."
-                                value={filters.owner}
-                                onChange={(e) => handleFilterChange('owner', e.target.value)}
-                                className="w-full pl-9 pr-3 py-2.5 border border-platinum-tint rounded-xl text-sm"
-                            />
-                        </div></FilterField>
-                    )}
 
                     {/* status filter */}
                     <FilterField label="Trạng thái"><div className="relative">
@@ -425,8 +410,8 @@ const VehicleRegistrations = () => {
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider text-center">Trạng thái</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-platinum-tint">
-                            {loading ? (
+                        <tbody className={`divide-y divide-platinum-tint transition-opacity ${refreshing ? 'camai-refreshing' : ''}`} aria-busy={loading || undefined}>
+                            {initialLoading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} className="animate-pulse">
                                         <td className="px-6 py-4"><div className="h-3.5 bg-gray-200 rounded w-24" /></td>
@@ -465,8 +450,7 @@ const VehicleRegistrations = () => {
                                         const owner        = reg.owner;
                                         const ownerName    = owner?.fullName || owner?.full_name || 'Không rõ';
                                         const ownerEmail   = owner?.email || 'Chưa cung cấp';
-                                        const ownerId      = owner?.userId || owner?.user_id || owner?.id;
-                                        const resolvedUser = (ownerId && usersMap[ownerId]) || normaliseOwner(owner);
+                                        const resolvedUser = normaliseOwner(owner);
                                         const vm           = getVehicleMeta(reg.vehicle_type);
                                         const sm           = getStatusMeta(reg.status);
                                         const { date, time } = formatDateTime(reg.created_at);

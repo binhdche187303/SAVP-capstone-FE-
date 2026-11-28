@@ -17,6 +17,8 @@ import {
     approveMeeting,
     getRooms,
 } from '../../service/businessAdminServices';
+import useRefreshState from '../../hooks/useRefreshState';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const STATUS_BADGE = {
     draft:            { label: 'Bản nháp',    className: 'bg-slate-100 text-slate-600' },
@@ -33,6 +35,7 @@ const MeetingManagement = () => {
     const [meetingsList, setMeetingsList] = useState([]);
     const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { initialLoading, refreshing } = useRefreshState(loading);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
     const [confirm, setConfirm] = useState(null);
@@ -66,7 +69,7 @@ const MeetingManagement = () => {
 
     const loadRooms = useCallback(async () => {
         try {
-            const res = await getRooms({ limit: 100 });
+            const res = await fetchAllPages(getRooms);
             if (res?.success) setRooms(res.data || []);
         } catch {
             setRooms([]);
@@ -386,8 +389,8 @@ const MeetingManagement = () => {
             </div>
 
             {/* Meetings Table */}
-            <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden">
-                {loading ? (
+            <div className={`bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden${refreshing ? ' camai-refreshing' : ''}`}>
+                {initialLoading ? (
                     <div className="flex flex-col items-center justify-center p-12">
                         <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
                         <p className="mt-4 text-slate-blue text-sm">Đang tải danh sách cuộc họp...</p>

@@ -11,6 +11,8 @@ import { Activity, AlertTriangle, ArrowLeft, Calendar, Clock, Search, Users, Map
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getMeetings, getDepartments } from '../../service/businessAdminServices';
 import MeetingPresenceIVSS from '../../components/meeting/MeetingPresenceIVSS';
+import useRefreshState from '../../hooks/useRefreshState';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 
 const formatDateTime = (iso) => {
@@ -54,6 +56,7 @@ const MeetingAttendanceAdmin = () => {
 
     const [meetings, setMeetings] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { initialLoading } = useRefreshState(loading);
     const [error, setError] = useState(null);
     const [search, setSearch] = useState('');
     const [fromDate, setFromDate] = useState(toLocalDateStr(firstOfMonth));
@@ -94,7 +97,7 @@ const MeetingAttendanceAdmin = () => {
     }, [fromDate, toDate, search, selectedDeptId, countRefresh]);
 
     useEffect(() => {
-        getDepartments({ limit: 100 }).then((res) => {
+        fetchAllPages(getDepartments).then((res) => {
             if (res?.success) {
                 const items = res.data?.items || res.data || [];
                 setDepartments(items);
@@ -301,7 +304,7 @@ const MeetingAttendanceAdmin = () => {
                     />
                 </div>
 
-                {loading ? (
+                {initialLoading ? (
                     <div className="p-8 flex flex-col items-center gap-3">
                         <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
                         <span data-ui-text="primary" className="text-xs text-slate-blue font-semibold">Đang tải danh sách cuộc họp...</span>

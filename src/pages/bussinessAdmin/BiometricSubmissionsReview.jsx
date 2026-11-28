@@ -21,6 +21,7 @@ import { getUserById } from "../../service/businessAdminServices";
 import UserAvatar from "../../components/common/UserAvatar";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { useDebouncedValue, useInstantFilter } from "../../hooks/useInstantSearch";
+import fetchAllPages from '../../utils/fetchAllPages';
 
 // [2026-11-23] Hậu kiểm FaceID: hồ sơ quét webcam được TỰ DUYỆT; trang này chỉ xem lại
 // hồ sơ "Cần kiểm tra" (bị gắn cờ trùng định danh) và cho phép "Gỡ" / "Chấp nhận".
@@ -443,7 +444,7 @@ const BiometricSubmissionsReview = () => {
     useEffect(() => {
         (async () => {
             try {
-                const res = await getDepartments({ limit: 100 });
+                const res = await fetchAllPages(getDepartments);
                 if (res?.success) setDepartments(res.data || []);
             } catch {}
         })();

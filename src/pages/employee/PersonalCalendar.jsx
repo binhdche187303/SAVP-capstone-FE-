@@ -19,6 +19,7 @@ import { calendarViewRange, dateKey } from '../../utils/calendarRange';
 import { toCalendarTypeKey } from '../../utils/calendarType';
 import MockMyMeetingAttendance from './MockMyMeetingAttendance';
 import MyMeetingAttendance from './MyMeetingAttendance';
+import useRefreshState from '../../hooks/useRefreshState';
 
 const STATUS_CONFIG = {
     draft: { label: 'Bản nháp', bg: 'bg-slate-50 text-slate-600 border-slate-200', dot: 'bg-slate-400', icon: Clock },
@@ -60,6 +61,7 @@ const PersonalCalendar = () => {
     const [meetings, setMeetings] = useState([]);
     const [nowTs, setNowTs] = useState(Date.now());
     const [loading, setLoading] = useState(true);
+    const { initialLoading } = useRefreshState(loading);
     const [error, setError] = useState(null);
     const [statusFilter, setStatusFilter] = useState(''); // all, scheduled, in_progress, cancelled
     const scheduleVersion = useRef(0);
@@ -381,7 +383,7 @@ const PersonalCalendar = () => {
                         </div>
                     )}
 
-                    {loading ? (
+                    {initialLoading ? (
                         <div className="flex flex-col items-center justify-center p-20 min-h-[400px]">
                             <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
                             <p className="mt-3 text-slate-blue text-xs font-semibold">Đang tải lịch trình...</p>

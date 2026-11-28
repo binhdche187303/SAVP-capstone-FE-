@@ -20,6 +20,7 @@ import { getCampusMap } from "../../service/campusService";
 import { getDevices, getRooms, getZones } from "../../service/sysAdminServices";
 import { buildPlan, placeCameras, savedLayout } from "../../utils/floorPlan";
 import SharedStatCard, { toneOf } from '../../components/common/StatCard';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 // Sơ đồ camera 3D (Campus Digital Twin). Camera, trạng thái, zone, phòng, cảnh báo: dữ liệu thật từ BE.
 // Hình khối khuôn viên: cấu hình tĩnh đồ lại từ bản vẽ (campusModel). Mặt bằng tầng: buildPlan như sơ đồ 2D.
@@ -62,9 +63,9 @@ const CameraTwin = () => {
     if (!silent) setLoading(true);
     try {
       const [zRes, rRes, dRes, mRes] = await Promise.all([
-        getZones({ limit: 100 }),
-        getRooms({ limit: 100 }),
-        getDevices({ limit: 100 }),
+        fetchAllPages(getZones),
+        fetchAllPages(getRooms),
+        fetchAllPages(getDevices),
         getCampusMap(),
       ]);
       if (dRes && dRes.success === false) throw new Error(dRes.message || "Không tải được danh sách thiết bị.");

@@ -27,6 +27,8 @@ import RoomUtilizationDetailsModal, {
     mapRoomUtilizationRows,
     rankRoomUtilizationRows,
 } from '../../components/analytics/RoomUtilizationDetailsModal';
+import useRefreshState from '../../hooks/useRefreshState';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 // ─── Design tokens (DESIGN.md — Sky Blueprint / Light Theme) ─────────────────
 
@@ -407,6 +409,7 @@ const DashBoard = () => {
     const userStr = localStorage.getItem('user');
     const currentUser = userStr ? JSON.parse(userStr) : null;
     const [loading, setLoading] = useState(true);
+    const { initialLoading } = useRefreshState(loading);
     const [error,   setError]   = useState(null);
     const [lastUpdated, setLastUpdated] = useState(null);
     const [showOffline, setShowOffline] = useState(false);
@@ -455,7 +458,7 @@ const DashBoard = () => {
             roomRes, attendanceRes, trendRes, auditRes,
         ] = await Promise.allSettled([
             getBusinessAdminSummary(),
-            getDevices({ limit: 100 }),
+            fetchAllPages(getDevices),
             getSecurityAlerts({ status: 'new', limit: 5 }),
             getAdminVehicleTrafficStats({
                 from: todayStart.toISOString(),
@@ -1029,7 +1032,7 @@ const DashBoard = () => {
                         </Link>
                     </div>
 
-                    {loading ? (
+                    {initialLoading ? (
                         <div className="space-y-2">
                             {[1, 2, 3].map(i => (
                                 <div key={i} className="animate-pulse h-14 rounded-xl" style={{ background: D.borderSub }} />

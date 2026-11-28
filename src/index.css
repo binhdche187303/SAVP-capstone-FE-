@@ -110,3 +110,6 @@ textarea {
   z-index: 50;
   pointer-events: none;
 }
+
+/* Đang tải lại dữ liệu đã có: giữ nội dung cũ, làm mờ, chặn bấm nhầm (xem hooks/useRefreshState). */
+.camai-refreshing { opacity: .55; pointer-events: none; transition: opacity .15s ease; }

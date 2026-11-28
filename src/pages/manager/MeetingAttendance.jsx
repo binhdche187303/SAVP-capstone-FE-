@@ -7,6 +7,7 @@ import { Activity, AlertTriangle, ArrowLeft, Calendar, Clock, Search, Users, Map
 import { useState, useEffect, useCallback } from 'react';
 import { getMeetings } from '../../service/businessAdminServices';
 import MeetingPresenceIVSS from '../../components/meeting/MeetingPresenceIVSS';
+import useRefreshState from '../../hooks/useRefreshState';
 
 const formatDateTime = (iso) => {
     if (!iso) return '—';
@@ -35,6 +36,7 @@ const MeetingAttendance = () => {
 
     const [meetings, setMeetings] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { initialLoading } = useRefreshState(loading);
     const [error, setError] = useState(null);
     const [search, setSearch] = useState('');
     const [fromDate, setFromDate] = useState(toLocalDateStr(firstOfMonth));
@@ -204,7 +206,7 @@ const MeetingAttendance = () => {
                     />
                 </div>
 
-                {loading ? (
+                {initialLoading ? (
                     <div className="p-8 flex flex-col items-center gap-3">
                         <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
                         <span data-ui-text="primary" className="text-xs text-slate-blue font-semibold">Đang tải danh sách cuộc họp...</span>

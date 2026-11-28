@@ -35,6 +35,7 @@ import ThumbnailImage from '../../components/common/ThumbnailImage';
 
 import { getAlertTypeLabel } from '../../constants/alertType';
 import { subscribeToSecurityAlerts } from '../../utils/socket';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const FALLBACK_POLL_MS = 30000;
 const PAGE_SIZE = 10;
@@ -259,7 +260,7 @@ const SecurityAlerts = () => {
 
     const fetchZones = async () => {
         try {
-            const res = await getZones({ limit: 100 });
+            const res = await fetchAllPages(getZones);
             if (res?.success) setZones(res.data || []);
         } catch (e) {
             console.error(e);

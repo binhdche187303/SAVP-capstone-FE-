@@ -19,6 +19,8 @@ import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import ThumbnailImage from '../../components/common/ThumbnailImage';
 import { groupZones, zoneLocationOptions } from '../../utils/zoneGroups';
 import ZoneLocationPicker, { parseZoneCoordinates } from '../../components/campus/ZoneLocationPicker';
+import useRefreshState from '../../hooks/useRefreshState';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -89,6 +91,7 @@ const ZoneAccessLogCard = ({ zoneId }) => {
     const [matchedCount, setMatchedCount] = useState(0);
     const [unmatchedCount, setUnmatchedCount] = useState(0);
     const [loading, setLoading] = useState(false);
+    const { initialLoading, refreshing } = useRefreshState(loading);
     const [error, setError] = useState(null);
     const [snapshotEventId, setSnapshotEventId] = useState(null);
     const [isSnapshotOpen, setIsSnapshotOpen] = useState(false);
@@ -211,8 +214,8 @@ const ZoneAccessLogCard = ({ zoneId }) => {
             )}
 
             {/* Event grid */}
-            <div className="p-3">
-                {loading ? (
+            <div className={`p-3${refreshing ? ' camai-refreshing' : ''}`}>
+                {initialLoading ? (
                     <div className="grid grid-cols-3 gap-2.5">
                         {Array.from({ length: 9 }).map((_, i) => (
                             <div key={i} className="rounded-xl border border-platinum-tint overflow-hidden animate-pulse">
@@ -335,6 +338,7 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
     const [data, setData] = useState(null);
     const [statusFilter, setStatusFilter] = useState('');
     const [loading, setLoading] = useState(false);
+    const { initialLoading } = useRefreshState(loading);
     const [error, setError] = useState(null);
 
     const fetchTimeline = useCallback(async (silent = false) => {
@@ -468,7 +472,7 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
             </div>
 
             {/* Body */}
-            {loading ? (
+            {initialLoading ? (
                 <div className="flex items-center justify-center h-36 text-slate-blue text-sm gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Đang tải timeline...</span>
@@ -612,6 +616,7 @@ const ZoneManagement = () => {
 
     // UI states
     const [loading, setLoading] = useState(true);
+    const { initialLoading, refreshing } = useRefreshState(loading);
     const [detailLoading, setDetailLoading] = useState(false);
     const [detailTab, setDetailTab] = useState('log'); // 'log' | 'timeline'
     const [error, setError] = useState(null);
@@ -677,7 +682,7 @@ const ZoneManagement = () => {
         if (!silent) setLoading(true);
         setError(null);
         try {
-            const res = await getZones({ limit: 100 });
+            const res = await fetchAllPages(getZones);
             if (res?.success) {
                 setZones(res.data || []);
             } else {
@@ -987,8 +992,8 @@ const ZoneManagement = () => {
                             </div>
                         </FilterBar>
 
-                        <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                            {loading ? (
+                        <div className={`flex-1 overflow-y-auto p-3 space-y-2${refreshing ? ' camai-refreshing' : ''}`}>
+                            {initialLoading ? (
                                 <div className="flex flex-col items-center justify-center h-40 text-slate-blue">
                                     <Loader2 className="w-8 h-8 animate-spin mb-4" />
                                     <p className="text-sm">Đang tải danh sách...</p>

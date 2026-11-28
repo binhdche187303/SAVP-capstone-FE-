@@ -19,6 +19,7 @@ import { getCameraGroups } from '../../service/cameraGroupServices';
 import { downloadReport, currentUserName, fmtVN, toDate } from '../../utils/exportExcel';
 import ExportMenu from '../../components/report/ExportMenu';
 import toast from '../../utils/toast';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 // UC-120 (2.6): lưu lượng người + heatmap khu vực công cộng.
 // Heatmap dạng ma trận khu × giờ trong ngày; vị trí GPS của khu vực xem ở trang Bản đồ khuôn viên.
@@ -111,7 +112,7 @@ const ZoneTrafficAnalytics = () => {
 
     // Tòa nhà/Tầng chọn từ danh mục khu vực — BE lọc khớp chính xác nên không cho gõ tự do.
     useEffect(() => {
-        getZones({ limit: 100 })
+        fetchAllPages(getZones)
             .then((res) => { if (res?.success) setZoneCatalog(res.data || []); })
             .catch(() => {});
         getCameraGroups({})

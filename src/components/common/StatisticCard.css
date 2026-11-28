@@ -58,3 +58,4 @@ body[data-standard-typography] .camai-stat-card[data-extra-position="footer"] { 
 
 /* Keep values aligned when status labels wrap onto a second line. */
 [data-stat-grid] .camai-stat-heading { min-height: 36px; }
+.camai-stat-card .camai-stat-value-refreshing { opacity: .5; transition: opacity .15s ease; }

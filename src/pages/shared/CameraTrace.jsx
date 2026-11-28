@@ -20,6 +20,7 @@ import { getZones } from '../../service/zoneServices';
 import { CAMERA_TYPES } from '../../mocks/cameraMock';
 import { downloadReport, currentUserName, fmtVN, toDate } from '../../utils/exportExcel';
 import toast from '../../utils/toast';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 // Họp 20/10: truy vết (mất đồ…) theo nhóm camera / từng camera / khu vực, lọc theo giờ.
 // Dữ liệu = cùng 3 nguồn với "Lịch sử di chuyển theo người" (cổng, họp qua khuôn mặt, khu vực) nhưng tra theo THIẾT BỊ.
@@ -130,8 +131,8 @@ const CameraTrace = () => {
 
     useEffect(() => {
         getCameraGroups({}).then((r) => setGroups(list(r))).catch(() => {});
-        getDevices({ limit: 100 }).then((r) => setDevices(list(r).filter((d) => CAMERA_TYPES.includes(d.device_type)))).catch(() => {});
-        getZones({ limit: 100 }).then((r) => setZones(list(r))).catch(() => {});
+        fetchAllPages(getDevices).then((r) => setDevices(list(r).filter((d) => CAMERA_TYPES.includes(d.device_type)))).catch(() => {});
+        fetchAllPages(getZones).then((r) => setZones(list(r))).catch(() => {});
     }, []);
 
     useEffect(() => {

@@ -19,6 +19,7 @@ import {
 } from '../../service/sysAdminServices';
 import { HGV_SYNC, HGV_RESYNCABLE, resyncTitle } from '../../utils/hgvisionSync';
 import { motion, AnimatePresence } from 'framer-motion';
+import useRefreshState from '../../hooks/useRefreshState';
 
 // Loại phương tiện (tùy chọn) — khớp CONTROL_LIST_VEHICLE_TYPES ở BE. Chỉ để mô tả/lọc,
 // KHÔNG dùng để kiểm tra định dạng biển số.
@@ -59,6 +60,7 @@ const getErrorMessage = (res, fallback) => {
 const VehicleControlList = () => {
     const [vehicles, setVehicles] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { initialLoading, refreshing } = useRefreshState(loading);
     const [actionLoading, setActionLoading] = useState(false);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
@@ -403,8 +405,8 @@ const VehicleControlList = () => {
                                 <th className="px-6 py-4 font-extrabold text-xs text-slate-blue uppercase tracking-wider text-right">Hành động</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-platinum-tint">
-                            {loading ? (
+                        <tbody className={`divide-y divide-platinum-tint${refreshing ? ' camai-refreshing' : ''}`}>
+                            {initialLoading ? (
                                 Array.from({ length: 5 }).map((_, idx) => (
                                     <tr key={idx} className="animate-pulse">
                                         <td className="px-6 py-4 text-center flex justify-center"><div className="h-4 bg-gray-200 rounded w-24"></div></td>

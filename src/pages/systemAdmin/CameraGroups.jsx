@@ -17,6 +17,7 @@ import {
 } from '../../service/cameraGroupServices';
 import { CAMERA_TYPES } from '../../mocks/cameraMock';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const STATUS = {
     online: ['Online', 'text-emerald-700 bg-emerald-50 border-emerald-200'],
@@ -108,7 +109,7 @@ const AddDevicesModal = ({ group, onClose, onDone }) => {
     const have = useMemo(() => new Set(group.devices.map((d) => d.id)), [group]);
 
     useEffect(() => {
-        getDevices({ limit: 100 }).then((r) => setDevices(list(r).filter((d) => CAMERA_TYPES.includes(d.device_type) && !have.has(d.id))))
+        fetchAllPages(getDevices).then((r) => setDevices(list(r).filter((d) => CAMERA_TYPES.includes(d.device_type) && !have.has(d.id))))
             .catch((e) => void e);
     }, [have]);
 
@@ -158,7 +159,7 @@ const CameraGroups = () => {
     const [summaryFilter, setSummaryFilter] = useState('all');
 
     useEffect(() => {
-        getZones({ limit: 100 }).then((r) => setZones(list(r))).catch((e) => void e);
+        fetchAllPages(getZones).then((r) => setZones(list(r))).catch((e) => void e);
     }, []);
 
     const load = useCallback(async () => {

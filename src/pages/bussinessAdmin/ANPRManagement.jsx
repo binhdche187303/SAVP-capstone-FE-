@@ -38,6 +38,7 @@ import UserAvatar from '../../components/common/UserAvatar';
 import { getZones } from '../../service/sysAdminServices';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const ANPR_HISTORY_REFRESH_MS = 5000;
 
@@ -108,7 +109,7 @@ const ANPRManagement = ({ guardMode = false }) => {
             // Camera lấy theo tên HGVision (cùng nguồn với cột Camera) — tên thiết bị trong
             // bảng devices có dấu nên không khớp → số đếm/lọc ra 0.
             getVehicleHistoryCameras().catch(() => null),
-            getZones({ page: 1, limit: 100, status: 'active', zone_type: 'gate' }),
+            fetchAllPages(getZones, { status: 'active', zone_type: 'gate' }),
         ])
             .then(([camerasRes, zonesRes]) => {
                 if (cancelled) return;

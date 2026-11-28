@@ -8,6 +8,7 @@ import { AlertTriangle, Building2, ChevronDown, ChevronRight, ChevronsDownUp, Ch
 import SimpleModal from '../common/SimpleModal';
 import DeviceStatusModal from './DeviceStatusModal';
 import { getCampusOverview, getPresenceByDepartment, getPresentPeopleByDepartment } from '../../service/campusService';
+import { displayDepartmentCode } from '../../utils/departmentCode';
 
 // Bảng "Hiện diện hiện tại" (2.12) — dùng chung cho dashboard System Admin & Business Admin.
 // - Theo khu vực:  GET /campus-dashboard/overview (camera đếm đầu người, tòa nhà → tầng → khu).
@@ -94,7 +95,7 @@ const DepartmentTable = ({ departments, onOpen }) => (
                             onClick={d.presentCount > 0 ? () => onOpen(d) : undefined}>
                             <td className="py-2 px-3" style={{ color: C.text }}>
                                 <div style={{ fontWeight: 600 }} className={d.presentCount > 0 ? 'underline decoration-dotted underline-offset-4' : ''}>{d.departmentName || 'Chưa gán phòng ban'}</div>
-                                {d.departmentCode && <div style={{ fontSize: 11, color: C.muted2 }}>{d.departmentCode}</div>}
+                                {displayDepartmentCode(d.departmentCode) && <div style={{ fontSize: 11, color: C.muted2 }}>{displayDepartmentCode(d.departmentCode)}</div>}
                             </td>
                             <td className="py-2 px-3 text-right" style={{ fontWeight: 800, color: C.text }}>{d.presentCount} người</td>
                             <td className="py-2 px-3 text-right" style={{ color: C.muted }}>{d.totalStaff}</td>
