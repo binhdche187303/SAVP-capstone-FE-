@@ -20,6 +20,7 @@ import DatePicker from '../../components/common/AppDatePicker';
 import "react-datepicker/dist/react-datepicker.css";
 import { vi } from 'date-fns/locale/vi';
 import TimePicker from '../../components/common/TimePicker';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const getInitialTimes = () => {
     const now = new Date();
@@ -325,7 +326,7 @@ const BookMeeting = () => {
                     .then(res => { if (res?.success) setBookingCtx(res.data); })
                     .catch(err => console.error('Failed to load calendar booking context', err));
 
-                const deptsRes = await getDepartments({ limit: 100 }).catch(err => {
+                const deptsRes = await fetchAllPages(getDepartments).catch(err => {
                     console.error('Failed to load departments', err);
                     return { success: false };
                 });

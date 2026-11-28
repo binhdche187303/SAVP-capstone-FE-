@@ -92,3 +92,55 @@ test('bảng phòng ban: bỏ cột mô tả / ngày tạo, thêm cột trực t
     expect(screen.queryByText('Không có mô tả')).not.toBeInTheDocument();
     expect(screen.queryByText('13/11/2026')).not.toBeInTheDocument();
 });
+
+test('không tải được hồ sơ nhân viên: báo lỗi + Thử lại, KHÔNG hiện hồ sơ bịa', async () => {
+    svc.getUserById
+        .mockRejectedValueOnce(new Error('Mất kết nối máy chủ'))
+        .mockResolvedValueOnce({ success: true, data: {
+            id: 'u1', fullName: 'Nguyễn Luật Sư', email: 'ls@uel.edu.vn', phoneNumber: '0281234567',
+            positionTitle: 'Giảng viên chính', accountStatus: 'active', hasFaceProfile: false, roles: [],
+        } });
+    render(<MemoryRouter><DepartmentManagement /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: '1 cán bộ · 2 SV' }));
+    fireEvent.click(await screen.findByText('Nguyễn Luật Sư'));
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('Không tải được thông tin nhân viên. Vui lòng thử lại.')).toBeInTheDocument();
+    expect(within(alert).getByText('Mất kết nối máy chủ')).toBeInTheDocument();
+    expect(within(alert).getByText('ls@uel.edu.vn')).toBeInTheDocument();
+    for (const fake of ['0901234567', 'Trần Thị B', 'Nhân viên kĩ thuật']) {
+        expect(screen.queryByText(fake)).not.toBeInTheDocument();
+    }
+
+    fireEvent.click(within(alert).getByRole('button', { name: /Thử lại/ }));
+    expect(await screen.findByText('0281234567')).toBeInTheDocument();
+    expect(screen.getByText('Giảng viên chính')).toBeInTheDocument();
+    expect(screen.getByText('Chưa đăng ký')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(svc.getUserById).toHaveBeenCalledTimes(2);
+});
+
+test('lỗi không rõ lý do: chỉ hiện 1 dòng "Không tải được thông tin nhân viên", không lặp', async () => {
+    svc.getUserById.mockResolvedValueOnce({ success: false });
+    render(<MemoryRouter><DepartmentManagement /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: '1 cán bộ · 2 SV' }));
+    fireEvent.click(await screen.findByText('Nguyễn Luật Sư'));
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getAllByText(/Không tải được thông tin nhân viên/)).toHaveLength(1);
+    expect(within(alert).getByText('Không tải được thông tin nhân viên. Vui lòng thử lại.')).toBeInTheDocument();
+});
+
+test('phòng ban đồng bộ từ UEL: không hiện mã UUID', async () => {
+    const uelId = '15ba2683-84e6-4a23-a202-ad7ef3d5f3d6';
+    svc.getDepartments.mockResolvedValue({ success: true, data: [
+        { id: 'd-uel-it', departmentCode: uelId, departmentName: 'Phòng Công nghệ thông tin', isActive: true, memberCount: 1, staffCount: 1, studentCount: 0 },
+    ], meta: { total: 1, totalPages: 1 } });
+    svc.getUsersForManagement.mockResolvedValue({ success: true, data: [
+        { id: 'u9', fullName: 'Huỳnh Thanh Quảng', email: 'quanght@uel.edu.vn', accountStatus: 'active', roles: [] },
+    ], meta: { total: 1, totalPages: 1 } });
+    render(<MemoryRouter><DepartmentManagement /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: '1 cán bộ' }));
+    expect(await screen.findByText('Huỳnh Thanh Quảng')).toBeInTheDocument();
+    expect(screen.queryByText(uelId)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Mã đơn vị/)).not.toBeInTheDocument();
+});

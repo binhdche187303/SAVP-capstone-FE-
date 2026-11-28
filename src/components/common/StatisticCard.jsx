@@ -1,5 +1,5 @@
 import { Link, useInRouterContext, useLocation } from 'react-router-dom';
-import { Children } from 'react';
+import { Children, useRef } from 'react';
 import './StatisticCard.css';
 
 const STANDARD_AREAS = new Set(['system-admin', 'business-admin', 'manager', 'employee', 'guard']);
@@ -8,6 +8,11 @@ const Card = ({ label, value, helper, icon: Icon, tone = 'default', iconClassNam
     const interactive = !!(onClick || to);
     const hasExtras = Children.toArray(children).some(child => typeof child !== 'string' || child.trim());
     const Tag = to ? Link : onClick ? 'button' : 'div';
+    // Đã hiện số rồi mà tải lại (bấm thẻ lọc, đổi bộ lọc…) → giữ số cũ, làm mờ nhẹ thay vì đổi
+    // sang ô xám: thẻ không nhấp nháy, trang không giật. Khung chờ chỉ hiện ở lần tải đầu.
+    const shownValue = useRef(false);
+    if (!loading && value != null) shownValue.current = true;
+    const showSkeleton = loading && !shownValue.current;
     return (
         <Tag {...props}
             {...(to ? { to } : onClick ? { type: 'button', onClick, 'aria-pressed': selected } : { role: 'group', 'aria-label': typeof label === 'string' ? label : undefined })}
@@ -23,8 +28,8 @@ const Card = ({ label, value, helper, icon: Icon, tone = 'default', iconClassNam
                 <span className="camai-stat-label">{label}</span>
                 {Icon && <Icon className={`camai-stat-icon ${iconClassName}`} aria-hidden="true" />}
             </div>
-            {loading ? <div className="camai-stat-skeleton animate-pulse" aria-label="Đang tải" />
-                : <div {...valueProps} className={`camai-stat-value ${compactValue ? 'camai-stat-value-text' : ''} ${valueClassName}`}>{value ?? '—'}</div>}
+            {showSkeleton ? <div className="camai-stat-skeleton animate-pulse" aria-label="Đang tải" />
+                : <div {...valueProps} className={`camai-stat-value ${compactValue ? 'camai-stat-value-text' : ''} ${valueClassName}${loading ? ' camai-stat-value-refreshing' : ''}`}>{value ?? '—'}</div>}
             {helper && <div className="camai-stat-helper">{helper}</div>}
             {hasExtras && <div className="camai-stat-extra" data-position={extraPosition}>{children}</div>}
         </Tag>

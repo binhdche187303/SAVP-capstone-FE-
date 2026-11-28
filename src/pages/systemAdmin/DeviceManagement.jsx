@@ -39,6 +39,8 @@ import DeviceConnectionHistoryPanel from '../../components/devices/DeviceConnect
 import CameraAiConfigModal from '../../components/devices/CameraAiConfigModal';
 import ImportCamerasModal from '../../components/devices/ImportCamerasModal';
 import { CAMERA_TYPES, LANE_LABEL, getAnprInfo } from '../../mocks/cameraMock';
+import useRefreshState from '../../hooks/useRefreshState';
+import fetchAllPages from '../../utils/fetchAllPages';
 const HG_DEFAULT = { enabled: true, protocol: 'ONVIF', port: '80', username: 'admin', password: '', forceH264: true, mainUrl: '', subUrl: '', groupId: '', usingAi: true };
 
 // Realtime trạng thái: tải lại im lặng mỗi 30s + ngay khi có cảnh báo/thông báo mới qua
@@ -82,6 +84,7 @@ const DeviceManagement = () => {
     const [devicesList, setDevicesList] = useState([]);
     const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { initialLoading } = useRefreshState(loading);
 
     // Form / Alerts / Modal states
     const [error, setError] = useState(null);
@@ -186,8 +189,8 @@ const DeviceManagement = () => {
         }
         try {
             const [roomsRes, devicesRes, summaryRes, anprRes] = await Promise.all([
-                getRooms({ limit: 100 }),
-                getDevices({ limit: 100 }),
+                fetchAllPages(getRooms),
+                fetchAllPages(getDevices),
                 getDeviceStatusSummary().catch(() => null),
                 getAnprStats().catch(() => null),
             ]);
@@ -864,7 +867,7 @@ const DeviceManagement = () => {
 
 
             {/* Device cards / loading */}
-            {loading ? (
+            {initialLoading ? (
                 <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-platinum-tint shadow-sm-1">
                     <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
                     <p className="text-slate-blue text-sm mt-4">Đang tải dữ liệu thiết bị và phòng họp...</p>

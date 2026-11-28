@@ -23,6 +23,7 @@ import {
     getRoomDetail,
     updateRoomAdministrativeStatus
 } from '../../service/businessAdminServices';
+import useRefreshState from '../../hooks/useRefreshState';
 
 const ROOM_TYPE_LABELS = {
     meeting_room: 'Phòng họp',
@@ -128,6 +129,7 @@ const RoomManagement = ({ readOnly = false }) => {
     const [LIMIT, setPageLimit] = useState(10);
     const [roomsList, setRoomsList] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { initialLoading, refreshing } = useRefreshState(loading);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
     const [confirm, setConfirm] = useState(null);
@@ -499,8 +501,8 @@ const RoomManagement = ({ readOnly = false }) => {
                     </FilterBar>
 
                     {/* Table */}
-                    <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden">
-                        {loading ? (
+                    <div className={`bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden${refreshing ? ' camai-refreshing' : ''}`}>
+                        {initialLoading ? (
                             <div className="flex flex-col items-center justify-center p-12 min-h-[240px]">
                                 <Loader2 className="w-9 h-9 text-action-blue animate-spin" />
                                 <p className="mt-4 text-slate-blue text-sm">Đang tải danh sách phòng họp...</p>

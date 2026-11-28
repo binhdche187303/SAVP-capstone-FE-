@@ -544,7 +544,7 @@ const SettingsCard = ({ saved: initial, serverAllowed, lastRunAt, onSaved }) => 
                     {form.autoEnabled && serverAllowed === false && (
                         <p className="text-xs text-amber-700 flex gap-1.5">
                             <TriangleAlert className="w-4 h-4 shrink-0" />
-                            Server này chưa bật bộ hẹn giờ (SCHEDULER_ENABLED), nên lưu xong vẫn chưa tự chạy.
+                            Server này chưa bật bộ hẹn giờ, nên lưu xong vẫn chưa tự chạy.
                         </p>
                     )}
                 </fieldset>

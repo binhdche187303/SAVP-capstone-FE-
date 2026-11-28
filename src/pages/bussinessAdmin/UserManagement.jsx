@@ -50,6 +50,7 @@ import {
 
 import { getLeaderRoleLabel } from '../../utils/calendarRoleLabel';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const ROLE_LABELS = {
     SYSTEM_ADMIN: 'Quản trị hệ thống',
@@ -187,7 +188,7 @@ const UserManagement = ({ mode = 'business-admin' }) => {
     const loadFilterData = useCallback(async () => {
         try {
             const [deptRes, rolesRes] = await Promise.all([
-                getDepartments({ limit: 100 }),
+                fetchAllPages(getDepartments),
                 getRoles()
             ]);
             if (deptRes?.success) setDepartments(deptRes.data || []);

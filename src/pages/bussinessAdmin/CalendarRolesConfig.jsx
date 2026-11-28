@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { CalendarCog, Save, Trash2, Plus, CheckCircle, AlertCircle, Info, Building2, Crown, FileSignature, Pencil, X } from 'lucide-react';
 import { getCalendarRoles, updateCalendarRoles } from '../../service/businessAdminServices';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { displayDepartmentCode } from '../../utils/departmentCode';
 
 const LEADERSHIP_TITLES = [
     { value: 'HIEU_TRUONG', label: 'Hiệu trưởng' },
@@ -178,7 +179,7 @@ const CalendarRolesConfig = () => {
                                 <label className="block text-xs font-bold text-slate-600 mb-1.5">Đơn vị <span className="text-red-500">*</span></label>
                                 <select value={form.departmentId} onChange={(e) => setForm({ departmentId: e.target.value })} className={`${selectCls} ${modalError ? '!border-red-400' : ''}`}>
                                     <option value="">-- Chọn đơn vị --</option>
-                                    {departments.map((d) => <option key={d.id} value={d.id}>{d.departmentCode} — {d.departmentName}</option>)}
+                                    {departments.map((d) => <option key={d.id} value={d.id}>{displayDepartmentCode(d.departmentCode) ? `${displayDepartmentCode(d.departmentCode)} — ` : ''}{d.departmentName}</option>)}
                                 </select>
                             </div>
                         )}

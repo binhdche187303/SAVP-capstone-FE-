@@ -2,7 +2,7 @@ import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
-import { Building, RefreshCw, Power, Lock, Loader2 } from 'lucide-react';
+import { Building, RefreshCw, Power, Lock, Loader2, AlertTriangle } from 'lucide-react';
 import { PARTNER_DEPARTMENT_ID } from '../../constants/partnerAccount';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -28,6 +28,9 @@ import {
     getRoles,
     getUserById
 } from '../../service/businessAdminServices';
+import useRefreshState from '../../hooks/useRefreshState';
+import { displayDepartmentCode } from '../../utils/departmentCode';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 /**
  * DepartmentManagement Component
@@ -53,6 +56,7 @@ const DepartmentManagement = () => {
     const [departmentsList, setDepartmentsList] = useState([]);
     const [allActiveDepartments, setAllActiveDepartments] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { initialLoading, refreshing } = useRefreshState(loading);
     const [error, setError] = useState(null);
     const [confirm, setConfirm] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
@@ -113,6 +117,7 @@ const DepartmentManagement = () => {
     const [userLogs, setUserLogs] = useState([]);
     const [logsLoading, setLogsLoading] = useState(false);
     const [detailLoading, setDetailLoading] = useState(false);
+    const [detailError, setDetailError] = useState(null);
 
     // User management form state
     const [userFormData, setUserFormData] = useState({
@@ -191,7 +196,7 @@ const DepartmentManagement = () => {
 
     const fetchAllActiveDepartments = useCallback(async () => {
         try {
-            const res = await getDepartments({ limit: 100 });
+            const res = await fetchAllPages(getDepartments);
             if (res?.success) {
                 const activeDepts = (res.data || [])
                     .map(normalizeDept)
@@ -602,32 +607,19 @@ const DepartmentManagement = () => {
         setSelectedUser(user);
         setIsUserDetailModalOpen(true);
         setDetailLoading(true);
+        setDetailError(null);
         setSelectedUserDetail(null);
         try {
             const res = await getUserById(user.id);
             if (res?.success && res.data) {
                 setSelectedUserDetail(res.data);
             } else {
-                throw new Error();
+                setDetailError(res?.message || ''); // '' = lỗi không rõ lý do → chỉ hiện tiêu đề lỗi
             }
-        } catch {
-            setSelectedUserDetail({
-                id: user.id,
-                employeeCode: user.employeeCode || 'NV' + user.id,
-                email: user.email,
-                fullName: user.fullName,
-                phoneNumber: user.phoneNumber || user.phone || '0901234567',
-                avatarUrl: user.avatarUrl || '',
-                positionTitle: 'Nhân viên kĩ thuật',
-                department: selectedDept ? { id: selectedDept.id, name: selectedDept.name } : { id: 1, name: 'Phòng Kỹ Thuật' },
-                directManager: { id: 'mgr-mock', fullName: 'Trần Thị B' },
-                accountStatus: user.accountStatus || (user.locked ? 'locked' : 'active'),
-                employmentStatus: 'active',
-                hasFaceProfile: true,
-                createdAt: '2026-01-01T08:00:00+07:00',
-                lastLoginAt: new Date(Date.now() - 3600000).toISOString(),
-                roles: user.roles || [{ id: 3, name: 'Employee' }]
-            });
+        } catch (err) {
+            // KHÔNG điền dữ liệu mẫu: trước đây rơi vào hồ sơ bịa (SĐT, chức danh, quản lý, "đã có khuôn mặt"…)
+            // trông như thật → admin hiểu sai. Báo lỗi + cho thử lại.
+            setDetailError(err?.message || '');
         } finally {
             setDetailLoading(false);
         }
@@ -705,8 +697,8 @@ const DepartmentManagement = () => {
             </FilterBar>
 
             {/* Departments Table Card */}
-            <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden">
-                {loading ? (
+            <div className={`bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden${refreshing ? ' camai-refreshing' : ''}`}>
+                {initialLoading ? (
                     <div className="flex flex-col items-center justify-center p-12">
                         <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
                         <p className="mt-4 text-slate-blue text-sm font-medium">Đang tải danh sách phòng ban...</p>
@@ -945,7 +937,7 @@ const DepartmentManagement = () => {
                                 <input
                                     type="text"
                                     readOnly
-                                    value={formData.departmentCode || '—'}
+                                    value={displayDepartmentCode(formData.departmentCode) || '—'}
                                     className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm bg-cloud-mist text-slate-blue cursor-not-allowed font-mono"
                                 />
                                 <p data-ui-text="secondary" className="text-[10px] text-slate-blue mt-1">Mã phòng ban không thể thay đổi sau khi tạo.</p>
@@ -1015,7 +1007,9 @@ const DepartmentManagement = () => {
                         <div className="px-6 py-4 border-b border-platinum-tint flex items-center justify-between bg-cloud-mist/50">
                             <div>
                                 <h3 className="font-bold text-midnight-indigo text-base">Thành viên phòng ban: {selectedDept.name}</h3>
-                                <p className="text-xs text-slate-blue mt-0.5">Mã đơn vị: <span className="font-mono font-bold">{selectedDept.departmentCode || '—'}</span></p>
+                                {displayDepartmentCode(selectedDept.departmentCode) && (
+                                    <p className="text-xs text-slate-blue mt-0.5">Mã đơn vị: <span className="font-mono font-bold">{displayDepartmentCode(selectedDept.departmentCode)}</span></p>
+                                )}
                                 {(selectedDept.description || parentNameOf(selectedDept)) && (
                                     <p className="text-xs text-slate-blue mt-0.5">{selectedDept.description || `Trực thuộc ${parentNameOf(selectedDept)}`}</p>
                                 )}
@@ -1491,7 +1485,29 @@ const DepartmentManagement = () => {
                                 </svg>
                             </button>
                         </div>
-                        {detailLoading || !selectedUserDetail ? (
+                        {!detailLoading && detailError !== null ? (
+                            <div role="alert" className="p-10 flex flex-col items-center justify-center text-center flex-1 gap-3">
+                                <AlertTriangle className="w-9 h-9 text-amber-500" />
+                                {selectedUser && (
+                                    <div>
+                                        <p className="text-base font-bold text-midnight-indigo">{selectedUser.fullName}</p>
+                                        {selectedUser.email && <p className="text-sm text-slate-blue">{selectedUser.email}</p>}
+                                    </div>
+                                )}
+                                <p className="text-sm font-semibold text-red-600">Không tải được thông tin nhân viên. Vui lòng thử lại.</p>
+                                {detailError && <p className="text-xs text-slate-blue max-w-sm">{detailError}</p>}
+                                <div className="flex gap-2 pt-2">
+                                    <button type="button" onClick={() => setIsUserDetailModalOpen(false)}
+                                        className="px-4 py-2 rounded-xl border border-platinum-tint bg-white text-sm font-semibold text-slate-blue hover:bg-cloud-mist">
+                                        Đóng
+                                    </button>
+                                    <button type="button" onClick={() => selectedUser && handleUserViewDetail(selectedUser)}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-action-blue text-sm font-bold text-white hover:bg-action-blue/90">
+                                        <RefreshCw className="w-4 h-4" /> Thử lại
+                                    </button>
+                                </div>
+                            </div>
+                        ) : detailLoading || !selectedUserDetail ? (
                             <div className="p-12 flex flex-col items-center justify-center flex-1">
                                 <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
                                 <p className="mt-4 text-slate-blue text-sm">Đang tải chi tiết...</p>

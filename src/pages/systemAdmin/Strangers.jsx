@@ -25,6 +25,7 @@ import EventPlaybackModal from '../../components/anpr/EventPlaybackModal';
 
 import StrangerReviewModal from '../../components/security/StrangerReviewModal';
 import StrangerDismissModal, { dismissReasonLabel } from '../../components/security/StrangerDismissModal';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 /**
  * Trang "Người lạ" (2.3) — gom các lần camera khuôn mặt báo người lạ theo (thiết bị, mã người lạ),
@@ -103,7 +104,7 @@ const Strangers = () => {
     };
 
     useEffect(() => {
-        getDevices({ limit: 100 })
+        fetchAllPages(getDevices)
             .then(res => {
                 const list = Array.isArray(res?.data) ? res.data : res?.data?.items || [];
                 setDevices(list.filter(d => CAMERA_TYPES.includes(d.device_type)));

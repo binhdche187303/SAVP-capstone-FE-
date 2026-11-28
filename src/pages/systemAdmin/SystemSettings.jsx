@@ -16,6 +16,7 @@ import {
     saveClassAttendanceSettings,
     updateClassAttendanceSettings
 } from '../../service/classAttendanceService';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 /**
  * SystemSettings Component
@@ -254,8 +255,8 @@ const SystemSettings = () => {
 
             // Rooms + Zones — nguồn cho dropdown của form Thêm/Sửa kênh, lỗi ở đây không chặn tab
             const [roomRes, zoneRes] = await Promise.all([
-                getRooms({ page: 1, limit: 100 }).catch(() => ({ success: true, data: [] })),
-                getZones({ page: 1, limit: 100 }).catch(() => ({ success: true, data: [] }))
+                fetchAllPages(getRooms).catch(() => ({ success: true, data: [] })),
+                fetchAllPages(getZones).catch(() => ({ success: true, data: [] }))
             ]);
 
             if (roomRes?.success) {
@@ -586,7 +587,7 @@ const SystemSettings = () => {
     // Zone có thể vừa được tạo ở màn ZoneManagement — refetch mỗi lần mở modal
     // để dropdown zone luôn khớp DB, không cần F5 cả trang
     const refetchZones = () => {
-        getZones({ page: 1, limit: 100 })
+        fetchAllPages(getZones)
             .then(zoneRes => {
                 if (!zoneRes?.success) return;
                 let zoneData = [];

@@ -18,6 +18,7 @@ import {
 import { getRoomAnalytics, getNoShowStats, getRoomUtilizationRate, getRooms } from '../../service/businessAdminServices';
 import { get } from '../../utils/request';
 import ExportReportModal, { reportPresetRange } from '../../components/common/ExportReportModal';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const PIE_COLORS = { normal: '#22c55e', noshow: '#ef4444' };
 
@@ -72,7 +73,7 @@ const RoomUsageAnalytics = () => {
 
     // Danh sach toa nha lay tu danh sach phong (BE chua co API rieng cho toa nha).
     useEffect(() => {
-        getRooms({ limit: 100 })
+        fetchAllPages(getRooms)
             .then((res) => {
                 if (!res?.success) return;
                 const sites = [...new Set((res.data || []).map((r) => r.siteName).filter(Boolean))];

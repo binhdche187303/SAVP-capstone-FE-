@@ -38,6 +38,7 @@ import RoomUtilizationDetailsModal, {
     mapRoomUtilizationRows,
     rankRoomUtilizationRows,
 } from '../../components/analytics/RoomUtilizationDetailsModal';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 // ─── Design tokens (Sky Blueprint — mirrored from sysadmin) ──────────────────
 
@@ -378,7 +379,7 @@ const DashBoard = () => {
 
     // ── Load departments ──────────────────────────────────────────────────────
     useEffect(() => {
-        getDepartments({ limit: 100 })
+        fetchAllPages(getDepartments)
             .then(r => { if (r?.success) setDepartmentsList(r.data || []); })
             .catch(() => setDepartmentsList([]));
     }, []);
@@ -395,7 +396,7 @@ const DashBoard = () => {
             blocklistRes, gateHistoryRes, trendRes, auditRes,
         ] = await Promise.allSettled([
             getBusinessAdminSummary(),
-            getDevices({ limit: 100 }),
+            fetchAllPages(getDevices),
             getSecurityAlerts({ status: 'new', limit: 5 }),
             getAdminVehicleTrafficStats({ from: todayStart.toISOString(), to: todayEnd.toISOString(), group_by: 'hour' }),
             getVehicleControlList({ list_type: 'blocklist', active: true, limit: 100 }),

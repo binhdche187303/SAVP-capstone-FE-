@@ -29,6 +29,7 @@ import { downloadReport, currentUserName, fmtVN, toDate } from '../../utils/expo
 import ExportMenu from '../../components/report/ExportMenu';
 import toast from '../../utils/toast';
 import { matchesSearch, useDebouncedValue, useHoldPageHeight, useStablePending } from '../../hooks/useInstantSearch';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 // ─── constants ──────────────────────────────────────────────────────────────
 
@@ -201,7 +202,7 @@ const RoomAccessLogs = () => {
     const fetchRoomsList = useCallback(async () => {
         setRoomsLoading(true); setRoomsError(null);
         try {
-            const res = await getRooms({ page: 1, limit: 100 });
+            const res = await fetchAllPages(getRooms);
             if (!res?.success) throw new Error(res?.message || 'Không thể tải danh sách phòng họp.');
             const data = res.data;
             const list = Array.isArray(data) ? data : data?.rooms || data?.items || [];

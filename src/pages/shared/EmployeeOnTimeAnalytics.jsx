@@ -20,6 +20,8 @@ import { getAttendanceAnalytics, getAttendanceUserStats, getUsers, getDepartment
 import { get } from '../../utils/request';
 import { isSchoolLeader } from '../../utils/calendarRoleLabel';
 import SharedStatCard from '../../components/common/StatCard';
+import useRefreshState from '../../hooks/useRefreshState';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const COLORS = ['#22c55e', '#f59e0b', '#ef4444', '#64748b'];
 
@@ -97,6 +99,7 @@ const EmployeeOnTimeAnalytics = () => {
 
     // ── Summary dashboard state ──────────────────────────────────────────────
     const [loading, setLoading] = useState(false);
+    const { initialLoading, refreshing } = useRefreshState(loading);
     const [error, setError] = useState(null);
     const [data, setData] = useState(null);
 
@@ -152,7 +155,7 @@ const EmployeeOnTimeAnalytics = () => {
 
     // ── Load departments ─────────────────────────────────────────────────────
     useEffect(() => {
-        getDepartments({ limit: 100 })
+        fetchAllPages(getDepartments)
             .then(res => { if (res?.success) setDepartments(res.data || []); })
             .catch(err => console.error('Lỗi khi tải danh sách phòng ban:', err));
     }, []);
@@ -596,8 +599,8 @@ const EmployeeOnTimeAnalytics = () => {
                                         <th className="px-4 py-3 text-center w-16">Chi tiết</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-platinum-tint text-xs">
-                                    {loading ? (
+                                <tbody className={`divide-y divide-platinum-tint text-xs${refreshing ? ' camai-refreshing' : ''}`}>
+                                    {initialLoading ? (
                                         Array.from({ length: 3 }).map((_, i) => (
                                             <tr key={i} className="animate-pulse">
                                                 <td colSpan={5} className="px-6 py-4 h-12 bg-slate-50/20" />
@@ -645,8 +648,8 @@ const EmployeeOnTimeAnalytics = () => {
                 {/* Pie Chart */}
                 <div className="bg-white p-5 rounded-2xl border border-platinum-tint shadow-sm space-y-4">
                     <h3 className="font-bold text-midnight-indigo text-sm">Phân bố trạng thái chuyên cần</h3>
-                    <div className="h-64">
-                        {loading ? (
+                    <div className={`h-64${refreshing ? ' camai-refreshing' : ''}`}>
+                        {initialLoading ? (
                             <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl" />
                         ) : (
                             <ResponsiveContainer width="100%" height={260}>
@@ -671,8 +674,8 @@ const EmployeeOnTimeAnalytics = () => {
                     <h3 className="font-bold text-midnight-indigo text-sm flex items-center gap-2">
                         <TrendingUp className="w-4 h-4 text-action-blue" /> Xu hướng chuyên cần theo tuần
                     </h3>
-                    <div className="h-72">
-                        {loading ? (
+                    <div className={`h-72${refreshing ? ' camai-refreshing' : ''}`}>
+                        {initialLoading ? (
                             <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl" />
                         ) : !data?.trend?.length ? (
                             <div className="w-full h-full flex items-center justify-center text-slate-blue italic text-xs">Không có dữ liệu xu hướng</div>
@@ -697,8 +700,8 @@ const EmployeeOnTimeAnalytics = () => {
                     <h3 className="font-bold text-midnight-indigo text-sm flex items-center gap-2">
                         <Clock className="w-4 h-4 text-amber-500" /> Tỷ lệ đi muộn theo khung giờ trong ngày
                     </h3>
-                    <div className="h-72">
-                        {loading ? (
+                    <div className={`h-72${refreshing ? ' camai-refreshing' : ''}`}>
+                        {initialLoading ? (
                             <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl" />
                         ) : !data?.lateByHourOfDay?.length ? (
                             <div className="w-full h-full flex items-center justify-center text-slate-blue italic text-xs">Không có dữ liệu khung giờ</div>

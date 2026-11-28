@@ -22,6 +22,7 @@ import { getUsers, getUserById } from '../../service/businessAdminServices';
 import { getUserJourney, getMyUserJourney } from '../../service/campusService';
 import { buildJourneyRows, dirOf, typeOf } from './journeyRows';
 import './UserJourney.css';
+import useRefreshState from '../../hooks/useRefreshState';
 
 /* ─── helpers ─────────────────────────────────────────────── */
 const getVNTodayString = () => {
@@ -148,6 +149,7 @@ const UserJourney = () => {
     const [journeyData, setJourneyData] = useState(null);
     const [busyFormat, setBusyFormat] = useState(null);
     const [loading, setLoading] = useState(false);
+    const { initialLoading } = useRefreshState(loading);
     const [error, setError] = useState(null);
 
     const [page, setPage] = useState(1);
@@ -642,7 +644,7 @@ const UserJourney = () => {
             </FilterBar>
 
             {/* Main area */}
-            {loading ? (
+            {initialLoading ? (
                 <div className="bg-white p-6 rounded-2xl border border-platinum-tint shadow-sm-2 space-y-6">
                     <div className="h-10 w-full max-w-md bg-gray-100 rounded-lg animate-pulse" />
                     <div className="border-t border-platinum-tint pt-6 space-y-6 animate-pulse">

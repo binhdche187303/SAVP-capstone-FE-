@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { getEquipments, createEquipment, reportEquipmentFault, assignEquipment, unassignEquipment, deleteEquipment, confirmEquipmentFault, resolveEquipmentFault, getEquipmentFaultHistory, getRoomsMissingEquipment } from '../../service/equipmentServices';
 import { getRooms } from '../../service/businessAdminServices';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const GAP_POLL_INTERVAL_MS = 30000;
 
@@ -156,7 +157,7 @@ const EquipmentManagement = () => {
 
     const fetchRooms = async () => {
         try {
-            const res = await getRooms({ limit: 100 });
+            const res = await fetchAllPages(getRooms);
             if (res?.success) {
                 setRooms(res.data || []);
             }

@@ -19,6 +19,7 @@ import {
 import { getZones } from '../../service/zoneServices';
 import { getAlertTypeLabel } from '../../constants/alertType';
 import { motion, AnimatePresence } from 'framer-motion';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 const AlertRules = () => {
     const [rules, setRules] = useState([]);
@@ -59,7 +60,7 @@ const AlertRules = () => {
 
     const fetchZones = async () => {
         try {
-            const res = await getZones({ limit: 100 });
+            const res = await fetchAllPages(getZones);
             if (res?.success) setZones(res.data || []);
         } catch (e) {
             console.error('Failed to fetch zones', e);

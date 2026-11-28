@@ -4,6 +4,7 @@ import { MapContainer, ImageOverlay, Marker, Popup, useMap } from 'react-leaflet
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getDevices, getFloorPlanImage, getFloorPlans } from '../../service/sysAdminServices';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 // Bản đồ khuôn viên — chế độ "Mặt bằng tầng": ảnh bản vẽ thật của tầng (tải ở Sơ đồ lắp đặt camera)
 // làm nền Leaflet CRS.Simple (phóng to/kéo được) + camera tại vị trí đã đặt (metadata_json.layout,
@@ -55,7 +56,7 @@ const FloorPlanView = ({ zones, building, alertsLink, layoutLink, height = 560 }
 
     useEffect(() => {
         let cancelled = false;
-        Promise.all([getFloorPlans(), getDevices({ limit: 100 })])
+        Promise.all([getFloorPlans(), fetchAllPages(getDevices)])
             .then(([pRes, dRes]) => {
                 if (cancelled) return;
                 setPlans(pRes?.data || []);

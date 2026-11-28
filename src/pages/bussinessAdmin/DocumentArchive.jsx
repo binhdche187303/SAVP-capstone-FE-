@@ -23,6 +23,7 @@ import { getMeetingMinutesById } from '../../service/minutesServices';
 import ExportMinutesModal from '../../components/minutes/ExportMinutesModal';
 import MinutesInbox from '../../components/minutes/MinutesInbox';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
+import fetchAllPages from '../../utils/fetchAllPages';
 
 // ─── Constants ───────────────────────────────────────────────
 
@@ -295,7 +296,7 @@ const DocumentArchive = ({ scope = 'all' }) => {
         }
     }, [debouncedMediaSearch, mediaRoom]);
 
-    useEffect(() => { getRooms({ limit: 100 }).then(r => { if (r?.success) setRooms(r.data || []); }); }, []);
+    useEffect(() => { fetchAllPages(getRooms).then(r => { if (r?.success) setRooms(r.data || []); }); }, []);
 
     useEffect(() => {
         if (activeTab !== 'media') return;

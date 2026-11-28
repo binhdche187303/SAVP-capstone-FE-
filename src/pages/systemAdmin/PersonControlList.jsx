@@ -21,6 +21,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import { API_BASE_URL } from '../../utils/request';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
+import useRefreshState from '../../hooks/useRefreshState';
 
 // Đối chiếu khi nhận diện khuôn mặt chạy theo user_id → bắt buộc chọn user có trong hệ thống.
 const emptyForm = {
@@ -67,6 +68,7 @@ const HgvisionSyncBadge = ({ person }) => {
 const PersonControlList = () => {
     const [persons, setPersons] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { initialLoading, refreshing } = useRefreshState(loading);
     const [actionLoading, setActionLoading] = useState(false);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
@@ -402,8 +404,8 @@ const PersonControlList = () => {
                                 <th className="px-6 py-4 font-extrabold text-xs text-slate-blue uppercase tracking-wider text-right">Hành động</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-platinum-tint">
-                            {loading ? (
+                        <tbody className={`divide-y divide-platinum-tint${refreshing ? ' camai-refreshing' : ''}`}>
+                            {initialLoading ? (
                                 Array.from({ length: 5 }).map((_, idx) => (
                                     <tr key={idx} className="animate-pulse">
                                         <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-40"></div></td>
