@@ -132,7 +132,7 @@ describe('VisitorDesk', () => {
         await waitFor(() => expect(kpi('expected')).toBe(daily));
     });
 
-    test('hiện danh sách khách theo ngày và lối mở màn hình cổng', async () => {
+    test('hiện danh sách khách theo ngày, không có lối mở màn hình cổng', async () => {
         renderAt('/business-admin/visitors/desk', route);
         expect(await screen.findByText(/Khách ngày .+ \(\d+\)/)).toBeInTheDocument();
         expect(kpi('expected')).toBeGreaterThanOrEqual(13);
@@ -141,8 +141,8 @@ describe('VisitorDesk', () => {
         expect(within(queue()).getAllByText(/Chưa có ảnh/).length).toBeGreaterThan(0);
         expect(screen.queryByRole('button', { name: 'Khách đến đúng hẹn' })).not.toBeInTheDocument();
         expect(screen.getByText(/camera tại cổng tự cho vào/)).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /Mở màn hình cổng/ })).toHaveAttribute('href', '/visitor/gate');
-        expect(screen.getAllByRole('link', { name: 'Mô phỏng tại cổng' })[0].getAttribute('href')).toMatch(/^\/visitor\/gate\?code=VS-\d{6}-\d{4}$/);
+        expect(screen.queryByRole('link', { name: /Mở màn hình cổng/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Mô phỏng tại cổng' })).not.toBeInTheDocument();
     });
 
     test('khách phải rời: xác nhận đã rời thì ra khỏi hàng cần xử lý', async () => {

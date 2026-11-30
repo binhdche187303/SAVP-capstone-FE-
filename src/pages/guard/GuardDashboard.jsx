@@ -194,14 +194,14 @@ const GuardDashboard = () => {
                     <div className="min-w-0">
                         <ResponsiveTable className="w-full text-sm">
 <colgroup>
+<col style={{ width: '13%' }} />
 <col style={{ width: '14%' }} />
-<col style={{ width: '10%' }} />
-<col style={{ width: '34%' }} />
-<col style={{ width: '21%' }} />
-<col style={{ width: '21%' }} />
+<col style={{ width: '33%' }} />
+<col style={{ width: '20%' }} />
+<col style={{ width: '20%' }} />
 </colgroup>
                             <thead>
-                                <tr className="text-left text-xs text-slate-blue border-b border-platinum-tint">
+                                <tr className="text-left text-xs text-slate-blue border-b border-platinum-tint whitespace-nowrap">
                                     <th className="py-2 pr-3">Giờ</th>
                                     <th className="py-2 pr-3">Hướng</th>
                                     <th className="py-2 pr-3">Người</th>

@@ -7,7 +7,7 @@ import StatisticCard from '../../../components/common/StatisticCard';
 import FilterBar, { FilterField } from '../../../components/common/FilterBar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ConciergeBell, ExternalLink, MonitorSmartphone, ShieldAlert, UserPlus, Loader2 } from 'lucide-react';
+import { ConciergeBell, ShieldAlert, UserPlus, Loader2 } from 'lucide-react';
 import { getDesk, getVisitorLookups, createVisit } from '../../../service/visitorService';
 import toast from '../../../utils/toast';
 import DemoDataBanner from '../../../components/common/DemoDataBanner';
@@ -168,9 +168,6 @@ const VisitorDesk = () => {
                     <Link to="/guard/visitor-alerts" className={btnGhost}>
                         <ShieldAlert className="w-4 h-4" /> Xem cảnh báo khách
                     </Link>
-                    <a href="/visitor/gate" target="_blank" rel="noreferrer" className={btnGhost}>
-                        <MonitorSmartphone className="w-4 h-4" /> Mở màn hình cổng
-                    </a>
                     <RegistrationQrCard />
                     <button type="button" className={btnPrimary} onClick={() => { setWalkInError(null); setWalkInOpen(true); }}>
                         <UserPlus className="w-4 h-4" /> Đăng ký khách vãng lai
@@ -250,18 +247,6 @@ const VisitorDesk = () => {
                                                 <VisitStatusBadge status={visit.status} overstay={visit.overstay} visit={visit} />
                                             </div>
                                             <div className="visitor-desk-visit-actions">
-                                                {visit.status === 'approved' && (
-                                                    <a data-ui-text="action"
-                                                        href={`/visitor/gate?code=${visit.code}`}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        aria-label="Mô phỏng tại cổng"
-                                                        title="Mở màn hình cổng với mã lượt này"
-                                                        className={`${smallBtn} inline-flex items-center gap-1 border border-platinum-tint text-action-blue hover:bg-cloud-mist`}
-                                                    >
-                                                        <ExternalLink className="w-3 h-3" /> Cổng
-                                                    </a>
-                                                )}
                                                 <button data-ui-text="action" type="button" className={`${smallBtn} border border-platinum-tint text-midnight-indigo hover:bg-cloud-mist`} onClick={() => setDetailId(visit.id)}>
                                                     Chi tiết
                                                 </button>
