@@ -85,6 +85,7 @@ const PersonalCalendar = () => {
         calendarType: toCalendarTypeKey(dto.calendarType || dto.calendar_type),
         hostName: dto.hostName || dto.host?.fullName,
         attendanceEnabled: dto.attendanceEnabled,
+        externalSource: dto.externalSource ?? dto.external_source ?? null,
         myAttendance: dto.myAttendance || null,
     });
 
@@ -569,6 +570,9 @@ const PersonalCalendar = () => {
                                         >
                                             {typeOf(meet) && (
                                                 <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${typeOf(meet).chip}`}>{typeOf(meet).label}</span>
+                                            )}
+                                            {meet.externalSource === 'VPDT' && (
+                                                <span title="Lịch đồng bộ từ Văn phòng điện tử" className="inline-block ml-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-200">VPĐT</span>
                                             )}
                                             <div className="flex items-start justify-between gap-3">
                                                 <h4 className="font-bold text-midnight-indigo text-sm sm:text-base leading-snug">

@@ -221,6 +221,8 @@ const EmployeeMeetingDetail = () => {
             id: meetingObj.id || meetingObj.meetingId || dto.id || dto.meetingId,
             meetingId: meetingObj.id || meetingObj.meetingId || dto.id || dto.meetingId,
             meeting_code: meetingObj.meetingCode || meetingObj.meeting_code || dto.meetingCode || dto.meeting_code,
+            externalSource: meetingObj.externalSource ?? meetingObj.external_source ?? dto.externalSource ?? null,
+            externalEventId: meetingObj.externalEventId ?? meetingObj.external_event_id ?? dto.externalEventId ?? null,
             title: meetingObj.title || dto.title,
             description: meetingObj.description || dto.description,
             status: meetingObj.status || dto.status,
@@ -883,6 +885,9 @@ const EmployeeMeetingDetail = () => {
     // trả data.roles là mảng { roleCode }, không phải field `role` dạng string.
     const isAdmin = currentUser?.roles?.some(r => ['BUSINESS_ADMIN', 'SYSTEM_ADMIN'].includes(r.roleCode || r.role_code));
     const canManage = isHost || isOrganizer || isAdmin;
+    // Lịch đồng bộ từ VPĐT: chỉ đọc (giờ/phòng/thành viên sửa bên VPĐT), vẫn điểm danh được.
+    const isVpdt = meeting?.externalSource === 'VPDT';
+    const canEditInfo = canManage && !isVpdt;
     // [2026-08-23] Mời khách ngoài: BE (meetings.service.ts addExternalParticipant) cho phép
     // khi `isOwner (organizer/host) HOẶC có permission meeting.participant.add.external` —
     // controller không còn PermissionsGuard. Điều kiện hiển thị nút phải khớp đúng luật đó:
@@ -1015,7 +1020,7 @@ const EmployeeMeetingDetail = () => {
     const isCompleted = effectiveStatus === 'completed';
     // BE chỉ cho thêm người tham dự khi status là 'scheduled' hoặc 'in_progress'.
     // Nếu giờ kết thúc đã qua nhưng DB chưa kịp cron update, FE vẫn khóa thao tác theo effectiveStatus.
-    const canAddParticipants = canManage && (effectiveStatus === 'scheduled' || effectiveStatus === 'in_progress');
+    const canAddParticipants = canEditInfo && (effectiveStatus === 'scheduled' || effectiveStatus === 'in_progress');
     const canAddExternalParticipant = canAddParticipants
         && (isHost || isOrganizer || hasPermission('meeting.participant.add.external'));
 
@@ -1079,7 +1084,7 @@ const EmployeeMeetingDetail = () => {
             <div data-page-surface="wide" className="max-w-5xl mx-auto space-y-6 animate-fade-in-up">
                 {/* Header / Actions */}
                 <div className="flex justify-end gap-2 w-full">
-                    {canManage && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && !isEnded && (
+                    {canEditInfo && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && !isEnded && (
                         <>
                             <button
                                 onClick={() => setIsEditModalOpen(true)}
@@ -1164,6 +1169,11 @@ const EmployeeMeetingDetail = () => {
                                 {meeting.meeting_code && (
                                     <span data-ui-text="secondary" className="px-3 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 shadow-sm font-mono flex items-center gap-1.5">
                                         Mã cuộc họp: <span className="text-midnight-indigo">{meeting.meeting_code}</span>
+                                    </span>
+                                )}
+                                {isVpdt && (
+                                    <span data-ui-text="badge" title="Lịch đồng bộ từ Văn phòng điện tử — chỉ đọc, sửa bên VPĐT" className="px-3 py-1.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-sm flex items-center gap-1.5">
+                                        VPĐT{meeting.externalEventId ? ` #${meeting.externalEventId}` : ''}
                                     </span>
                                 )}
                             </div>
@@ -1403,7 +1413,7 @@ const EmployeeMeetingDetail = () => {
                                                                     <span data-ui-text="primary" className="text-xs font-bold text-midnight-indigo block truncate">{p.fullName || p.full_name}</span>
                                                                 </div>
                                                             </div>
-                                                            {canManage && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && (
+                                                            {canEditInfo && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && (
                                                                 <button
                                                                     onClick={(e) => { e.stopPropagation(); handleRemoveInternalParticipant(p); }}
                                                                     className="p-1.5 text-slate-blue hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all shrink-0"
@@ -1467,7 +1477,7 @@ const EmployeeMeetingDetail = () => {
                                                                 <span data-ui-text="secondary" className="text-[10px] text-slate-blue block truncate">{p.email}</span>
                                                             </div>
                                                         </div>
-                                                        {canManage && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && (
+                                                        {canEditInfo && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && (
                                                             <button
                                                                 onClick={(e) => { e.stopPropagation(); handleRemoveExternalParticipant(p); }}
                                                                 className="p-1.5 text-slate-blue hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all shrink-0"

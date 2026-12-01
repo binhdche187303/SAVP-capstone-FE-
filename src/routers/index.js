@@ -40,6 +40,8 @@ import ZoneManagement from '../pages/systemAdmin/ZoneManagement';
 import RolePermissionManagement from '../pages/systemAdmin/RolePermissionManagement';
 import SystemSettings from '../pages/systemAdmin/SystemSettings';
 import UelSync from '../pages/systemAdmin/UelSync';
+import VpdtSync from '../pages/systemAdmin/VpdtSync';
+import MeetingLinkRedirect from '../pages/shared/MeetingLinkRedirect';
 import Profile from '../pages/shared/Profile';
 import Notifications from '../pages/systemAdmin/Notifications';
 import ANPRManagement from '../pages/bussinessAdmin/ANPRManagement'; // SystemAdmin can also use this
@@ -115,6 +117,11 @@ export const router = [
     {
         path: '/',
         element: <Login />
+    },
+    {
+        // Link chung cho VPĐT (reportUrl) → trang họp theo vai trò
+        path: '/meetings/:id',
+        element: <MeetingLinkRedirect />
     },
     {
         path: '/forgot-password',
@@ -234,6 +241,10 @@ export const router = [
             {
                 path: 'uel-sync',
                 element: <UelSync />
+            },
+            {
+                path: 'vpdt-sync',
+                element: <VpdtSync />
             },
             {
                 path: 'profile',
