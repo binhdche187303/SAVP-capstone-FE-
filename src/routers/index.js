@@ -40,7 +40,6 @@ import ZoneManagement from '../pages/systemAdmin/ZoneManagement';
 import RolePermissionManagement from '../pages/systemAdmin/RolePermissionManagement';
 import SystemSettings from '../pages/systemAdmin/SystemSettings';
 import UelSync from '../pages/systemAdmin/UelSync';
-import VpdtSync from '../pages/systemAdmin/VpdtSync';
 import MeetingLinkRedirect from '../pages/shared/MeetingLinkRedirect';
 import Profile from '../pages/shared/Profile';
 import Notifications from '../pages/systemAdmin/Notifications';
@@ -241,10 +240,6 @@ export const router = [
             {
                 path: 'uel-sync',
                 element: <UelSync />
-            },
-            {
-                path: 'vpdt-sync',
-                element: <VpdtSync />
             },
             {
                 path: 'profile',

@@ -6,7 +6,7 @@ import TimeRangeButtons from '../../components/common/TimeRangeButtons';
 import './PersonalCalendarFilters.css';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import StatisticGrid from '../../components/common/StatisticGrid';
-import { AlertTriangle, Award, Calendar as CalendarIcon, CheckCircle, Clock, Filter, Info, MapPin, PlusCircle, Radio, User, UserCheck, XCircle, Loader2 } from 'lucide-react';
+import { AlertTriangle, Award, Calendar as CalendarIcon, CheckCircle, Clock, Filter, Info, MapPin, PlusCircle, Radio, RefreshCw, User, UserCheck, XCircle, Loader2 } from 'lucide-react';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -14,6 +14,7 @@ import { MEETING_BOOKING_ENABLED, MEETING_CALENDAR_MOCK_ENABLED } from '../../co
 import StatCard from '../../components/common/StatCard';
 import { ATTENDANCE_STATUS, CALENDAR_TYPES, getMockMySchedule } from '../../mocks/meetingCalendarMock';
 import { getMySchedule } from '../../service/employeeServices';
+import { getVpdtSyncStatus, refreshVpdtSync } from '../../service/vpdtSyncService';
 import { isForbiddenError } from '../../utils/permissionUtils';
 import { calendarViewRange, dateKey } from '../../utils/calendarRange';
 import { toCalendarTypeKey } from '../../utils/calendarType';
@@ -139,6 +140,24 @@ const PersonalCalendar = () => {
         fetchSchedule();
         return () => { scheduleVersion.current += 1; };
     }, [fetchSchedule]);
+
+    // Đồng bộ VPĐT: BE tự kéo mỗi 30 phút; nút "Tải lại" kéo ngay rồi nạp lại lịch.
+    const [vpdtSync, setVpdtSync] = useState(null);
+    const [vpdtRefreshing, setVpdtRefreshing] = useState(false);
+    useEffect(() => {
+        getVpdtSyncStatus().then(setVpdtSync).catch(() => setVpdtSync(null));
+    }, []);
+    const reloadFromVpdt = async () => {
+        setVpdtRefreshing(true);
+        try {
+            setVpdtSync(await refreshVpdtSync());
+        } catch {
+            /* vẫn nạp lại lịch từ SAVP */
+        } finally {
+            setVpdtRefreshing(false);
+            fetchSchedule();
+        }
+    };
 
     useEffect(() => {
         const timer = setInterval(() => setNowTs(Date.now()), 30000);
@@ -298,6 +317,26 @@ const PersonalCalendar = () => {
                     </div>
                     <h1 className="text-2xl font-extrabold text-midnight-indigo tracking-tight">Lịch cá nhân</h1>
                     <p className="text-slate-blue text-sm mt-0.5">Lịch họp đồng bộ từ Văn phòng điện tử (VPĐT) — xem lịch, điểm danh và theo dõi ra vào phòng họp.</p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-xs text-slate-500">
+                        Lần cuối cập nhật:{' '}
+                        <b className="text-slate-700">
+                            {vpdtSync?.lastSyncedAt
+                                ? new Date(vpdtSync.lastSyncedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
+                                : '—'}
+                        </b>
+                    </span>
+                    <button
+                        type="button"
+                        onClick={reloadFromVpdt}
+                        disabled={vpdtRefreshing || vpdtSync?.running}
+                        title="Kéo lịch mới nhất từ VPĐT"
+                        className="h-10 inline-flex items-center gap-2 px-4 rounded-xl border border-slate-200 bg-white text-sm font-bold text-midnight-indigo hover:bg-slate-50 disabled:opacity-50"
+                    >
+                        <RefreshCw className={`w-4 h-4 ${vpdtRefreshing ? 'animate-spin' : ''}`} />
+                        {vpdtRefreshing ? 'Đang tải…' : 'Tải lại'}
+                    </button>
                 </div>
                 {MEETING_BOOKING_ENABLED && (
                     <button
