@@ -15,15 +15,16 @@ import {
     markAllNotificationsRead
 } from '../../service/sysAdminServices';
 import NoShowInlineAction from '../../components/common/NoShowInlineAction';
+import { sanitizeHtml } from '../../utils/richText';
 
 
 // Render notification body as HTML (BE intentionally sends <b>, <br/> markup).
-// Strips any <script> tags as a basic safeguard.
+// Sanitize theo whitelist: chỉ giữ thẻ định dạng, xoá mọi thuộc tính (onerror, onload...)
+// và thẻ nguy hiểm — chặn Stored XSS kể cả với dữ liệu cũ đã lưu trong DB.
 const sanitizeBody = (html) => {
     if (!html) return '';
-    return html
-        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-        .replace(/\s*\(visitor_[a-z0-9_]+\)/gi, '');
+    const cleaned = String(html).replace(/\s*\(visitor_[a-z0-9_]+\)/gi, '');
+    return sanitizeHtml(cleaned);
 };
 
 const NOTIFICATION_PRIORITY_META = {
@@ -113,7 +114,13 @@ const formatTime = (isoString) => (isoString
     ? new Date(isoString).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
     : '');
 
-const plainText = (html) => removePriorityText(sanitizeBody(html)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+// Bỏ thẻ rồi decode entity (&amp;, &quot;...) để hiển thị dạng text React.
+// DOMParser không chạy script/không tải ảnh, nên an toàn.
+const plainText = (html) => {
+    const stripped = removePriorityText(sanitizeBody(html)).replace(/<[^>]+>/g, ' ');
+    const decoded = new DOMParser().parseFromString(stripped, 'text/html').body.textContent || '';
+    return decoded.replace(/\s+/g, ' ').trim();
+};
 
 // [FIX] Key cũ (APPROVAL_REQUEST/NO_SHOW_ALERT/DEVICE_FAULT/SECURITY_ALERT) là
 // SCREAMING_CASE — enum thật của BE (NotificationType, notification.entity.ts) toàn bộ
