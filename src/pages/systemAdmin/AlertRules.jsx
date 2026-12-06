@@ -322,14 +322,16 @@ const AlertRules = () => {
                         disabled={loading}
                         title="Làm mới"
                         busy={loading}
+                        before={
+                            <button
+                                onClick={openCreateModal}
+                                className="inline-flex items-center whitespace-nowrap px-4 py-2 bg-action-blue text-white rounded-xl text-sm font-semibold shadow-sm hover:bg-glacier-blue transition-all"
+                            >
+                                <Plus className="w-4 h-4 mr-2" />
+                                Thêm quy tắc mới
+                            </button>
+                        }
                     />
-                    <button
-                        onClick={openCreateModal}
-                        className="inline-flex items-center px-4 py-2 bg-action-blue text-white rounded-xl text-sm font-semibold shadow-sm hover:bg-glacier-blue transition-all"
-                    >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Thêm quy tắc mới
-                    </button>
                 </div>
             </div>
 
