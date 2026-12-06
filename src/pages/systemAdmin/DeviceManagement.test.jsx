@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import DeviceManagement from './DeviceManagement';
+import { createHgCamera } from '../../service/hgvisionService';
+jest.mock('../../service/hgvisionService', () => ({ createHgCamera: jest.fn() }));
 import { getAnprStats, getDevices, getDeviceStatusSummary, getRooms } from '../../service/sysAdminServices';
 import { subscribeToDeviceStatusChanges, subscribeToNotificationUpdates, subscribeToSecurityAlerts } from '../../utils/socket';
 
@@ -38,6 +40,20 @@ beforeEach(() => {
     subscribeToDeviceStatusChanges.mockReturnValue(() => {});
     subscribeToNotificationUpdates.mockReturnValue(() => {});
     subscribeToSecurityAlerts.mockReturnValue(() => {});
+});
+
+test('lỗi ONVIF hiện trong form đăng ký và giữ form mở để sửa', async () => {
+    createHgCamera.mockRejectedValue(new Error('Không kết nối được camera qua ONVIF'));
+    render(<MemoryRouter><DeviceManagement /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /Đăng ký thiết bị/ }));
+    const form = screen.getByText('Đăng ký thiết bị mới').parentElement.parentElement.querySelector('form');
+    fireEvent.change(within(form).getByPlaceholderText('Ví dụ: CAM-ROOM-101'), { target: { value: 'TEST-CAM' } });
+    fireEvent.change(within(form).getByPlaceholderText('Ví dụ: Camera chính Phòng 101'), { target: { value: 'Camera thử' } });
+    fireEvent.change(within(form).getByPlaceholderText('192.168.1.50'), { target: { value: '10.43.31.45' } });
+    fireEvent.change(form.querySelector('input[type="password"]'), { target: { value: 'test-password' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Đăng ký' }));
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Không kết nối được camera qua ONVIF');
+    expect(within(form).getByRole('button', { name: 'Đăng ký' })).toBeEnabled();
 });
 
 test('hiện tối đa 4 card và chip Bảo trì vẫn lọc trạng thái thiết bị', async () => {

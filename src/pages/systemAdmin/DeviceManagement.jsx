@@ -289,7 +289,9 @@ const DeviceManagement = () => {
 
     // Form handlers
     const [importOpen, setImportOpen] = useState(false);
+    const [registerError, setRegisterError] = useState(null);
     const openRegisterModal = () => {
+        setRegisterError(null);
         setFieldErrors({});
         setFormData({
             deviceCode: '',
@@ -318,6 +320,8 @@ const DeviceManagement = () => {
 
     const handleRegisterSubmit = async (e) => {
         e.preventDefault();
+        if (submitting) return;
+        setRegisterError(null);
         setError(null);
         setSuccessMessage(null);
 
@@ -330,7 +334,7 @@ const DeviceManagement = () => {
             const miss = hg.protocol === 'RTSP'
                 ? (!/^rtsp:\/\/\S+$/i.test(hg.mainUrl.trim()) && 'Nhập URL luồng chính rtsp://...')
                 : (!hg.username.trim() || !hg.password) && 'Nhập tài khoản và mật khẩu camera';
-            if (miss) { setError(miss); return; }
+            if (miss) { setRegisterError(miss); return; }
         }
         setSubmitting(true);
         let h264Warn = null;
@@ -381,7 +385,7 @@ const DeviceManagement = () => {
                 throw new Error(res?.error?.message || res?.message || 'Không thể đăng ký thiết bị.');
             }
         } catch (err) {
-            setError(err?.error?.message || err?.message || 'Không thể đăng ký thiết bị.');
+            setRegisterError(err?.error?.message || err?.message || 'Không thể đăng ký thiết bị.');
         } finally {
             setSubmitting(false);
         }
@@ -1373,6 +1377,11 @@ const DeviceManagement = () => {
                                             {rooms.map((room) => (<option key={room.roomId} value={room.roomId}>{room.roomName}</option>))}
                                         </select>
                                     </div>
+                                </div>
+                            )}
+                            {registerError && (
+                                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                                    {registerError}
                                 </div>
                             )}
                             <div className="pt-4 flex justify-end gap-3 border-t border-platinum-tint mt-4">
