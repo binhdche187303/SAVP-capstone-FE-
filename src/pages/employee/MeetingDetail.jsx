@@ -1361,7 +1361,7 @@ const EmployeeMeetingDetail = () => {
                                     onClick={() => { setActiveParticipantTab('internal'); setInternalPage(1); }}
                                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${activeParticipantTab === 'internal' ? 'bg-white text-action-blue shadow-sm' : 'text-slate-blue hover:text-midnight-indigo'}`}
                                 >
-                                    Nội bộ ({meeting.participants?.length || 0})
+                                    Nội bộ ({1 + (meeting.participants?.filter(p => p !== hostParticipant && (p.fullName || p.full_name) !== hostName).length || 0)})
                                 </button>
                                 <button
                                     onClick={() => { setActiveParticipantTab('external'); setExternalPage(1); }}
