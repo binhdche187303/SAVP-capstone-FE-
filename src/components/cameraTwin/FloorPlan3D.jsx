@@ -1,5 +1,6 @@
 import { Html } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
+import Safe3DView from './Safe3DView';
 import { useMemo, useState } from "react";
 import { BLOCK_STYLE, PLAN_W } from "../../utils/floorPlan";
 import CameraMarker from "./CameraMarker";
@@ -256,7 +257,7 @@ const FloorPlan3D = ({
   const cz = plan.height / 2;
   const home = floorHome(plan.height);
   return (
-    <Canvas
+    <Safe3DView><Canvas
       shadows
       dpr={[1, 1.75]}
       camera={{ fov: 35, near: 0.5, far: 1000, position: home.position }}
@@ -310,7 +311,7 @@ const FloorPlan3D = ({
           />
         ))}
       <ViewRig apiRef={apiRef} home={home} minDistance={8} maxDistance={160} />
-    </Canvas>
+    </Canvas></Safe3DView>
   );
 };
 

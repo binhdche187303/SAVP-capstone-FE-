@@ -1,4 +1,5 @@
 import { Html } from "@react-three/drei";
+import Safe3DView from './Safe3DView';
 import { Canvas } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, Object3D, Shape } from "three";
@@ -425,7 +426,7 @@ const CampusOverview3D = ({
   onSelectCamera,
   onClear,
 }) => (
-  <Canvas
+  <Safe3DView><Canvas
     shadows
     dpr={[1, 1.75]}
     camera={{ fov: 35, near: 1, far: 3000, position: CAMPUS_HOME.position }}
@@ -480,7 +481,7 @@ const CampusOverview3D = ({
       />
     ))}
     <ViewRig apiRef={apiRef} home={CAMPUS_HOME} minDistance={30} maxDistance={800} />
-  </Canvas>
+  </Canvas></Safe3DView>
 );
 
 export default CampusOverview3D;

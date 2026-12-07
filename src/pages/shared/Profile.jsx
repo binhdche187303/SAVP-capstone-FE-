@@ -1,5 +1,5 @@
 import { User, Loader2 } from 'lucide-react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -114,6 +114,8 @@ const Profile = () => {
     const [biometricStatus, setBiometricStatus] = useState(null);
     const [biometricStatusLoading, setBiometricStatusLoading] = useState(false);
     const [biometricModalOpen, setBiometricModalOpen] = useState(false);
+    // Chỉ tự mở hộp thoại FaceID 1 lần mỗi lần vào trang (lưu hồ sơ / đổi ảnh không bật lại).
+    const biometricAutoOpenedRef = useRef(false);
     
     // Avatar display photo status
     const [avatarModalOpen, setAvatarModalOpen] = useState(false);
@@ -184,7 +186,8 @@ const Profile = () => {
     useEffect(() => { if (showFaceRegisterBtn) fetchBiometricStatus(); }, [fetchBiometricStatus, showFaceRegisterBtn]);
 
     useEffect(() => {
-        if (profile && profile.hasFaceProfile === false) {
+        if (profile && profile.hasFaceProfile === false && !biometricAutoOpenedRef.current) {
+            biometricAutoOpenedRef.current = true;
             setBiometricModalOpen(true);
         }
     }, [profile]);
@@ -670,24 +673,39 @@ const Profile = () => {
                                 initial={{ scale: 0.95, opacity: 0 }}
                                 animate={{ scale: 1, opacity: 1 }}
                                 exit={{ scale: 0.95, opacity: 0 }}
-                                className="bg-white rounded-2xl border border-platinum-tint shadow-lg w-full max-w-md p-6"
+                                className="bg-white rounded-2xl border border-platinum-tint shadow-lg w-full max-w-lg md:max-w-[1080px] max-h-[95vh] overflow-y-auto p-6"
                             >
                                 <div className="flex justify-between items-center border-b border-platinum-tint pb-3 mb-4">
                                     <h3 className="text-base font-bold text-midnight-indigo">Đăng ký FaceID</h3>
-                                    {profile?.hasFaceProfile !== false && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setBiometricModalOpen(false)}
+                                        aria-label="Đóng"
+                                        className="p-1 rounded-full text-slate-blue hover:text-midnight-indigo hover:bg-cloud-mist/60 transition-colors"
+                                    >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <FaceEnrollmentPanel onDone={handleBiometricUploadSuccess} />
+
+                                {/* Chưa đăng ký vẫn cho đóng để xem/sửa hồ sơ — mở lại bằng nút "Đăng ký FaceID". */}
+                                {profile?.hasFaceProfile === false && (
+                                    <div className="mt-4 border-t border-platinum-tint pt-3 text-center">
                                         <button
                                             type="button"
                                             onClick={() => setBiometricModalOpen(false)}
-                                            className="p-1 rounded-full text-slate-blue hover:text-midnight-indigo hover:bg-cloud-mist/60 transition-colors"
+                                            className="text-xs font-bold text-slate-blue underline underline-offset-2 hover:text-midnight-indigo"
                                         >
-                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
+                                            Để tôi thực hiện sau
                                         </button>
-                                    )}
-                                </div>
-                                
-                                <FaceEnrollmentPanel onDone={handleBiometricUploadSuccess} />
+                                        <p className="mt-1 text-[11px] text-steel-gray">
+                                            Bạn có thể đăng ký bất cứ lúc nào bằng nút "Đăng ký FaceID" trong trang hồ sơ.
+                                        </p>
+                                    </div>
+                                )}
                             </motion.div>
                         </motion.div>
                     )}

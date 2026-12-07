@@ -14,6 +14,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import toast from '../../utils/toast';
+import { sanitizeHtml } from '../../utils/richText';
 import {
     listMinutes,
     getMeetings, getMeetingMediaFiles, getMediaFile,
@@ -1007,7 +1008,7 @@ const DocumentArchive = ({ scope = 'all' }) => {
                                             <section>
                                                 <p data-ui-text="label" className="text-[10px] font-extrabold text-slate-blue/60 uppercase tracking-wider mb-2">Nội dung biên bản</p>
                                                 {/<[a-z][\s\S]*>/i.test(bodyHtml)
-                                                    ? <div data-typography-preserve className="prose prose-sm max-w-none text-midnight-indigo bg-cloud-mist/20 border border-platinum-tint rounded-xl p-4" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+                                                    ? <div data-typography-preserve className="prose prose-sm max-w-none text-midnight-indigo bg-cloud-mist/20 border border-platinum-tint rounded-xl p-4" dangerouslySetInnerHTML={{ __html: sanitizeHtml(bodyHtml) }} />
                                                     : <div className="text-sm text-midnight-indigo whitespace-pre-wrap bg-cloud-mist/20 border border-platinum-tint rounded-xl p-4">{bodyHtml}</div>}
                                             </section>
                                         )}

@@ -2,6 +2,7 @@ import PaginatedCollection from '../common/PaginatedCollection';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Download, FileText, PenLine, Repeat, RotateCcw, Upload, XCircle } from 'lucide-react';
 import toast from '../../utils/toast';
+import { sanitizeHtml } from '../../utils/richText';
 import {
     getMeetingPrep,
     submitMeetingReport,
@@ -204,7 +205,7 @@ const MeetingPrepPanel = ({ meetingId, onSeries, onOpenMeeting }) => {
                         <div className="border border-platinum-tint rounded-xl p-3 max-h-56 overflow-y-auto">
                             <div data-ui-text="primary" className="text-sm font-semibold text-midnight-indigo mb-1">{signoff.minutes.title}</div>
                             {/<[a-z][\s\S]*>/i.test(signoff.minutes.content || '')
-                                ? <div data-typography-preserve className="prose prose-sm max-w-none text-midnight-indigo" dangerouslySetInnerHTML={{ __html: signoff.minutes.content }} />
+                                ? <div data-typography-preserve className="prose prose-sm max-w-none text-midnight-indigo" dangerouslySetInnerHTML={{ __html: sanitizeHtml(signoff.minutes.content) }} />
                                 : <div className="text-sm text-midnight-indigo whitespace-pre-wrap">{signoff.minutes.content}</div>}
                         </div>
                     )}
