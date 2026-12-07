@@ -96,7 +96,7 @@ const StateBadge = ({ state }) => (
 const PhoneQr = () => (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-platinum-tint bg-cloud-mist/30 p-4 text-center">
         <div className="rounded-xl bg-white p-2 shadow-sm">
-            <QRCodeSVG value={phoneLink()} size={148} />
+            <QRCodeSVG value={phoneLink()} size={176} />
         </div>
         <p className="max-w-xs text-xs leading-relaxed text-slate-blue">
             Dùng camera điện thoại quét mã, đăng nhập bằng tài khoản của bạn rồi làm theo hướng dẫn quét khuôn mặt.
@@ -275,7 +275,7 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
                     </div>
                 </div>
 
-                <div className="max-h-60 md:max-h-72 space-y-3 overflow-y-auto rounded-xl border border-outline-gray bg-cloud-mist p-4 text-sm leading-relaxed text-slate-blue">
+                <div className="max-h-72 md:max-h-[22rem] space-y-3 overflow-y-auto rounded-xl border border-outline-gray bg-cloud-mist p-4 text-sm leading-relaxed text-slate-blue">
                     <p data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo">1. Mục đích thu thập dữ liệu:</p>
                     <p className="text-xs">{pdpa.purpose}</p>
                     <p data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo">2. Bảo mật và lưu trữ:</p>
