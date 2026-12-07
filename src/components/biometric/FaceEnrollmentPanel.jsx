@@ -5,7 +5,7 @@
  * Trạng thái người dùng thấy:
  * - Chưa đăng ký  → cam kết PDPA + đồng ý → quét 5 góc → TỰ GỬI (không bước xem lại ảnh) → "Quét xong"
  * - Đang xử lý    → máy chủ đang kiểm tra (1 khuôn mặt / ảnh, trùng định danh)
- * - Đã đăng ký    → Đăng ký lại (bộ mới chỉ thay khi qua kiểm tra)
+ * - Đã đăng ký    → chỉ xem; muốn đổi phải nhờ quản trị xóa bộ hiện tại (đăng ký 1 lần)
  * - Cần kiểm tra  → chỉ thông báo (quản trị đang hậu kiểm)
  * - Bị gỡ         → lý do + Quét lại
  * Máy không có webcam → mã QR mở trang đăng ký trên điện thoại.
@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-    AlertCircle, AlertTriangle, CheckCircle2, Loader2, RefreshCw, ScanFace, Shield, ShieldCheck, Smartphone, XCircle,
+    AlertCircle, AlertTriangle, CheckCircle2, Loader2, ScanFace, Shield, ShieldCheck, Smartphone, XCircle,
 } from 'lucide-react';
 import FaceScanner from './faceScan/FaceScanner';
 import { POSE_KEYS } from './faceScan/config';
@@ -59,6 +59,7 @@ const ERROR_MAP = {
     BIOMETRIC_NO_FACE: null, // dùng message của BE (có tên góc)
     BIOMETRIC_MULTIPLE_FACES: null,
     BIOMETRIC_SCAN_INCOMPLETE: 'Chưa đủ ảnh các góc. Vui lòng quét lại đủ 5 góc.',
+    BIOMETRIC_ALREADY_REGISTERED: 'Bạn đã đăng ký FaceID. Muốn cập nhật khuôn mặt, vui lòng liên hệ quản trị viên.',
     BIOMETRIC_SUBMIT_IN_PROGRESS: 'Đang xử lý lần đăng ký trước của bạn, vui lòng đợi giây lát rồi thử lại.',
     BIOMETRIC_CONSENT_REQUIRED: 'Bạn cần đồng ý cho phép sử dụng ảnh khuôn mặt trước khi tiếp tục.',
     BIOMETRIC_FILE_TOO_LARGE: 'Ảnh quá lớn. Vui lòng quét lại.',
@@ -381,17 +382,11 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
                     <span className="font-bold">{state === 'rejected' ? 'Lý do gỡ: ' : 'Lý do: '}</span>{profile.reason}
                 </div>
             )}
+            {/* Chỉ đăng ký 1 lần — muốn đổi khuôn mặt phải nhờ quản trị xóa bộ hiện tại rồi quét lại. */}
             {state === 'approved' && (
-                <>
-                    <button
-                        type="button"
-                        onClick={() => { setConsent(false); setView('intro'); }}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-platinum-tint bg-white py-2.5 text-xs font-bold text-midnight-indigo hover:bg-cloud-mist"
-                    >
-                        <RefreshCw className="h-3.5 w-3.5" /> Đăng ký lại
-                    </button>
-                    <p className="text-center text-[11px] text-slate-blue/80">Bộ ảnh mới chỉ thay bộ hiện tại khi qua kiểm tra.</p>
-                </>
+                <p className="rounded-xl border border-platinum-tint bg-cloud-mist/40 p-3 text-center text-[11px] leading-relaxed text-slate-blue">
+                    Mỗi tài khoản chỉ đăng ký FaceID một lần. Cần cập nhật khuôn mặt? Vui lòng liên hệ quản trị viên.
+                </p>
             )}
             {state === 'rejected' && (
                 <button
