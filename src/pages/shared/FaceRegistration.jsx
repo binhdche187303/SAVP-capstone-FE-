@@ -27,7 +27,7 @@ const FaceRegistration = () => {
     const toProfile = () => navigate(basePath + '/profile');
 
     return (
-        <div className="mx-auto max-w-2xl space-y-6 animate-fade-in-up">
+        <div className="mx-auto max-w-5xl space-y-6 animate-fade-in-up">
             <div>
                 <span data-ui-text="badge" className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-action-blue">
                     <ScanFace className="h-3.5 w-3.5" />

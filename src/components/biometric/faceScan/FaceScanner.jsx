@@ -101,7 +101,7 @@ export default function FaceScanner({ poses, initialBaseline = null, debug = fal
   const [error, setError] = useState("");
   const [stepIdx, setStepIdx] = useState(0);
   const [view, setView] = useState({ hint: "", progress: 0 });
-  const [captured, setCaptured] = useState>(new Set());
+  const [captured, setCaptured] = useState(() => new Set());
   const [flash, setFlash] = useState("");
   const [debugText, setDebugText] = useState("");
   const [tip, setTip] = useState("");

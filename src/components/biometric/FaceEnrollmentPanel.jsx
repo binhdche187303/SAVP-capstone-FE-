@@ -302,36 +302,36 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
                     Camera sẽ hướng dẫn bạn quét 5 góc (thẳng, trái, phải, ngẩng, cúi) và tự chụp khi đúng tư thế — khoảng 30 giây. Ngồi nơi đủ sáng, bỏ khẩu trang / kính râm / mũ, chỉ một mình bạn trong khung hình.
                 </p>
                 {errorBox}
+                <div className="flex gap-3 pt-2">
+                    {onCancel && (
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            className="flex-1 rounded-xl border border-platinum-tint py-2.5 text-sm font-semibold text-slate-blue transition-all hover:bg-cloud-mist"
+                        >
+                            Quay lại hồ sơ
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={startScan}
+                        disabled={!consent}
+                        className={`flex-1 rounded-xl py-2.5 text-sm font-bold text-white transition-all ${
+                            consent ? 'bg-action-blue shadow-sm hover:bg-glacier-blue' : 'cursor-not-allowed bg-steel-gray'
+                        }`}
+                    >
+                        Bắt đầu quét khuôn mặt
+                    </button>
+                </div>
                 {qrFirst ? (
                     <div className="space-y-3">
                         <p className="flex items-center gap-2 text-xs font-semibold text-amber-700">
-                            <AlertTriangle className="h-4 w-4" /> Không tìm thấy webcam trên máy này — hãy dùng điện thoại.
+                            <AlertTriangle className="h-4 w-4 shrink-0" /> Không tìm thấy webcam trên máy này — có thể quét bằng điện thoại.
                         </p>
                         <PhoneQr />
                     </div>
                 ) : (
                     <>
-                        <div className="flex gap-3 pt-2">
-                            {onCancel && (
-                                <button
-                                    type="button"
-                                    onClick={onCancel}
-                                    className="flex-1 rounded-xl border border-platinum-tint py-2.5 text-sm font-semibold text-slate-blue transition-all hover:bg-cloud-mist"
-                                >
-                                    Quay lại hồ sơ
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={startScan}
-                                disabled={!consent}
-                                className={`flex-1 rounded-xl py-2.5 text-sm font-bold text-white transition-all ${
-                                    consent ? 'bg-action-blue shadow-sm hover:bg-glacier-blue' : 'cursor-not-allowed bg-steel-gray'
-                                }`}
-                            >
-                                Bắt đầu quét khuôn mặt
-                            </button>
-                        </div>
                         {!touch && (
                             <div className="text-center">
                                 <button
