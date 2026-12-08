@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AlertTriangle, Camera, ChevronDown, ChevronLeft, ChevronRight, Download, ImageDown, Loader2, Filter, Grid2x2, Grid3x3, MapPin, Maximize2, Minimize2, Search, Square, Wifi, WifiOff } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import RefreshButton from '../../components/common/RefreshButton';
 import StatisticGrid from '../../components/common/StatisticGrid';
 import StatisticCard from '../../components/common/StatisticCard';
@@ -165,6 +166,10 @@ const GuardLive = () => {
     // Đổi bộ lọc / cỡ lưới → về trang 1 của lưới.
     useEffect(() => { setGridPage(1); }, [keyword, zone, status, gridZone, gridSize]);
     const [selected, setSelected] = useState(null);
+    // Mở từ Sơ đồ camera (?camera=<tên>&code=<mã>): chọn đúng camera nếu khớp tên/mã,
+    // không khớp thì điền ô tìm kiếm bằng tên để bảo vệ thấy ứng viên gần nhất.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const deepLink = useRef({ camera: searchParams.get('camera'), code: searchParams.get('code') });
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -214,6 +219,16 @@ const GuardLive = () => {
 
     const hasFilter = !!(keyword.trim() || zone || status);
     const clearFilters = () => { setKeyword(''); setZone(''); setStatus(''); };
+
+    useEffect(() => {
+        const { camera, code } = deepLink.current;
+        if ((!camera && !code) || cameras.length === 0) return;
+        deepLink.current = {};
+        setSearchParams({}, { replace: true });
+        const keys = [camera, code].filter(Boolean).map(normalize);
+        const hit = cameras.find((c) => keys.includes(normalize(c.name)) || keys.includes(normalize(c.code)));
+        if (hit) { setSelected(hit.name); setLayout('single'); } else if (camera) setKeyword(camera);
+    }, [cameras, setSearchParams]);
 
     // Giữ camera đang chọn; nếu chưa chọn/không còn trong danh sách → chọn camera online đầu tiên.
     useEffect(() => {
