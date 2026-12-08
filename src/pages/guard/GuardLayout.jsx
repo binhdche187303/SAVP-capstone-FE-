@@ -10,6 +10,8 @@ import BiometricReminderModal from '../../components/biometric/BiometricReminder
 import FaceMenuItem, { FaceAlertDot, useFaceStatus } from '../../components/biometric/FaceMenuItem';
 import { getCurrentUser, logout } from '../../service/authService';
 import { filterStaticNavigation } from '../../utils/buildDynamicNavigation';
+import Tr from '../../i18n/Tr';
+import LanguageSwitcher from '../../i18n/LanguageSwitcher';
 
 // Gom nhóm để thanh menu không tràn sang khu chuông/tài khoản (5 mục cấp 1 thay vì 8).
 const NAV_ITEMS = [
@@ -52,7 +54,7 @@ const NavDropdown = ({ item }) => {
     return (
         <div className="relative" ref={ref} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
             <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(v => !v)} className={topLinkCls(active)}>
-                {item.label}
+                <Tr>{item.label}</Tr>
                 <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
             {open && (
@@ -61,7 +63,7 @@ const NavDropdown = ({ item }) => {
                         {item.children.map(({ to, label, icon: Icon }) => (
                             <NavLink key={to} to={to} role="menuitem"
                                 className={({ isActive }) => `flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold no-underline ${isActive ? 'bg-blue-50 text-action-blue' : 'text-midnight-indigo hover:bg-cloud-mist'}`}>
-                                <Icon className="w-4 h-4" /> {label}
+                                <Icon className="w-4 h-4" /> <Tr>{label}</Tr>
                             </NavLink>
                         ))}
                     </div>
@@ -131,11 +133,12 @@ const GuardLayout = () => {
                             ? <NavDropdown key={item.label} item={item} />
                             : (
                                 <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => topLinkCls(isActive)}>
-                                    {item.label}
+                                    <Tr>{item.label}</Tr>
                                 </NavLink>
                             )))}
                     </nav>
                     <div className="flex shrink-0 items-center justify-end gap-2 lg:gap-3">
+                        <LanguageSwitcher />
                         <NotificationBell basePath="/guard" fallbackIcon={Bell} />
                         <span aria-hidden="true" className="hidden sm:block h-7 w-px bg-platinum-tint" />
                         <div className="relative" ref={profileMenuRef}>
@@ -158,17 +161,17 @@ const GuardLayout = () => {
                                     </div>
                                     <div className="py-1">
                                         <button type="button" onClick={() => { setIsProfileMenuOpen(false); navigate('/guard/profile'); }} className="flex items-center gap-3 w-full px-4 py-2.5 text-left text-sm text-midnight-indigo hover:bg-cloud-mist">
-                                            <User className="w-4 h-4" /> Hồ sơ cá nhân
+                                            <User className="w-4 h-4" /> <Tr>Hồ sơ cá nhân</Tr>
                                         </button>
                                         <FaceMenuItem faceInfo={faceInfo} onClick={() => { setIsProfileMenuOpen(false); navigate('/guard/face-register'); }} />
                                         <button type="button" onClick={() => { setIsProfileMenuOpen(false); navigate('/guard/my-vehicles'); }} className="flex items-center gap-3 w-full px-4 py-2.5 text-left text-sm text-midnight-indigo hover:bg-cloud-mist">
                                             <Car className="w-4 h-4" /> Xe của tôi
                                         </button>
                                         <button type="button" onClick={() => { setIsProfileMenuOpen(false); setIsChangePasswordOpen(true); }} className="flex items-center gap-3 w-full px-4 py-2.5 text-left text-sm text-midnight-indigo hover:bg-cloud-mist">
-                                            <KeyRound className="w-4 h-4" /> Đổi mật khẩu
+                                            <KeyRound className="w-4 h-4" /> <Tr>Đổi mật khẩu</Tr>
                                         </button>
                                         <button type="button" onClick={handleLogout} className="flex items-center gap-3 w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50">
-                                            <LogOut className="w-4 h-4" /> Đăng xuất
+                                            <LogOut className="w-4 h-4" /> <Tr>Đăng xuất</Tr>
                                         </button>
                                     </div>
                                 </div>
@@ -199,7 +202,7 @@ const GuardLayout = () => {
                                     className={({ isActive }) => `px-3 py-2.5 rounded-xl text-sm no-underline flex items-center gap-2 ${isActive ? 'bg-blue-50 text-action-blue font-bold' : 'text-slate-blue font-semibold hover:bg-cloud-mist hover:text-midnight-indigo'}`}
                                 >
                                     <entry.icon className="w-4 h-4" />
-                                    {entry.label}
+                                    <Tr>{entry.label}</Tr>
                                 </NavLink>
                             )))}
                     </div>

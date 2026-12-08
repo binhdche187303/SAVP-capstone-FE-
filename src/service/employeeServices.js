@@ -143,16 +143,16 @@ export const getMyMeetingHistory = async (params = {}) => {
  * UC-ACC-07: Xem chi tiết hồ sơ user (self)
  * @param {number|string} userId
  */
-export const getUserById = async (userId) => {
-    return await get(`/users/${userId}`);
+export const getUserById = async (userId, options) => {
+    return await get(`/users/${userId}`, options);
 };
 
 /**
  * Lấy hồ sơ công khai của user
  * @param {number|string} userId
  */
-export const getUserPublicProfile = async (userId) => {
-    return await get(`/users/${userId}/public-profile`);
+export const getUserPublicProfile = async (userId, options) => {
+    return await get(`/users/${userId}/public-profile`, options);
 };
 
 /**

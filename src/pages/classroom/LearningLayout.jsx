@@ -1,7 +1,7 @@
 import SchoolFooter from '../../components/common/SchoolFooter';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, Archive, Award, BarChart2, Calendar, CalendarDays, Car, ChevronDown, ClipboardCheck, FileText, GraduationCap, Home, KeyRound, LayoutGrid, LogOut, Film, MapPin, Menu, Monitor, PlusCircle, ScanFace, User, UserCheck, X } from 'lucide-react';
+import { Activity, Archive, Award, BarChart2, Calendar, CalendarDays, Car, ChevronDown, ClipboardCheck, FileText, GraduationCap, Home, KeyRound, LayoutGrid, LogOut, MapPin, Menu, Monitor, PlusCircle, ScanFace, User, UserCheck, X } from 'lucide-react';
 import { filterStaticNavigation } from '../../utils/buildDynamicNavigation';
 import logo from '../../assets/images/logo.png';
 import { getCurrentUser, logout } from '../../service/authService';
@@ -11,6 +11,8 @@ import UserAvatar from '../../components/common/UserAvatar';
 import NotificationBell from '../../components/common/NotificationBell';
 import BiometricReminderModal from '../../components/biometric/BiometricReminderModal';
 import ChangePasswordModal from '../../components/auth/ChangePasswordModal';
+import Tr from '../../i18n/Tr';
+import LanguageSwitcher from '../../i18n/LanguageSwitcher';
 
 
 
@@ -83,7 +85,7 @@ const LearningLayout = ({ role = 'teacher' }) => {
                 { label: 'Lịch dạy', to: `${basePath}/schedule`, icon: CalendarDays },
                 { label: 'Điểm danh lớp', to: `${basePath}/attendance`, icon: UserCheck },
                 { label: 'Bảng chuyên cần', to: `${basePath}/attendance-report`, icon: Activity },
-                { label: 'Ghi hình', to: `${basePath}/recordings`, icon: Film },
+                // Ghi hình buổi học: không thuộc phạm vi hợp đồng → ẩn (trang TeacherRecordings giữ lại, chưa nối route).
             ],
         },
         {
@@ -151,7 +153,7 @@ const LearningLayout = ({ role = 'teacher' }) => {
                                         onClick={() => setOpenDropdown(v => (v === item.label ? null : item.label))}
                                         className={navLinkClass({ isActive: isGroupActive(item) })}
                                     >
-                                        {item.label}
+                                        <Tr>{item.label}</Tr>
                                         <ChevronDown className={`w-3.5 h-3.5 -mr-0.5 opacity-60 transition-transform ${openDropdown === item.label ? 'rotate-180' : ''}`} />
                                     </button>
                                     {openDropdown === item.label && (
@@ -165,7 +167,7 @@ const LearningLayout = ({ role = 'teacher' }) => {
                                                         className={({ isActive }) => `flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium no-underline whitespace-nowrap ${isActive ? 'text-action-blue bg-blue-50/70 font-bold' : 'text-slate-blue hover:text-midnight-indigo hover:bg-cloud-mist/60'}`}
                                                     >
                                                         <child.icon className="w-4 h-4 shrink-0 text-slate-400" />
-                                                        {child.label}
+                                                        <Tr>{child.label}</Tr>
                                                     </NavLink>
                                                 ))}
                                             </div>
@@ -174,18 +176,19 @@ const LearningLayout = ({ role = 'teacher' }) => {
                                 </div>
                             ) : (
                                 <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
-                                    {item.label}
+                                    <Tr>{item.label}</Tr>
                                 </NavLink>
                             ))}
                     </nav>
                     <div className="flex flex-1 items-center justify-end gap-2 lg:gap-3 min-w-0">
+                        <LanguageSwitcher />
                         <NotificationBell basePath={basePath} />
                         <span aria-hidden="true" className="hidden sm:block h-7 w-px bg-platinum-tint" />
                         <div className="relative" ref={profileMenuRef}>
                             <button type="button" onClick={() => setIsProfileMenuOpen(v => !v)} className="flex items-center gap-3 px-2 py-1 rounded-xl hover:bg-cloud-mist">
                                 <div className="text-right hidden sm:block max-w-[150px] lg:max-w-[200px]">
                                     <p className="text-sm font-semibold text-midnight-indigo leading-tight truncate">{displayName}</p>
-                                    <p className="text-xs text-slate-blue leading-tight">{displayRole}</p>
+                                    <p className="text-xs text-slate-blue leading-tight"><Tr>{displayRole}</Tr></p>
                                 </div>
                                 <span className="relative shrink-0">
                                     <UserAvatar user={currentUser} className="w-9 h-9 rounded-full font-bold text-sm ring-2 ring-action-blue/20" />
@@ -198,13 +201,13 @@ const LearningLayout = ({ role = 'teacher' }) => {
                                     <div className="px-4 py-3 border-b border-outline-gray bg-cloud-mist">
                                         <div className="flex items-center gap-2 min-w-0">
                                             <p className="text-sm font-semibold text-midnight-indigo truncate">{displayName}</p>
-                                            <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-blue-50 text-action-blue text-[10px] font-bold">{displayRole}</span>
+                                            <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-blue-50 text-action-blue text-[10px] font-bold"><Tr>{displayRole}</Tr></span>
                                         </div>
                                         <p className="text-xs text-slate-blue truncate">{currentUser?.email || (role === 'student' ? 'student@uel.edu.vn' : 'teacher@uel.edu.vn')}</p>
                                     </div>
                                     <div className="py-1">
                                         <button type="button" onClick={handleProfile} className="flex items-center gap-3 w-full px-4 py-2.5 text-left text-sm text-midnight-indigo hover:bg-cloud-mist">
-                                            <User className="w-4 h-4" /> Hồ sơ cá nhân
+                                            <User className="w-4 h-4" /> <Tr>Hồ sơ cá nhân</Tr>
                                         </button>
                                         <button type="button" onClick={() => goTo(`${basePath}/face-register`)} className="flex items-center gap-3 w-full px-4 py-2.5 text-left text-sm text-midnight-indigo hover:bg-cloud-mist">
                                             <ScanFace className="w-4 h-4 shrink-0" />
@@ -215,12 +218,12 @@ const LearningLayout = ({ role = 'teacher' }) => {
                                             <Car className="w-4 h-4" /> Xe của tôi
                                         </button>
                                         <button type="button" onClick={handleChangePassword} className="flex items-center gap-3 w-full px-4 py-2.5 text-left text-sm text-midnight-indigo hover:bg-cloud-mist">
-                                            <KeyRound className="w-4 h-4" /> Đổi mật khẩu
+                                            <KeyRound className="w-4 h-4" /> <Tr>Đổi mật khẩu</Tr>
                                         </button>
                                     </div>
                                     <div className="py-1 border-t border-outline-gray">
                                         <button type="button" onClick={handleLogout} className="flex items-center gap-3 w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50">
-                                            <LogOut className="w-4 h-4" /> Đăng xuất
+                                            <LogOut className="w-4 h-4" /> <Tr>Đăng xuất</Tr>
                                         </button>
                                     </div>
                                 </div>
@@ -238,18 +241,18 @@ const LearningLayout = ({ role = 'teacher' }) => {
                     <div className="p-4 flex flex-col gap-2">
                         {navItems.map(item => item.children ? (
                             <div key={item.label} className="flex flex-col gap-1">
-                                <p className="px-3 pt-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">{item.label}</p>
+                                <p className="px-3 pt-2 text-[11px] font-bold uppercase tracking-wider text-slate-400"><Tr>{item.label}</Tr></p>
                                 {item.children.map(child => (
                                     <NavLink key={child.to} to={child.to} onClick={() => setIsMobileMenuOpen(false)} className={mobileLinkClass}>
                                         <child.icon className="w-4 h-4 text-slate-400" />
-                                        <span>{child.label}</span>
+                                        <span><Tr>{child.label}</Tr></span>
                                     </NavLink>
                                 ))}
                             </div>
                         ) : (
                             <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setIsMobileMenuOpen(false)} className={mobileLinkClass}>
                                 <item.icon className="w-4 h-4 text-slate-400" />
-                                <span>{item.label}</span>
+                                <span><Tr>{item.label}</Tr></span>
                             </NavLink>
                         ))}
                     </div>

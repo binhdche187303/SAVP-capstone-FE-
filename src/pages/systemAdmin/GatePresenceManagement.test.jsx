@@ -1,11 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import GatePresenceManagement from './GatePresenceManagement';
-import { buildGuardSummary, fetchGuardGateEventsInRange, filterGuardGateEvents, getGuardGateEvents } from '../../service/guardAccessService';
+import { buildGuardSummary, fetchGuardGateEventsInRange, filterGuardGateEvents } from '../../service/guardAccessService';
 
 jest.mock('../../service/guardAccessService', () => ({
     GUARD_GATE_EVENTS_STORAGE_KEY: 'test-gate-events',
-    getGuardGateEvents: jest.fn(),
     fetchGuardGateEventsInRange: jest.fn(),
     filterGuardGateEvents: jest.fn(),
     exportGuardGateEventsCsv: jest.fn(),
@@ -30,7 +29,6 @@ const renderPage = () => render(
 
 beforeEach(() => {
     jest.clearAllMocks();
-    getGuardGateEvents.mockReturnValue([]);
     fetchGuardGateEventsInRange.mockResolvedValue([]);
     filterGuardGateEvents.mockReturnValue([]);
     buildGuardSummary.mockReturnValue(SUMMARY);

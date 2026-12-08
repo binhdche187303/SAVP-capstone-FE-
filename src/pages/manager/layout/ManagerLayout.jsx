@@ -12,6 +12,8 @@ import NotificationBell from '../../../components/common/NotificationBell';
 import { buildDynamicNavigation, filterStaticNavigation } from '../../../utils/buildDynamicNavigation';
 import { MEETING_BOOKING_ENABLED } from '../../../config/featureFlags';
 import { getLeaderRoleLabel, isSchoolLeader } from '../../../utils/calendarRoleLabel';
+import Tr from '../../../i18n/Tr';
+import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
 
 
 const chunkArray = (arr, size) => {
@@ -254,7 +256,7 @@ const ManagerLayout = () => {
                                             className={`px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 hover:text-midnight-indigo hover:bg-cloud-mist whitespace-nowrap flex items-center gap-1.5 ${item.children.some(child => pathname === child.to || pathname.startsWith(`${child.to}/`)) ? 'text-action-blue bg-blue-50 font-bold' : 'text-slate-blue'}`}
                                         >
                                             {item.icon && <item.icon className="hidden 2xl:block w-4 h-4 text-slate-400" />}
-                                            <span>{item.label}</span>
+                                            <span><Tr>{item.label}</Tr></span>
                                             <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${openDropdown === item.label ? 'rotate-180 text-midnight-indigo' : 'text-slate-400'}`} />
                                         </button>
 
@@ -281,7 +283,7 @@ const ManagerLayout = () => {
                                                                         }
                                                                     >
                                                                         {child.icon && <child.icon className="w-4 h-4 flex-shrink-0 text-slate-400" />}
-                                                                        <span className="truncate">{child.label}</span>
+                                                                        <span className="truncate"><Tr>{child.label}</Tr></span>
                                                                     </NavLink>
                                                                 ))}
                                                             </div>
@@ -304,7 +306,7 @@ const ManagerLayout = () => {
                                         }
                                     >
                                         {item.icon && <item.icon className="hidden 2xl:block w-4 h-4 text-slate-400" />}
-                                        <span>{item.label}</span>
+                                        <span><Tr>{item.label}</Tr></span>
                                     </NavLink>
                                 )
                             ))}
@@ -314,6 +316,7 @@ const ManagerLayout = () => {
                     {/* Right: Notification + Profile */}
                     <div className="flex items-center gap-4 shrink-0">
                         {/* Notification bell */}
+                        <LanguageSwitcher />
                         <NotificationBell basePath="/manager" />
 
                         {/* Divider */}
@@ -334,7 +337,7 @@ const ManagerLayout = () => {
                                         {displayName}
                                     </span>
                                     <span className="text-xs text-slate-blue leading-tight">
-                                        {displayRole}
+                                        <Tr>{displayRole}</Tr>
                                     </span>
                                 </div>
 
@@ -381,7 +384,7 @@ const ManagerLayout = () => {
                                                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                                                 <circle cx="12" cy="7" r="4" />
                                             </svg>
-                                            Hồ sơ cá nhân
+                                            <Tr>Hồ sơ cá nhân</Tr>
                                         </button>
 
                                         <FaceMenuItem faceInfo={faceInfo} onClick={handleFaceRegister} />
@@ -407,7 +410,7 @@ const ManagerLayout = () => {
                                                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                                                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                                             </svg>
-                                            Đổi mật khẩu
+                                            <Tr>Đổi mật khẩu</Tr>
                                         </button>
 
                                         <button
@@ -421,7 +424,7 @@ const ManagerLayout = () => {
                                                 <polyline points="16,17 21,12 16,7" />
                                                 <line x1="21" y1="12" x2="9" y2="12" />
                                             </svg>
-                                            Đăng xuất
+                                            <Tr>Đăng xuất</Tr>
                                         </button>
                                     </div>
                                 </div>
@@ -460,7 +463,7 @@ const ManagerLayout = () => {
                                 {item.isDropdown ? (
                                     <div className="flex flex-col gap-1">
                                         <div className="px-3 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                                            {item.label}
+                                            <Tr>{item.label}</Tr>
                                         </div>
                                         {item.children.map(child => (
                                             <NavLink
@@ -475,7 +478,7 @@ const ManagerLayout = () => {
                                                 }
                                             >
                                                 {child.icon && <child.icon className="w-4 h-4 text-slate-400" />}
-                                                <span>{child.label}</span>
+                                                <span><Tr>{child.label}</Tr></span>
                                             </NavLink>
                                         ))}
                                     </div>
@@ -491,7 +494,7 @@ const ManagerLayout = () => {
                                         }
                                     >
                                         {item.icon && <item.icon className="w-4 h-4 text-slate-400" />}
-                                        <span>{item.label}</span>
+                                        <span><Tr>{item.label}</Tr></span>
                                     </NavLink>
                                 )}
                             </div>

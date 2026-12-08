@@ -24,21 +24,47 @@ describe('VisitorRegister', () => {
 
     test('có nút quay lại trang đăng nhập', () => {
         renderAt('/visitor/register', route);
-        expect(screen.getByRole('link', { name: 'Quay lại' })).toHaveAttribute('href', '/login');
+        // Link trên cùng + nút dưới form ở bước đầu — cả hai về trang đăng nhập.
+        const links = screen.getAllByRole('link', { name: 'Quay lại đăng nhập' });
+        expect(links).toHaveLength(2);
+        links.forEach((link) => expect(link).toHaveAttribute('href', '/login'));
     });
 
-    test('chặn từng bước khi thiếu hoặc sai dữ liệu', () => {
+    test('sang bước sau: nút dưới form thành "Quay lại" bước trước', () => {
+        renderAt('/visitor/register', route);
+        type(/Họ tên/, 'Trần Thị Demo');
+        type(/Số điện thoại/, '0912345678');
+        type(/Email/, 'demo@example.com');
+        next();
+        expect(screen.getAllByRole('link', { name: 'Quay lại đăng nhập' })).toHaveLength(1);
+        fireEvent.click(screen.getByRole('button', { name: 'Quay lại' }));
+        expect(screen.getByLabelText(/Họ tên/)).toHaveValue('Trần Thị Demo');
+    });
+
+    test('bấm Tiếp tục khi trống: báo lỗi mọi ô bắt buộc cùng lúc, ngay dưới từng ô', () => {
         renderAt('/visitor/register', route);
         next();
-        expect(screen.getByRole('alert')).toHaveTextContent('Vui lòng nhập họ tên khách');
-        type(/Họ tên/, 'Trần Thị Demo');
-        type(/Số điện thoại/, '12345');
-        next();
-        expect(screen.getByRole('alert')).toHaveTextContent('Số điện thoại không hợp lệ');
+        expect(screen.getByText('Vui lòng nhập họ tên khách')).toBeInTheDocument();
+        expect(screen.getByText('Vui lòng nhập số điện thoại')).toBeInTheDocument();
+        expect(screen.getByText('Vui lòng nhập email để nhận kết quả duyệt')).toBeInTheDocument();
+        expect(screen.getByLabelText(/Số điện thoại/)).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByLabelText(/Email/)).toBeInTheDocument(); // vẫn ở bước 1, chưa sang bước sau
+    });
+
+    test('báo lỗi ngay khi rời ô, không cần bấm Tiếp tục; sửa đúng thì lỗi mất', () => {
+        renderAt('/visitor/register', route);
+        type(/Số điện thoại/, 'đâ');
+        expect(screen.queryByText(/Số điện thoại không hợp lệ/)).not.toBeInTheDocument(); // đang gõ: chưa làm phiền
+        fireEvent.blur(screen.getByLabelText(/Số điện thoại/));
+        expect(screen.getByText(/Số điện thoại không hợp lệ/)).toBeInTheDocument();
+        type(/Email/, 'ádad');
+        fireEvent.blur(screen.getByLabelText(/Email/));
+        // Cả hai lỗi cùng hiện — không phải sửa xong ô này mới biết ô kia sai.
+        expect(screen.getByText(/Số điện thoại không hợp lệ/)).toBeInTheDocument();
+        expect(screen.getByText(/Email không đúng định dạng/)).toBeInTheDocument();
         type(/Số điện thoại/, '0912345678');
-        type(/Email/, 'sai');
-        next();
-        expect(screen.getByRole('alert')).toHaveTextContent('Vui lòng nhập email hợp lệ để nhận kết quả');
+        expect(screen.queryByText(/Số điện thoại không hợp lệ/)).not.toBeInTheDocument();
+        expect(screen.getByLabelText(/Số điện thoại/)).toHaveAttribute('aria-invalid', 'false');
     });
 
     test('link mời có ?host=: người cần gặp được chọn sẵn', async () => {
@@ -59,7 +85,8 @@ describe('VisitorRegister', () => {
         next();
 
         next();
-        expect(screen.getByRole('alert')).toHaveTextContent('Vui lòng chọn người cần gặp');
+        expect(screen.getByText('Vui lòng chọn người cần gặp')).toBeInTheDocument();
+        expect(screen.getByText('Vui lòng chọn mục đích')).toBeInTheDocument();
         fireEvent.focus(screen.getByLabelText(/Người cần gặp/));
         fireEvent.click(await screen.findByText('Tài khoản đang đăng nhập'));
         type(/Mục đích/, 'Làm việc với đơn vị');
@@ -131,7 +158,7 @@ describe('VisitorStatus', () => {
 
     test('có nút quay lại trang đăng nhập', () => {
         renderAt('/visitor/status', routes);
-        expect(screen.getByRole('link', { name: 'Quay lại' })).toHaveAttribute('href', '/login');
+        expect(screen.getByRole('link', { name: 'Quay lại đăng nhập' })).toHaveAttribute('href', '/login');
     });
 
     test('đang chờ duyệt: hiện trạng thái, không lộ dữ liệu cá nhân', async () => {

@@ -14,9 +14,7 @@ import {
     buildGuardSummary,
     exportGuardGateEventsCsv,
     fetchGuardGateEventsInRange,
-    filterGuardGateEvents,
-    GUARD_GATE_EVENTS_STORAGE_KEY,
-    getGuardGateEvents
+    filterGuardGateEvents
 } from '../../service/guardAccessService';
 
 const statusClass = {
@@ -47,7 +45,7 @@ const formatMinutes = (minutes) => {
 };
 
 const GatePresenceManagement = () => {
-    const [events, setEvents] = useState(() => getGuardGateEvents());
+    const [events, setEvents] = useState([]);
     const [fromDate, setFromDate] = useState(todayKey);
     const [toDate, setToDate] = useState(todayKey);
     const [reloadCount, setReloadCount] = useState(0);
@@ -74,16 +72,10 @@ const GatePresenceManagement = () => {
             setReloadCount(value => value + 1);
             setPage(1);
         };
-        const storageHandler = (event) => {
-            if (event.key !== GUARD_GATE_EVENTS_STORAGE_KEY) return;
-            handler();
-        };
         window.addEventListener('guard-gate-events-updated', handler);
-        window.addEventListener('storage', storageHandler);
         return () => {
             active = false;
             window.removeEventListener('guard-gate-events-updated', handler);
-            window.removeEventListener('storage', storageHandler);
         };
     }, [fromDate, toDate, reloadCount]);
 

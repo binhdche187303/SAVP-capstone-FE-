@@ -41,9 +41,10 @@ export const requestReturningVisitorVerification = (contact) => call(() => mock.
 export const verifyReturningVisitor = (payload) => call(() => mock.verifyReturningVisitor(payload), () => post('/public/visitor-verifications/verify', payload));
 // Có SĐT đã đăng ký → BE trả đủ chi tiết; không có → chỉ trạng thái + giờ hẹn (chống dò mã tuần tự).
 // Gửi qua header để SĐT không nằm trong URL / access log.
-export const getPublicRegistration = (code, phone) => call(() => mock.getPublicRegistration(code), () => (phone
-    ? get(`/public/visitor-registrations/${encodeURIComponent(code)}`, { headers: { 'X-Visitor-Phone': phone } })
-    : get(`/public/visitor-registrations/${encodeURIComponent(code)}`)));
+// options.skipToast: trang tra cứu tự hiện "không tìm thấy" ngay trên trang, không cần pop-up lỗi chồng lên.
+export const getPublicRegistration = (code, phone, options = {}) => call(() => mock.getPublicRegistration(code), () => (phone
+    ? get(`/public/visitor-registrations/${encodeURIComponent(code)}`, { ...options, headers: { 'X-Visitor-Phone': phone } })
+    : get(`/public/visitor-registrations/${encodeURIComponent(code)}`, options)));
 export const listVisits = (params) => call(() => mock.listVisits(params), () => get(`/visitors/visits${qs(params)}`));
 export const getVisit = (id) => call(() => mock.getVisit(id), () => get(`/visitors/visits/${id}`));
 export const listVisitsOfVisitor = (id) => call(() => mock.listVisitsOfVisitor(id), () => get(`/visitors/visits/${id}/related`));

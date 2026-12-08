@@ -1,5 +1,7 @@
 // Phải là import đầu tiên: giữ FileReader gốc trước khi pptxviewjs (nạp qua App → router) ghi đè.
 import { restoreNativeFileReader } from './utils/nativeFileReader';
+// Khởi tạo song ngữ trước khi render (đọc ngôn ngữ đã chọn).
+import './i18n';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';

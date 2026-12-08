@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Check, CheckCircle2 } from 'lucide-react';
 import { getPublicPurposes, getPublicHost, createPublicRegistration, requestReturningVisitorVerification, verifyReturningVisitor } from '../../service/visitorService';
@@ -10,33 +10,22 @@ import VisitStatusBadge from '../../components/visitor/VisitStatusBadge';
 import { Field, defaultSchedule, emptyVisitor, CONSENT_TEXT } from '../../components/visitor/formKit';
 import { fmtTimeRange, fromLocalInput } from '../../components/visitor/visitLabels';
 import { cardCls, inputCls, btnPrimary, btnGhost } from '../../components/common/uiClasses';
+import { STEP_FIELDS, validateVisitorFields } from '../../components/visitor/visitorValidation';
 
 // S1 (2.10): khách tự đăng ký trực tuyến, 4 bước. Không cần đăng nhập.
 const STEPS = ['Thông tin khách', 'Chuyến thăm', 'Ảnh khuôn mặt', 'Xác nhận'];
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Cùng thông điệp với kiểm tra phía máy chủ (BR-V1, BR-V2) để báo lỗi ngay tại bước đang nhập.
-const validateStep = (step, form) => {
-    const { visitor, host, purpose, schedule, consent } = form;
-    if (step === 0) {
-        if (!visitor.fullName.trim()) return 'Vui lòng nhập họ tên khách';
-        if (!/^0\d{9}$/.test(visitor.phone.trim())) return 'Số điện thoại không hợp lệ';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(visitor.email.trim())) return 'Vui lòng nhập email hợp lệ để nhận kết quả';
-    }
-    if (step === 1) {
-        if (!host) return 'Vui lòng chọn người cần gặp';
-        if (!purpose) return 'Vui lòng chọn mục đích';
-        const from = new Date(schedule.scheduledFrom).getTime();
-        const to = new Date(schedule.scheduledTo).getTime();
-        if (Number.isNaN(from) || from < Date.now() - 5 * 60 * 1000) return 'Thời gian bắt đầu không được ở quá khứ';
-        if (Number.isNaN(to) || to <= from) return 'Thời gian kết thúc phải sau thời gian bắt đầu';
-        if (to - from > 7 * DAY_MS) return 'Khung giờ hẹn tối đa 7 ngày';
-    }
-    if (step === 2) {
-        if (!visitor.photo && !visitor.reuseFaceProfile) return 'Vui lòng chụp hoặc tải ảnh khuôn mặt';
-        if (!consent) return 'Cần đồng ý xử lý dữ liệu sinh trắc để tiếp tục';
-    }
+// Bước 1–2 (ô nhập liệu): lỗi riêng dưới từng ô — xem visitorValidation.js.
+// Bước ảnh khuôn mặt: không có ô nhập, giữ một thông báo chung.
+const validateFaceStep = ({ visitor, consent }) => {
+    if (!visitor.photo && !visitor.reuseFaceProfile) return 'Vui lòng chụp hoặc tải ảnh khuôn mặt';
+    if (!consent) return 'Cần đồng ý xử lý dữ liệu sinh trắc để tiếp tục';
     return null;
+};
+
+/** Khóa lỗi → id ô nhập (để focus ô sai đầu tiên và nối aria-describedby). */
+const FIELD_IDS = {
+    fullName: 'vr-name', phone: 'vr-phone', email: 'vr-email', idNumber: 'vr-id', organization: 'vr-org',
+    host: 'vr-host', purpose: 'vr-purpose', scheduledFrom: 'vr-from', scheduledTo: 'vr-to', plateNumber: 'vr-plate',
 };
 
 const initialForm = () => ({ visitor: emptyVisitor(), host: null, purpose: '', companions: 0, schedule: defaultSchedule(), consent: false });
@@ -140,6 +129,8 @@ const VisitorRegister = () => {
     const [step, setStep] = useState(0);
     const [form, setForm] = useState(initialForm);
     const [error, setError] = useState(null);
+    // Ô đã rời khỏi (hoặc đã bấm Tiếp tục) mới hiện lỗi — không báo khi khách chưa kịp gõ.
+    const [touched, setTouched] = useState({});
     const [submitting, setSubmitting] = useState(false);
     const [created, setCreated] = useState(null);
     const [registrationMode, setRegistrationMode] = useState('new');
@@ -163,10 +154,38 @@ const VisitorRegister = () => {
     const setV = (changes) => setForm((prev) => ({ ...prev, visitor: { ...prev.visitor, ...changes } }));
     const full = `${inputCls} w-full`;
 
+    const fieldErrors = useMemo(() => validateVisitorFields(step, form), [step, form]);
+    const touch = (key) => setTouched((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+    const errorOf = (key) => (touched[key] ? fieldErrors[key] : undefined);
+    // Thuộc tính chung cho ô nhập: hiện lỗi khi rời ô, viền đỏ + aria khi đang lỗi.
+    const fieldProps = (key) => {
+        const message = errorOf(key);
+        return {
+            id: FIELD_IDS[key],
+            onBlur: () => touch(key),
+            'aria-invalid': message ? 'true' : 'false',
+            'aria-describedby': message ? `${FIELD_IDS[key]}-error` : undefined,
+            className: message ? `${full} !border-red-500` : full,
+        };
+    };
+
     const goNext = () => {
-        const message = validateStep(step, form);
-        setError(message);
-        if (!message) setStep((s) => s + 1);
+        const fields = STEP_FIELDS[step];
+        if (fields) {
+            const errors = validateVisitorFields(step, form);
+            const firstInvalid = fields.find((key) => errors[key]);
+            setError(null);
+            if (firstInvalid) {
+                setTouched((prev) => ({ ...prev, ...Object.fromEntries(fields.map((key) => [key, true])) }));
+                document.getElementById(FIELD_IDS[firstInvalid])?.focus();
+                return;
+            }
+        } else if (step === 2) {
+            const message = validateFaceStep(form);
+            setError(message);
+            if (message) return;
+        }
+        setStep((s) => s + 1);
     };
     const goBack = () => { setError(null); setStep((s) => s - 1); };
 
@@ -191,7 +210,7 @@ const VisitorRegister = () => {
         setSubmitting(false);
     };
 
-    const restart = () => { setCreated(null); setForm(initialForm()); setStep(0); setError(null); setRegistrationMode('new'); setReturningVerified(false); };
+    const restart = () => { setCreated(null); setForm(initialForm()); setStep(0); setError(null); setTouched({}); setRegistrationMode('new'); setReturningVerified(false); };
     const switchToNew = () => { setRegistrationMode('new'); setReturningVerified(false); };
     const switchToReturning = () => { setRegistrationMode('returning'); setReturningVerified(false); };
     const continueAsReturningVisitor = (visitor) => {
@@ -258,31 +277,31 @@ const VisitorRegister = () => {
             <div className={`${cardCls} p-6 space-y-5`}>
                 {step === 0 && (
                     <div className="grid sm:grid-cols-2 gap-4">
-                        <Field label="Họ tên" htmlFor="vr-name" required>
-                            <input id="vr-name" className={full} value={form.visitor.fullName} onChange={(e) => setV({ fullName: e.target.value })} />
+                        <Field label="Họ tên" htmlFor="vr-name" required error={errorOf('fullName')}>
+                            <input {...fieldProps('fullName')} value={form.visitor.fullName} onChange={(e) => setV({ fullName: e.target.value })} autoComplete="name" maxLength={150} />
                         </Field>
-                        <Field label="Số điện thoại" htmlFor="vr-phone" required>
-                            <input id="vr-phone" className={full} value={form.visitor.phone} onChange={(e) => setV({ phone: e.target.value })} placeholder="09xxxxxxxx" />
+                        <Field label="Số điện thoại" htmlFor="vr-phone" required error={errorOf('phone')}>
+                            <input {...fieldProps('phone')} type="tel" inputMode="tel" value={form.visitor.phone} onChange={(e) => setV({ phone: e.target.value })} placeholder="09xxxxxxxx" autoComplete="tel" />
                         </Field>
-                        <Field label="Email" htmlFor="vr-email" required>
-                            <input id="vr-email" type="email" className={full} value={form.visitor.email} onChange={(e) => setV({ email: e.target.value })} placeholder="Nhận kết quả duyệt qua email" />
+                        <Field label="Email" htmlFor="vr-email" required error={errorOf('email')}>
+                            <input {...fieldProps('email')} type="email" value={form.visitor.email} onChange={(e) => setV({ email: e.target.value })} placeholder="Nhận kết quả duyệt qua email" autoComplete="email" />
                         </Field>
-                        <Field label="Số CCCD / hộ chiếu" htmlFor="vr-id">
-                            <input id="vr-id" className={full} value={form.visitor.idNumber} onChange={(e) => setV({ idNumber: e.target.value })} />
+                        <Field label="Số CCCD / hộ chiếu" htmlFor="vr-id" error={errorOf('idNumber')}>
+                            <input {...fieldProps('idNumber')} value={form.visitor.idNumber} onChange={(e) => setV({ idNumber: e.target.value })} maxLength={20} />
                         </Field>
-                        <Field label="Đơn vị công tác" htmlFor="vr-org" className="sm:col-span-2">
-                            <input id="vr-org" className={full} value={form.visitor.organization} onChange={(e) => setV({ organization: e.target.value })} />
+                        <Field label="Đơn vị công tác" htmlFor="vr-org" className="sm:col-span-2" error={errorOf('organization')}>
+                            <input {...fieldProps('organization')} value={form.visitor.organization} onChange={(e) => setV({ organization: e.target.value })} autoComplete="organization" maxLength={200} />
                         </Field>
                     </div>
                 )}
 
                 {step === 1 && (
                     <div className="grid sm:grid-cols-2 gap-4">
-                        <Field label="Người cần gặp" htmlFor="vr-host" required className="sm:col-span-2">
+                        <Field label="Người cần gặp" htmlFor="vr-host" required className="sm:col-span-2" error={errorOf('host')}>
                             <HostPicker value={form.host} onChange={(host) => patch({ host })} inputId="vr-host" />
                         </Field>
-                        <Field label="Mục đích" htmlFor="vr-purpose" required>
-                            <select id="vr-purpose" className={full} value={form.purpose} onChange={(e) => patch({ purpose: e.target.value })}>
+                        <Field label="Mục đích" htmlFor="vr-purpose" required error={errorOf('purpose')}>
+                            <select {...fieldProps('purpose')} value={form.purpose} onChange={(e) => { patch({ purpose: e.target.value }); touch('purpose'); }}>
                                 <option value="">Chọn mục đích</option>
                                 {purposes.map((p) => <option key={p} value={p}>{p}</option>)}
                             </select>
@@ -290,14 +309,14 @@ const VisitorRegister = () => {
                         <Field label="Số người đi cùng" htmlFor="vr-companions">
                             <input id="vr-companions" type="number" min="0" max="20" className={full} value={form.companions} onChange={(e) => patch({ companions: e.target.value })} />
                         </Field>
-                        <Field label="Bắt đầu" htmlFor="vr-from" required>
-                            <input id="vr-from" type="datetime-local" className={full} value={form.schedule.scheduledFrom} onChange={(e) => patch({ schedule: { ...form.schedule, scheduledFrom: e.target.value } })} />
+                        <Field label="Bắt đầu" htmlFor="vr-from" required error={errorOf('scheduledFrom')}>
+                            <input {...fieldProps('scheduledFrom')} type="datetime-local" value={form.schedule.scheduledFrom} onChange={(e) => { patch({ schedule: { ...form.schedule, scheduledFrom: e.target.value } }); touch('scheduledFrom'); }} />
                         </Field>
-                        <Field label="Kết thúc" htmlFor="vr-to" required>
-                            <input id="vr-to" type="datetime-local" className={full} value={form.schedule.scheduledTo} onChange={(e) => patch({ schedule: { ...form.schedule, scheduledTo: e.target.value } })} />
+                        <Field label="Kết thúc" htmlFor="vr-to" required error={errorOf('scheduledTo')}>
+                            <input {...fieldProps('scheduledTo')} type="datetime-local" value={form.schedule.scheduledTo} onChange={(e) => { patch({ schedule: { ...form.schedule, scheduledTo: e.target.value } }); touch('scheduledTo'); }} />
                         </Field>
-                        <Field label="Biển số xe (nếu có)" htmlFor="vr-plate" className="sm:col-span-2">
-                            <input id="vr-plate" className={full} value={form.visitor.plateNumber} onChange={(e) => setV({ plateNumber: e.target.value })} placeholder="30A-123.45" />
+                        <Field label="Biển số xe (nếu có)" htmlFor="vr-plate" className="sm:col-span-2" error={errorOf('plateNumber')}>
+                            <input {...fieldProps('plateNumber')} value={form.visitor.plateNumber} onChange={(e) => setV({ plateNumber: e.target.value })} placeholder="30A-123.45" />
                         </Field>
                     </div>
                 )}
@@ -348,7 +367,10 @@ const VisitorRegister = () => {
                 {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
 
                 <div className="flex justify-between pt-2">
-                    <button type="button" className={btnGhost} onClick={goBack} disabled={step === 0 || submitting}>Quay lại</button>
+                    {/* Bước đầu chưa có bước trước → nút quay về trang đăng nhập thay cho nút "Quay lại" bị khóa. */}
+                    {step === 0
+                        ? <Link to="/login" className={btnGhost}>Quay lại đăng nhập</Link>
+                        : <button type="button" className={btnGhost} onClick={goBack} disabled={submitting}>Quay lại</button>}
                     {step < STEPS.length - 1
                         ? <button type="button" className={btnPrimary} onClick={goNext}>Tiếp tục</button>
                         : <button type="button" className={btnPrimary} onClick={submit} disabled={submitting}>{submitting ? 'Đang gửi...' : 'Gửi đăng ký'}</button>}

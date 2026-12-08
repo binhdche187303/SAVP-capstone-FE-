@@ -39,7 +39,7 @@ const VisitorStatus = () => {
     const [phone, setPhone] = useState('');
     const [phoneTried, setPhoneTried] = useState(false);
 
-    const fetchVisit = (wantedCode, phoneValue) => getPublicRegistration(wantedCode, phoneValue);
+    const fetchVisit = (wantedCode, phoneValue, options) => getPublicRegistration(wantedCode, phoneValue, options);
 
     useEffect(() => {
         setInput(code || '');
@@ -52,7 +52,8 @@ const VisitorStatus = () => {
         try { remembered = sessionStorage.getItem(`visitorPhone:${code}`) || ''; } catch { /* bỏ qua */ }
         setPhone(remembered);
         setPhoneTried(false);
-        fetchVisit(code, remembered).then((res) => {
+        // Mã sai đã có khung báo ngay trên trang — không bật thêm pop-up lỗi.
+        fetchVisit(code, remembered, { skipToast: true }).then((res) => {
             if (cancelled) return;
             if (res?.success) setVisit(res.data);
             else setNotFound(res?.message || 'Không tìm thấy lượt đăng ký với mã này');
@@ -100,7 +101,7 @@ const VisitorStatus = () => {
             {notFound && (
                 <div className={`${cardCls} p-8 text-center space-y-3`}>
                     <SearchX className="w-10 h-10 text-steel-gray mx-auto" />
-                    <p className="text-sm font-bold text-midnight-indigo">{notFound}</p>
+                    <p className="text-sm font-bold text-red-600" role="alert">{notFound}</p>
                     <p className="text-xs text-slate-blue">Kiểm tra lại mã trong email xác nhận, hoặc đăng ký lượt mới.</p>
                     <Link to="/visitor/register" className={btnPrimary}>Đăng ký mới</Link>
                 </div>

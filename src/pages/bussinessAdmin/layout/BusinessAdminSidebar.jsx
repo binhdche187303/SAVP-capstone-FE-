@@ -3,6 +3,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { RiArrowDownSLine, RiMenuFoldLine, RiMenuUnfoldLine } from 'react-icons/ri';
 import UserAvatar from '../../../components/common/UserAvatar';
 import NotificationBell from '../../../components/common/NotificationBell';
+import Tr from '../../../i18n/Tr';
+import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
 
 const BusinessAdminSidebar = ({
     navigationItems = [],
@@ -176,7 +178,7 @@ const BusinessAdminSidebar = ({
                                             <item.icon className="w-[21px] h-[21px] shrink-0" />
                                         )}
                                         <span className={`transition-all duration-200 ${isMini ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100'}`}>
-                                            {item.label}
+                                            <Tr>{item.label}</Tr>
                                         </span>
                                     </>
                                 )}
@@ -218,7 +220,7 @@ const BusinessAdminSidebar = ({
                                     <item.icon className="w-[21px] h-[21px] shrink-0" />
                                 )}
                                 <span className={`flex-1 transition-all duration-200 ${isMini ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100'}`}>
-                                    {item.label}
+                                    <Tr>{item.label}</Tr>
                                 </span>
                                 {!isMini && (
                                     <RiArrowDownSLine
@@ -252,7 +254,7 @@ const BusinessAdminSidebar = ({
                                                 {child.icon && (
                                                     <child.icon className="w-4 h-4 shrink-0 opacity-70" />
                                                 )}
-                                                <span>{child.label}</span>
+                                                <span><Tr>{child.label}</Tr></span>
                                             </>
                                         )}
                                     </NavLink>
@@ -282,9 +284,10 @@ const BusinessAdminSidebar = ({
                             to="/business-admin/notifications"
                             className="text-[14px] font-semibold text-white/70 hover:text-white select-none cursor-pointer no-underline"
                         >
-                            Thông báo
+                            <Tr>Thông báo</Tr>
                         </NavLink>
                     )}
+                    {!isMini && <LanguageSwitcher dark className="ml-auto" />}
                 </div>
             </div>
 
@@ -315,7 +318,7 @@ const BusinessAdminSidebar = ({
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
                                 </svg>
-                                Hồ sơ cá nhân
+                                <Tr>Hồ sơ cá nhân</Tr>
                             </button>
 
 
@@ -327,7 +330,7 @@ const BusinessAdminSidebar = ({
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
                                 </svg>
-                                Đổi mật khẩu
+                                <Tr>Đổi mật khẩu</Tr>
                             </button>
 
                             <button
@@ -339,7 +342,7 @@ const BusinessAdminSidebar = ({
                                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                                     <polyline points="16,17 21,12 16,7" /><line x1="21" y1="12" x2="9" y2="12" />
                                 </svg>
-                                Đăng xuất
+                                <Tr>Đăng xuất</Tr>
                             </button>
                         </div>
                     </div>

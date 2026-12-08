@@ -80,7 +80,6 @@ import PersonalCalendar from '../pages/employee/PersonalCalendar';
 import FaceRegistration from '../pages/shared/FaceRegistration';
 import MeetingDetailRoute from '../pages/employee/MeetingDetailRoute';
 import EmployeeRecordings from '../pages/employee/Recordings';
-import TeacherRecordings from '../pages/classroom/TeacherRecordings';
 import EmployeeEquipmentReport from '../pages/employee/EquipmentReport';
 import InMeetingRoom from '../pages/shared/InMeetingRoom';
 import AttendancePenaltyReport from '../pages/shared/AttendancePenaltyReport';
@@ -663,8 +662,9 @@ export const router = [
                 element: <ClassAttendanceAnalytics mode="teacher" />
             },
             {
+                // Ghi hình buổi học không thuộc phạm vi hợp đồng — trang đã ẩn; link cũ về trang chủ giảng viên.
                 path: 'recordings',
-                element: <TeacherRecordings />
+                element: <Navigate to="/teacher" replace />
             },
             {
                 path: 'schedule',

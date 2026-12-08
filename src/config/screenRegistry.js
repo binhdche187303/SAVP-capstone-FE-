@@ -152,7 +152,6 @@ export const SCREENS = [
     { key: 'class-attendance.report', label: 'Bảng chuyên cần', paths: { teacher: '/teacher/attendance-report' }, permission: 'class.attendance.export' },
     { key: 'class-attendance.student', label: 'Chuyên cần của tôi', paths: { student: '/student/attendance' }, permission: 'class.attendance.read.self' },
     { key: 'teaching-schedule', label: 'Lịch dạy / lịch học', paths: { teacher: '/teacher/schedule', student: '/student/schedule' }, permission: null },
-    { key: 'teacher-recordings', label: 'Ghi hình lớp học', paths: { teacher: '/teacher/recordings' }, permission: 'recording.files.read' },
 
     // ---------- Báo cáo ----------
     { key: 'reports', label: 'Trung tâm báo cáo', paths: { 'system-admin': '/system-admin/reports', 'business-admin': '/business-admin/reports', manager: '/manager/reports' }, permission: 'report.center.read',

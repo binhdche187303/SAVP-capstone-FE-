@@ -23,6 +23,12 @@ const AccessGrantCard = ({ access, zones = [], editable = false, onChange, showV
     // Khu đã cấp hiển thị theo thứ tự lộ trình (route_order) mà BE trả trong access.zoneIds.
     const selectedZones = selectedIds.map((id) => zones.find((zone) => zone.id === id)).filter(Boolean);
     const checkedCount = zones.filter(isChecked).length;
+    // Số trên ô chọn = khu mặc định (open, cấp cho mọi khách) + khu người mời tự tích — không phải giới hạn.
+    const defaultCount = zones.filter((zone) => zone.visitorPolicy === 'open').length;
+    const extraCount = checkedCount - defaultCount;
+    const summaryText = !checkedCount ? 'Chọn khu vực được phép'
+        : `Đã chọn ${checkedCount}/${zones.length} khu vực`
+            + (defaultCount ? ` · ${defaultCount} mặc định${extraCount > 0 ? ` + ${extraCount} bạn chọn` : ''}` : '');
     const noCamera = (zone) => zone.hasCamera === false && !zone.hasFaceGate;
 
     const renderZone = (zone) => {
@@ -75,7 +81,7 @@ const AccessGrantCard = ({ access, zones = [], editable = false, onChange, showV
                 {editable ? (
                     <details className="relative">
                         <summary className={`${inputCls} flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold`}>
-                            <span>{checkedCount ? `Đã chọn ${checkedCount} khu vực` : 'Chọn khu vực được phép'}</span>
+                            <span>{summaryText}</span>
                             <ChevronDown className="h-4 w-4 text-slate-blue" />
                         </summary>
                         <div className="absolute left-0 right-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-platinum-tint bg-white p-2 shadow-lg space-y-2">
@@ -92,6 +98,7 @@ const AccessGrantCard = ({ access, zones = [], editable = false, onChange, showV
             {editable && (
                 <p data-ui-text="secondary" className="text-[11px] text-slate-blue">
                     Camera thấy khách ở khu không được tích sẽ cảnh báo bảo vệ và báo cho người được gặp.
+                    {defaultCount > 0 && ' Khu "Mở cho mọi khách" luôn được cấp, không bỏ được; danh sách khu và chính sách do quản trị đặt ở mục Khu vực.'}
                     {!canManage && zones.some((z) => z.visitorPolicy === 'restricted') && ' Khu có biểu tượng khóa chỉ quản lý khách / an ninh mới cấp được.'}
                 </p>
             )}

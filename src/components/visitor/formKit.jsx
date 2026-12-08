@@ -1,12 +1,14 @@
 import { labelCls } from '../common/uiClasses';
 import { toLocalInput } from './visitLabels';
 
-export const Field = ({ label, htmlFor, required, children, className = '' }) => (
+// error: thông báo lỗi riêng của ô (ô nhập trỏ tới qua aria-describedby={`${htmlFor}-error`}).
+export const Field = ({ label, htmlFor, required, children, className = '', error }) => (
     <div className={`space-y-1 ${className}`}>
         <label className={labelCls} htmlFor={htmlFor}>
             {label}{required && <span className="text-red-500"> *</span>}
         </label>
         {children}
+        {error && <p id={`${htmlFor}-error`} className="text-[11px] leading-snug text-red-600">{error}</p>}
     </div>
 );
 

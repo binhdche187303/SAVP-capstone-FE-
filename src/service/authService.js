@@ -1,4 +1,4 @@
-import { post, get, patch, clearTokens } from '../utils/request';
+import { post, get, patch, clearTokens, clearAppStorage } from '../utils/request';
 import { getApiBaseUrl } from '../utils/backendResolver';
 import { resetSocket } from '../utils/socket';
 
@@ -42,7 +42,8 @@ export const logout = async () => {
     } finally {
         // Clear local storage tokens regardless of API success/failure
         clearTokens();
-        localStorage.removeItem('user');
+        // Xóa cả dữ liệu nghiệp vụ còn lưu trong trình duyệt (hồ sơ, trạng thái phòng họp...).
+        clearAppStorage();
         // Hủy socket đang mang token của người vừa đăng xuất — nếu không, phiên
         // đăng nhập kế tiếp dùng lại socket singleton cũ và sẽ nhận thông báo
         // của tài khoản trước (room user:{userId} cũ vẫn đang join).

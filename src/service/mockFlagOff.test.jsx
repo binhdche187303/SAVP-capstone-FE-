@@ -7,6 +7,7 @@ import * as visitorService from './visitorService';
 import * as reportService from './reportCenterService';
 import ReportCenter from '../pages/shared/reports/ReportCenter';
 import VisitorDesk from '../pages/shared/visitors/VisitorDesk';
+import VisitorStatus from '../pages/public/VisitorStatus';
 
 jest.mock('../config/featureFlags', () => ({
     ...jest.requireActual('../config/featureFlags'),
@@ -34,7 +35,7 @@ test('service khách gọi đúng endpoint thật', async () => {
     await visitorService.getPublicPurposes();
     expect(get).toHaveBeenLastCalledWith('/public/visitor-purposes');
     await visitorService.getPublicRegistration('VS-261007-0001');
-    expect(get).toHaveBeenLastCalledWith('/public/visitor-registrations/VS-261007-0001');
+    expect(get).toHaveBeenLastCalledWith('/public/visitor-registrations/VS-261007-0001', {});
     await visitorService.approveVisit('abc', { access: null });
     expect(post).toHaveBeenLastCalledWith('/visitors/visits/abc/approve', { access: null });
     await visitorService.scanAtGate('VS-261007-0001', { zoneId: 'z1', direction: 'in', scenario: 'normal' });
@@ -44,6 +45,18 @@ test('service khách gọi đúng endpoint thật', async () => {
     expect(get).toHaveBeenLastCalledWith('/visitors/my-visits');
     expect(JSON.stringify(get.mock.calls)).not.toContain('host-me');
     expect(await visitorService.getDeskToday()).toEqual(FAILURE);
+});
+
+test('tra cứu mã sai: báo ngay trên trang (chữ đỏ), không bật pop-up lỗi', async () => {
+    get.mockResolvedValue({ success: false, message: 'Không tìm thấy lượt đăng ký với mã này' });
+    render(
+        <MemoryRouter initialEntries={['/visitor/status/AA']}>
+            <Routes><Route path="/visitor/status/:code" element={<VisitorStatus />} /></Routes>
+        </MemoryRouter>,
+    );
+    const message = await screen.findByText('Không tìm thấy lượt đăng ký với mã này');
+    expect(message).toHaveClass('text-red-600');
+    expect(get).toHaveBeenLastCalledWith('/public/visitor-registrations/AA', { skipToast: true });
 });
 
 test('service báo cáo gọi đúng endpoint thật', async () => {

@@ -3,13 +3,27 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Mail, Phone, Building2, Briefcase, ShieldAlert, BadgeCheck } from 'lucide-react';
 import UserAvatar from '../common/UserAvatar';
-import { getUserById } from '../../service/employeeServices';
+import { getUserById, getUserPublicProfile } from '../../service/employeeServices';
 
 /**
  * Hiển thị chi tiết người tham dự trong Meeting
  * Nếu là Internal (isExternal = false), Modal sẽ gọi API lấy thông tin chi tiết
  * Nếu là External, chỉ hiển thị thông tin tối giản có sẵn
+ *
+ * Quy tắc xem hồ sơ người cùng họp: ai có quyền (quản trị / trong phạm vi đơn vị) thấy hồ sơ đầy đủ;
+ * người tham dự thường thấy hồ sơ công khai rút gọn (họ tên, email, mã NV, đơn vị, ảnh) — KHÔNG báo lỗi,
+ * vì xem đồng nghiệp cùng cuộc họp là hành động hợp lệ. Quyền hồ sơ đầy đủ do BE quyết theo phạm vi
+ * đơn vị nên FE thử hồ sơ đầy đủ trước (không bật pop-up), bị từ chối thì dùng hồ sơ công khai.
  */
+const QUIET = { skipToast: true };
+
+const loadProfile = async (userId) => {
+    const full = await getUserById(userId, QUIET).catch(() => null);
+    if (full?.success && full.data) return { ...full.data, isPublic: false };
+    const pub = await getUserPublicProfile(userId, QUIET).catch(() => null);
+    if (pub?.success && pub.data) return { ...pub.data, isPublic: true };
+    return null;
+};
 const ParticipantDetailModal = ({ isOpen, onClose, participant, isExternal = false }) => {
     const [loading, setLoading] = useState(false);
     const [detail, setDetail] = useState(null);
@@ -37,30 +51,20 @@ const ParticipantDetailModal = ({ isOpen, onClose, participant, isExternal = fal
         setLoading(true);
         setError(null);
 
-        getUserById(participant.id || participant.userId)
-            .then(res => {
-                if (isMounted) {
-                    if (res?.success && res.data) {
-                        setDetail(res.data);
-                    } else {
-                        // Fallback lại thông tin cơ bản nếu API lỗi
-                        setDetail({
-                            fullName: participant.fullName || participant.full_name || participant.name,
-                            email: participant.email || 'Không có email',
-                            avatarUrl: participant.avatarUrl || participant.avatar_url,
-                        });
-                        setError('Không thể tải toàn bộ chi tiết nhân viên.');
-                    }
-                }
-            })
-            .catch(err => {
-                if (isMounted) {
+        loadProfile(participant.id || participant.userId)
+            .then(profile => {
+                if (!isMounted) return;
+                if (profile) {
+                    setDetail(profile);
+                } else {
+                    // Cả hai API đều lỗi (mạng / tài khoản đã xóa) → hiện thông tin có sẵn trong cuộc họp.
                     setDetail({
                         fullName: participant.fullName || participant.full_name || participant.name,
-                        email: participant.email || 'Không có email',
+                        email: participant.email,
                         avatarUrl: participant.avatarUrl || participant.avatar_url,
+                        isPublic: true,
                     });
-                    setError('Có lỗi xảy ra khi tải thông tin.');
+                    setError('Không tải được hồ sơ, đang hiện thông tin có sẵn trong cuộc họp.');
                 }
             })
             .finally(() => {
@@ -139,7 +143,7 @@ const ParticipantDetailModal = ({ isOpen, onClose, participant, isExternal = fal
                                 )}
                             </div>
                             
-                            {!loading && isInternal && (
+                            {!loading && isInternal && !detail.isPublic && (
                                 <div data-ui-text="badge" className={`px-3 py-1 rounded-lg border text-xs font-bold ${getStatusColor(detail?.employmentStatus)}`}>
                                     {getStatusLabel(detail?.employmentStatus)}
                                 </div>
@@ -183,6 +187,7 @@ const ParticipantDetailModal = ({ isOpen, onClose, participant, isExternal = fal
                                             <p className="text-midnight-indigo font-medium truncate">{detail?.email || 'Chưa cung cấp'}</p>
                                         </div>
                                     </div>
+                                    {!detail?.isPublic && (
                                     <div className="flex items-center gap-3 text-sm">
                                         <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-slate-blue shadow-sm">
                                             <Phone className="w-4 h-4" />
@@ -192,6 +197,7 @@ const ParticipantDetailModal = ({ isOpen, onClose, participant, isExternal = fal
                                             <p className="text-midnight-indigo font-medium">{detail?.phoneNumber || 'Chưa cung cấp'}</p>
                                         </div>
                                     </div>
+                                    )}
                                 </div>
 
                                 {/* Department Info (Only for internal) */}
@@ -204,7 +210,7 @@ const ParticipantDetailModal = ({ isOpen, onClose, participant, isExternal = fal
                                             <div className="flex-1 min-w-0">
                                                 <p data-ui-text="label" className="text-[10px] font-bold text-slate-blue/70 uppercase tracking-wider mb-0.5">Phòng ban</p>
                                                 <p className="text-midnight-indigo font-medium">
-                                                    {detail?.department?.departmentName || detail?.departmentName || 'Không xác định'}
+                                                    {detail?.department?.departmentName || detail?.departmentName || 'Chưa cung cấp'}
                                                 </p>
                                             </div>
                                         </div>

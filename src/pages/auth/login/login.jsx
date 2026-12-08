@@ -6,12 +6,15 @@ import { login as authLogin, getSsoConfig, getSsoLoginUrl } from "../../../servi
 import { getPostLoginPath, rememberPostLoginNext } from "../../../utils/authSession";
 import "./login-uel.css";
 import logo from "../../../assets/images/SmarTracking.png";
+import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
 
 const SLIDES = ["/images/login/banner_1.jpg", "/images/login/banner_2.jpg", "/images/login/banner_3.jpg"];
 const SLIDE_INTERVAL = 4500;
 
 
 const Login = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const emailId = useId();
     const passwordId = useId();
@@ -208,7 +211,7 @@ const Login = () => {
     if (redirecting) {
         return (
             <div className="uel-login fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-white">
-                <LoadingState fullScreen label="Đang chuyển hướng đến trang chủ..." />
+                <LoadingState fullScreen label={t('Đang chuyển hướng đến trang chủ...')} />
             </div>
         );
     }
@@ -268,11 +271,12 @@ const Login = () => {
                                         <p className="text-xl font-bold tracking-tight text-[#144e8c]">VISMA IVA</p>
                                         <p className="text-xs font-medium text-gray-500">Intelligent Video Analytics</p>
                                     </div>
+                                    <LanguageSwitcher className="ml-auto" />
                                 </div>
 
                                 <div className="mb-6">
-                                    <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#144e8c] lg:text-[30px]">Chào mừng trở lại</h1>
-                                    <p className="mt-1.5 text-[15px] text-gray-500">Đăng nhập để quản lý khuôn viên của bạn</p>
+                                    <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#144e8c] lg:text-[30px]">{t('Chào mừng trở lại')}</h1>
+                                    <p className="mt-1.5 text-[15px] text-gray-500">{t('Đăng nhập để quản lý khuôn viên của bạn')}</p>
                                 </div>
 
                                 <form onSubmit={handleSubmit} noValidate>
@@ -282,7 +286,7 @@ const Login = () => {
                                             <input
                                                 id={emailId}
                                                 name="email"
-                                                placeholder="Email hoặc Tên đăng nhập"
+                                                placeholder={t('Email hoặc Tên đăng nhập')}
                                                 autoComplete="username"
                                                 value={email}
                                                 onChange={(e) => { setEmail(e.target.value); if (emailError) setEmailError(null); }}
@@ -294,17 +298,17 @@ const Login = () => {
                                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
                                             </span>
                                         </div>
-                                        {emailError && <p className="text-xs font-medium text-red-500">{emailError}</p>}
+                                        {emailError && <p className="text-xs font-medium text-red-500">{t(emailError)}</p>}
                                     </div>
 
                                     <div className="mb-4 w-full space-y-2">
-                                        <label htmlFor={passwordId} className="uel-required text-sm font-medium leading-none">Mật khẩu:</label>
+                                        <label htmlFor={passwordId} className="uel-required text-sm font-medium leading-none">{t('Mật khẩu:')}</label>
                                         <div className="group relative w-full">
                                             <input
                                                 id={passwordId}
                                                 name="password"
                                                 type={showPassword ? "text" : "password"}
-                                                placeholder="Mật khẩu"
+                                                placeholder={t('Mật khẩu')}
                                                 autoComplete="current-password"
                                                 value={password}
                                                 onChange={(e) => { setPassword(e.target.value); if (passwordError) setPasswordError(null); }}
@@ -320,7 +324,7 @@ const Login = () => {
                                                 tabIndex={-1}
                                                 onMouseDown={(e) => e.preventDefault()}
                                                 onClick={() => setShowPassword((v) => !v)}
-                                                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                                                aria-label={showPassword ? t('Ẩn mật khẩu') : t('Hiện mật khẩu')}
                                                 aria-pressed={showPassword}
                                                 className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-400 hover:text-gray-600"
                                             >
@@ -331,7 +335,7 @@ const Login = () => {
                                                 )}
                                             </button>
                                         </div>
-                                        {passwordError && <p className="text-xs font-medium text-red-500">{passwordError}</p>}
+                                        {passwordError && <p className="text-xs font-medium text-red-500">{t(passwordError)}</p>}
                                     </div>
 
                                     <div className="mt-[14px] flex items-center justify-between">
@@ -344,12 +348,12 @@ const Login = () => {
                                                 disabled={loading}
                                                 className="accent-[#144e8c]"
                                             />
-                                            <label htmlFor={rememberId} className="cursor-pointer text-[13px] font-medium leading-4 text-gray-600">Ghi nhớ đăng nhập</label>
+                                            <label htmlFor={rememberId} className="cursor-pointer text-[13px] font-medium leading-4 text-gray-600">{t('Ghi nhớ đăng nhập')}</label>
                                         </div>
-                                        <Link to="/forgot-password" className="text-[13px] font-medium text-[#144e8c] underline-offset-4 hover:underline">Quên mật khẩu?</Link>
+                                        <Link to="/forgot-password" className="text-[13px] font-medium text-[#144e8c] underline-offset-4 hover:underline">{t('Quên mật khẩu?')}</Link>
                                     </div>
 
-                                    {error && <p role="alert" className="mt-2 text-xs font-medium text-red-500">{error}</p>}
+                                    {error && <p role="alert" className="mt-2 text-xs font-medium text-red-500">{t(error)}</p>}
 
                                     <button
                                         type="submit"
@@ -359,7 +363,7 @@ const Login = () => {
                                         {loading ? <Spinner /> : (
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10 17 5-5-5-5" /><path d="M15 12H3" /><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /></svg>
                                         )}
-                                        {loading ? "Đang xử lý..." : "Đăng nhập"}
+                                        {loading ? t('Đang xử lý...') : t('Đăng nhập')}
                                     </button>
                                 </form>
 
@@ -368,7 +372,7 @@ const Login = () => {
                                     <div className="mt-[16px]">
                                         <div className="flex items-center text-sm">
                                             <div className="mt-px flex-auto border-t border-gray-200" />
-                                            <div className="mx-2 text-[12px] text-gray-400">hoặc đăng nhập với</div>
+                                            <div className="mx-2 text-[12px] text-gray-400">{t('hoặc đăng nhập với')}</div>
                                             <div className="mt-px flex-auto border-t border-gray-200" />
                                         </div>
                                         <button
@@ -385,7 +389,7 @@ const Login = () => {
                                                 </svg>
                                             )}
                                             <span className="font-semibold tracking-wide">
-                                                {ssoStarting ? "Đang chuyển tới UEL..." : "Tài khoản UEL"}
+                                                {ssoStarting ? t('Đang chuyển tới UEL...') : t('Tài khoản UEL')}
                                             </span>
                                         </button>
                                     </div>
@@ -398,11 +402,11 @@ const Login = () => {
                                         className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#144e8c]/30 text-sm font-semibold text-[#144e8c] transition-colors hover:bg-[#144e8c]/5"
                                     >
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" x2="19" y1="8" y2="14" /><line x1="22" x2="16" y1="11" y2="11" /></svg>
-                                        Đăng ký Khách vãng lai
+                                        {t('Đăng ký Khách vãng lai')}
                                     </Link>
                                     <p className="text-center text-[13px] text-gray-600">
-                                        Đã đăng ký?{" "}
-                                        <Link to="/visitor/status" className="font-medium text-[#144e8c] underline-offset-4 hover:underline">Tra cứu đăng ký</Link>
+                                        {t('Đã đăng ký?')}{" "}
+                                        <Link to="/visitor/status" className="font-medium text-[#144e8c] underline-offset-4 hover:underline">{t('Tra cứu đăng ký')}</Link>
                                     </p>
                                 </div>
                             </div>

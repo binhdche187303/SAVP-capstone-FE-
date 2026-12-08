@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Repeat } from 'lucide-react';
 import { AREA_ROLE } from '../../config/screenRegistry';
+import Tr from '../../i18n/Tr';
 
 // Tên hiển thị + thứ tự ưu tiên giống getRedirectPathByRoles (utils/authSession.js).
 const AREA_LABEL = {
@@ -54,8 +55,8 @@ const RoleSwitcherMenu = ({ onNavigate }) => {
                         className={`flex items-center gap-3 w-full px-4 py-2 text-left text-sm transition-colors ${active ? 'text-action-blue font-semibold cursor-default' : 'text-midnight-indigo hover:bg-cloud-mist'}`}
                     >
                         <Repeat className="w-4 h-4 shrink-0" />
-                        <span className="flex-1">{AREA_LABEL[area]}</span>
-                        {active && <span className="text-[10px] font-bold">Đang dùng</span>}
+                        <span className="flex-1"><Tr>{AREA_LABEL[area]}</Tr></span>
+                        {active && <span className="text-[10px] font-bold"><Tr>Đang dùng</Tr></span>}
                     </button>
                 );
             })}

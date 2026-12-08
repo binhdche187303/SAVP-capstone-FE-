@@ -58,3 +58,16 @@ test('fetches every page within local day boundaries rather than truncating at 1
     expect(first.get('page')).toBe('1');
     expect(second.get('page')).toBe('2');
 });
+
+test('bảng hiện diện lấy người từ lượt thật của API, không dùng danh sách mẫu', () => {
+    const real = (id, date, direction) => ({
+        id, userId: 'uuid-real-user', personName: 'Nguyễn Văn Thật', personCode: 'CB0001', personRole: 'Nhân viên',
+        status: 'authorized', direction, occurredAt: new Date(date).toISOString(), gateName: 'Cổng chính'
+    });
+    const summary = buildGuardSummary(
+        [real('a', '2026-11-10T08:00:00', 'in'), real('b', '2026-11-10T10:00:00', 'out')],
+        { fromDate: '2026-11-10', toDate: '2026-11-10' }
+    );
+    expect(summary.presenceByPerson).toHaveLength(1);
+    expect(summary.presenceByPerson[0]).toMatchObject({ personName: 'Nguyễn Văn Thật', personCode: 'CB0001', totalPresenceMinutes: 120 });
+});
