@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import { Settings, Camera, GraduationCap, Plus, Trash2, Pencil, X, Loader2 } from 'lucide-react';
@@ -780,12 +781,7 @@ const SystemSettings = () => {
     };
 
     if (loading) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[400px]">
-                <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                <p className="mt-4 text-slate-blue text-sm font-medium">Đang tải cấu hình hệ thống...</p>
-            </div>
-        );
+        return <LoadingState label="Đang tải cấu hình hệ thống..." />;
     }
 
     if (loadError) {

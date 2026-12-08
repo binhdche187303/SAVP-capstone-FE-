@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import { syncMessage } from './uelSyncMessages';
 import RefreshButton from '../../components/common/RefreshButton';
@@ -5,7 +6,7 @@ import ResponsiveTable from '../../components/common/ResponsiveTable';
 import { useCallback, useEffect, useState } from 'react';
 import {
     Play, ChevronDown, ChevronRight,
-    CircleCheck, CircleX, LoaderCircle, CircleMinus, TriangleAlert, History, Settings2, Download, Loader2,
+    CircleCheck, CircleX, LoaderCircle, CircleMinus, TriangleAlert, History, Settings2, Download,
     Building2, Users, GraduationCap, Layers3, ClipboardList, CalendarDays, Clock3, Link2, ArrowUpRight,
 } from 'lucide-react';
 import {
@@ -644,12 +645,7 @@ const UelSync = () => {
     };
 
     if (loading) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[400px]">
-                <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                <p className="mt-4 text-slate-blue text-sm font-medium">Đang tải trạng thái đồng bộ...</p>
-            </div>
-        );
+        return <LoadingState label="Đang tải trạng thái đồng bộ..." />;
     }
 
     if (loadError) {

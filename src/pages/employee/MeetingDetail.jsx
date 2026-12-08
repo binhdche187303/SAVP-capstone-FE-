@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import TableColumns from '../../components/common/TableColumns';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -863,12 +864,7 @@ const EmployeeMeetingDetail = () => {
     };
 
     if (loading) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[450px]">
-                <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                <p className="mt-4 text-slate-blue text-sm font-semibold">Đang tải chi tiết cuộc họp...</p>
-            </div>
-        );
+        return <LoadingState label="Đang tải chi tiết cuộc họp..." />;
     }
 
     if (!meeting) {

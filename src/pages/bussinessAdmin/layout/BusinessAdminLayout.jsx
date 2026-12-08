@@ -1,3 +1,4 @@
+import SchoolFooter from '../../../components/common/SchoolFooter';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { logout, getCurrentUser } from '../../../service/authService';
@@ -197,6 +198,7 @@ const BusinessAdminLayout = () => {
                         isOpen={isChangePasswordOpen}
                         onClose={() => setIsChangePasswordOpen(false)}
                     />
+                    <SchoolFooter />
                 </main>
             </div>
         </div>

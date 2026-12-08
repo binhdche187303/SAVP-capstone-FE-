@@ -1,4 +1,5 @@
-import { User, Loader2 } from 'lucide-react';
+import LoadingState from '../../components/common/LoadingState';
+import { User } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 import { useLocation } from 'react-router-dom';
@@ -329,12 +330,7 @@ const Profile = () => {
     ];
 
     if (loading) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[400px]">
-                <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                <p className="mt-4 text-slate-blue text-sm font-medium">Đang tải hồ sơ cá nhân...</p>
-            </div>
-        );
+        return <LoadingState label="Đang tải hồ sơ cá nhân..." />;
     }
 
     return (
