@@ -4,7 +4,6 @@ import PaginationFooter, { PaginationRegion } from '../../components/common/Pagi
 import { Settings, Camera, GraduationCap, Plus, Trash2, Pencil, X, Loader2 } from 'lucide-react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
 
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 
@@ -1122,8 +1121,7 @@ const SystemSettings = () => {
                                         {classAttendanceLoading ? 'Đang tải lớp học...' : classAttendanceLoadError ? 'Chưa tải được danh sách lớp học' : 'Chưa có lớp học đã đồng bộ'}
                                     </div>}
                                     {classAttendanceLoadError && <p role="alert" className="mt-2 text-sm text-red-700">{classAttendanceLoadError}</p>}
-                                    {!classAttendanceLoading && !classAttendanceLoadError && !classAttendanceTargets.length && <p className="mt-2 text-sm text-slate-blue">Chưa có lớp học phần từ UEL. Vui lòng đồng bộ lớp học phần; đồng bộ thêm đăng ký học phần và lịch học để có danh sách sinh viên, phòng và giờ học.</p>}
-                                    {!classAttendanceLoading && !classAttendanceTargets.length && <Link to="/system-admin/uel-sync" className="mt-2 self-start text-sm font-semibold text-action-blue hover:underline">Đi đến đồng bộ dữ liệu UEL →</Link>}
+                                    {!classAttendanceLoading && !classAttendanceLoadError && !classAttendanceTargets.length && <p className="mt-2 text-sm text-slate-blue">Chưa có lớp học phần từ UEL. Dữ liệu đào tạo tự đồng bộ lúc 02:00 hằng ngày.</p>}
                                 </div>
 
                                 <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">

@@ -22,6 +22,11 @@ beforeEach(() => resetState());
 describe('VisitorRegister', () => {
     const route = <Route path="/visitor/register" element={<VisitorRegister />} />;
 
+    test('có nút quay lại trang đăng nhập', () => {
+        renderAt('/visitor/register', route);
+        expect(screen.getByRole('link', { name: 'Quay lại' })).toHaveAttribute('href', '/login');
+    });
+
     test('chặn từng bước khi thiếu hoặc sai dữ liệu', () => {
         renderAt('/visitor/register', route);
         next();
@@ -123,6 +128,11 @@ describe('VisitorStatus', () => {
         });
         return res.data;
     };
+
+    test('có nút quay lại trang đăng nhập', () => {
+        renderAt('/visitor/status', routes);
+        expect(screen.getByRole('link', { name: 'Quay lại' })).toHaveAttribute('href', '/login');
+    });
 
     test('đang chờ duyệt: hiện trạng thái, không lộ dữ liệu cá nhân', async () => {
         const visit = await register();
