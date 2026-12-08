@@ -8,6 +8,8 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Car, Clock, LogIn, LogOut, ShieldAlert, UserCheck } from 'lucide-react';
 import { acknowledgeSecurityAlert, getSecurityAlerts, resolveSecurityAlert } from '../../service/securityAlertService';
 import { getAdminGateAccessLogs } from '../../service/sysAdminServices';
+import { getHgCameras } from '../../service/hgvisionService';
+import { getDesk } from '../../service/visitorService';
 import { getAlertTypeLabel } from '../../constants/alertType';
 import { subscribeToSecurityAlerts } from '../../utils/socket';
 import DashboardBanner from '../../components/common/DashboardBanner';
@@ -16,6 +18,34 @@ import SimpleModal from '../../components/common/SimpleModal';
 import { getDeviceErrorDetail } from '../../utils/deviceErrorDetail';
 
 const REFRESH_MS = 15000;
+
+const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const NO_ZONE = 'Chưa gán khu vực';
+
+// Tóm tắt camera HGVision: trực tuyến/tổng + khu vực có camera mất kết nối.
+export const summarizeCameras = (cams = []) => {
+    const offline = cams.filter(c => c.status !== 'online');
+    const zones = [...new Set(offline.map(c => c.zoneName || c.group || NO_ZONE))];
+    return { total: cams.length, online: cams.length - offline.length, offline: offline.length, zones };
+};
+
+const TONE_DOT = { red: 'bg-red-500', green: 'bg-emerald-500', blue: 'bg-action-blue', slate: 'bg-slate-400' };
+
+// Chip nhỏ dạng hàng "Khác:" giống KpiTiles.
+const MiniChip = ({ label, value, tone = 'slate', to, title }) => {
+    const body = (
+        <>
+            <span className={`w-1.5 h-1.5 rounded-full ${TONE_DOT[tone]}`} />
+            <span className="text-slate-600">{label}</span>
+            <span className="font-bold text-midnight-indigo">{value ?? '—'}</span>
+        </>
+    );
+    const cls = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-platinum-tint bg-white text-xs shadow-sm-2';
+    return to
+        ? <Link to={to} title={title} className={`${cls} hover:border-action-blue hover:bg-blue-50 transition-colors`}>{body}</Link>
+        : <span title={title} className={cls}>{body}</span>;
+};
+
 const SEVERITY_CLS = {
     critical: 'bg-red-50 text-red-700 border-red-200',
     high: 'bg-orange-50 text-orange-700 border-orange-200',
@@ -77,6 +107,21 @@ const GuardDashboard = () => {
     const [logPage, setLogPage] = useState(1);
     const [logPageSize, setLogPageSize] = useState(10);
     const [logTotal, setLogTotal] = useState(0);
+
+    const [camSummary, setCamSummary] = useState(null);
+    const [visitorsOnSite, setVisitorsOnSite] = useState(null);
+    // Số liệu phụ: lỗi ở đây không làm hỏng phần chính của trang.
+    const loadExtras = useCallback(async () => {
+        const today = ymd();
+        const [camRes, deskRes] = await Promise.allSettled([getHgCameras(), getDesk({ from: today, to: today })]);
+        if (camRes.status === 'fulfilled') setCamSummary(summarizeCameras(camRes.value?.data ?? []));
+        if (deskRes.status === 'fulfilled') setVisitorsOnSite(deskRes.value?.data?.kpis?.onSite ?? null);
+    }, []);
+    useEffect(() => {
+        loadExtras();
+        const t = setInterval(loadExtras, REFRESH_MS * 2);
+        return () => clearInterval(t);
+    }, [loadExtras]);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -171,6 +216,26 @@ const GuardDashboard = () => {
                 <StatCard icon={LogIn} label="Lượt vào hôm nay" value={traffic.in} tone="bg-emerald-50 text-emerald-700" />
                 <StatCard icon={LogOut} label="Lượt ra hôm nay" value={traffic.out} tone="bg-blue-50 text-action-blue" />
             </StatisticGrid>
+
+            <div className="flex flex-wrap items-center gap-2 -mt-2" aria-label="Chỉ số khác">
+                <span className="text-xs font-semibold text-slate-500">Khác:</span>
+                <MiniChip
+                    label="Camera trực tuyến"
+                    value={camSummary ? `${camSummary.online}/${camSummary.total}` : null}
+                    tone={camSummary && camSummary.offline === 0 ? 'green' : 'blue'}
+                    to="/guard/live"
+                />
+                {camSummary?.offline > 0 && (
+                    <MiniChip
+                        label={`mất kết nối (${camSummary.zones.slice(0, 2).join(', ')}${camSummary.zones.length > 2 ? `, +${camSummary.zones.length - 2}` : ''})`}
+                        value={camSummary.offline}
+                        tone="red"
+                        to="/guard/live"
+                        title={camSummary.zones.join(', ')}
+                    />
+                )}
+                <MiniChip label="Khách tại cổng" value={visitorsOnSite} tone="slate" to="/guard/visitors/desk" />
+            </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-5 items-start gap-6">
                 <section aria-label="Ra vào cổng gần nhất" className="min-w-0 xl:col-span-3 bg-white rounded-2xl border border-platinum-tint shadow-sm-2 p-5">

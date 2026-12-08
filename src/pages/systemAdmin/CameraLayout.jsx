@@ -1,6 +1,7 @@
 import useConfirm from '../../hooks/useConfirm';
 import {
   Activity,
+  PlayCircle,
   Camera,
   ImagePlus,
   Layers3,
@@ -495,7 +496,7 @@ const CameraLayout = ({ readOnly = false }) => {
 
   return (
     <div data-page-surface="wide" className={`${pageCls} camera-layout-page animate-fade-in-up`}>
-      <div className="camera-layout-heading border-b border-platinum-tint pb-5 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+      <div className={`camera-layout-heading border-b border-platinum-tint ${readOnly ? "pb-3" : "pb-5"} flex flex-col md:flex-row md:items-end md:justify-between gap-4`}>
         <div>
           <PageHeading badge="Camera AI" icon={<LayoutGrid className="w-6 h-6 text-action-blue" />} data-page-title className="text-xl font-bold text-midnight-indigo flex items-center gap-2.5">
             Sơ đồ lắp đặt camera
@@ -504,8 +505,8 @@ const CameraLayout = ({ readOnly = false }) => {
             Vị trí, hướng nhìn và trạng thái camera theo từng tầng.
           </p>
         </div>
-        <div className="camera-layout-actions flex flex-wrap items-center gap-2">
-          {readOnly ? null : editMode ? (
+        {!readOnly && <div className="camera-layout-actions flex flex-wrap items-center gap-2">
+          {editMode ? (
             <>
               <input
                 ref={planInputRef}
@@ -565,7 +566,7 @@ const CameraLayout = ({ readOnly = false }) => {
               <Move className="w-3.5 h-3.5" /> Chỉnh vị trí
             </button>
           )}
-        </div>
+        </div>}
       </div>
 
       <KpiTiles items={cameraStatusItems} maxVisible={4} ariaLabel="Thống kê camera theo trạng thái" />
@@ -923,6 +924,12 @@ const CameraLayout = ({ readOnly = false }) => {
                   </div>
                 )}
                 <div className="flex flex-col gap-1.5">
+                  {readOnly && <Link
+                    to={`/guard/live?camera=${encodeURIComponent(selected.device.device_name || "")}&code=${encodeURIComponent(selected.device.device_code || "")}`}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-action-blue hover:bg-blue-700 no-underline"
+                  >
+                    <PlayCircle className="w-3.5 h-3.5" /> Xem trực tiếp
+                  </Link>}
                   <button
                     onClick={() => setHistoryDevice(selected.device)}
                     className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-action-blue border border-action-blue/30 hover:bg-blue-50"
