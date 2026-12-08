@@ -1,0 +1,32 @@
+/* Giao diện đăng nhập theo mẫu cổng việc làm UEL */
+@font-face { font-family: 'Roboto'; src: url('../../../assets/fonts/roboto/Roboto-Regular_0.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Roboto'; src: url('../../../assets/fonts/roboto/Roboto-Medium_0.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Roboto'; src: url('../../../assets/fonts/roboto/Roboto-Bold_0.ttf') format('truetype'); font-weight: 600 700; font-display: swap; }
+
+.uel-login { font-family: 'Roboto', system-ui, sans-serif; }
+
+@media (min-width: 1024px) {
+  .uel-login .uel-clip { clip-path: ellipse(38% 105% at 73%); }
+}
+@media (min-width: 1100px) {
+  .uel-login .uel-clip { clip-path: ellipse(38% 105% at 70%); }
+}
+
+@keyframes uel-fade-rtl {
+  from { opacity: 0; transform: translateX(72px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.uel-login .uel-animate-fade-rtl { animation: uel-fade-rtl 0.75s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes uel-slide-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes uel-slide-exit { from { opacity: 1; } to { opacity: 0; } }
+.uel-login .uel-slide-enter { animation: uel-slide-enter 1s ease-in-out forwards; z-index: 2; }
+.uel-login .uel-slide-exit { animation: uel-slide-exit 1s ease-in-out forwards; z-index: 1; }
+.uel-login .uel-slide-idle { opacity: 0; z-index: 0; }
+
+.uel-login .uel-required::after { content: ' *'; color: #ef4444; }
+
+.uel-login .uel-form-wrap { padding: 128px 12px 40px; }
+@media (min-width: 1024px) {
+  .uel-login .uel-form-wrap { padding: 40px 12px 16px; }
+}
