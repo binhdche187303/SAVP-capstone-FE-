@@ -64,7 +64,7 @@ export const SCREENS = [
     // ---------- Hạ tầng ----------
     { key: 'devices', label: 'Thiết bị IoT', paths: { 'system-admin': '/system-admin/devices' }, permission: 'iot.device.read',
         covers: ['iot_devices:create', 'iot.device.update', 'iot.device.enable', 'iot.device.disable', 'iot.device.probe', 'iot.device.check_availability', 'iot.device.configure_ai', 'iot_devices:assign_room', 'iot_devices:configure_rtsp', 'iot_devices:configure_face_server'] },
-    { key: 'camera-layout', label: 'Sơ đồ lắp đặt camera', paths: { 'system-admin': '/system-admin/camera-layout' }, permission: 'iot.device.read' },
+    { key: 'camera-layout', label: 'Sơ đồ lắp đặt camera', paths: { 'system-admin': '/system-admin/camera-layout', guard: '/guard/camera-layout' }, permission: 'iot.device.read' },
     { key: 'camera-map-3d', label: 'Sơ đồ camera 3D', paths: { 'system-admin': '/system-admin/camera-map-3d', 'business-admin': '/business-admin/camera-map-3d' }, permission: 'campus_dashboard.overview.read', covers: ['campus_dashboard.timeline.read'] },
     { key: 'camera-groups', label: 'Nhóm camera', paths: { 'system-admin': '/system-admin/camera-groups' }, permission: 'iot.camera_group.read', covers: ['iot.camera_group.manage'] },
     { key: 'camera-recording', label: 'Ghi hình & lưu trữ', paths: { 'system-admin': '/system-admin/camera-recording' }, permission: 'iot.device.read' },

@@ -30,12 +30,12 @@ const exportLegacy = async (endpoint, payload) => {
 };
 
 const ExportReportModal = ({ isOpen, onClose, endpoint = '/reports/room-utilization/exports',
-    title = 'Xuất báo cáo', formats = ['xlsx', 'pdf', 'csv'], filters = {}, filterSummary = [], range }) => {
+    title = 'Xuất báo cáo', formats = ['xlsx', 'pdf', 'csv'], filters = {}, filterSummary = [], range, allowStandard = true }) => {
     const reportType = centerTypeOf(endpoint);
     const available = (reportType ? [...new Set([...formats, 'docx'])] : formats).filter(value => !(value === 'csv' && filters.building));
     const initialRange = range || { from: '', to: '' };
     return <ExportModeDialog isOpen={isOpen} onClose={onClose} title={title} formats={available}
-        reportType={reportType || undefined} allowStandard={Boolean(reportType)}
+        reportType={reportType || undefined} allowStandard={allowStandard && Boolean(reportType)}
         initialRange={initialRange} editableRange={!range?.from || !range?.to}
         filterSummary={filterSummary}
         onConfirm={async (extra, options) => {

@@ -133,7 +133,8 @@ const fetchAllPages = async (fn) => {
   return { ...first, data: [first, ...rest].flatMap(items) };
 };
 
-const CameraLayout = () => {
+/** readOnly: bản chỉ xem cho bảo vệ — ẩn chỉnh vị trí/ảnh mặt bằng và link sang trang quản trị. */
+const CameraLayout = ({ readOnly = false }) => {
   const [confirm, confirmDialog] = useConfirm();
   const [zones, setZones] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -504,7 +505,7 @@ const CameraLayout = () => {
           </p>
         </div>
         <div className="camera-layout-actions flex flex-wrap items-center gap-2">
-          {editMode ? (
+          {readOnly ? null : editMode ? (
             <>
               <input
                 ref={planInputRef}
@@ -838,7 +839,7 @@ const CameraLayout = () => {
                   phòng thuộc tầng này. Sau đó bấm "Chỉnh vị trí" để đặt đúng
                   vị trí và hướng nhìn.
                 </p>
-                <div className="flex flex-col gap-1.5">
+                {!readOnly && <div className="flex flex-col gap-1.5">
                   <Link
                     to="/system-admin/zones"
                     className="text-center px-3 py-2 rounded-xl text-xs font-semibold text-action-blue border border-action-blue/30 hover:bg-blue-50"
@@ -851,7 +852,7 @@ const CameraLayout = () => {
                   >
                     Gán camera vào phòng
                   </Link>
-                </div>
+                </div>}
               </div>
             ) : !selected ? (
               <p className="text-xs text-steel-gray">
@@ -928,12 +929,12 @@ const CameraLayout = () => {
                   >
                     <Activity className="w-3.5 h-3.5" /> Lịch sử kết nối
                   </button>
-                  <Link
+                  {!readOnly && <Link
                     to={`/system-admin/devices?focus=${selected.device.id}`}
                     className="text-center px-3 py-2 rounded-xl text-xs font-semibold text-slate-blue hover:bg-cloud-mist"
                   >
                     Mở trang thiết bị
-                  </Link>
+                  </Link>}
                 </div>
               </div>
             )}

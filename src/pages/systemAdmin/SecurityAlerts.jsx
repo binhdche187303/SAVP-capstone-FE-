@@ -18,7 +18,7 @@ import { AlertTriangle, CheckCircle, CheckSquare, Clock, Download, Edit3, Eye, F
 import React, { useState, useEffect, useCallback } from 'react';
 
 import { createPortal } from 'react-dom';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 
 import {
     getSecurityAlerts, acknowledgeSecurityAlert,
@@ -197,6 +197,7 @@ const PRIORITY_LABEL = { low: 'Thấp', medium: 'Trung bình', high: 'Cao', crit
 const SecurityAlerts = () => {
     const [alerts, setAlerts] = useState([]);
     const [searchParams] = useSearchParams();
+    const isGuardArea = useLocation().pathname.startsWith('/guard');
     const [zones, setZones] = useState([]);
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
@@ -1335,6 +1336,7 @@ const SecurityAlerts = () => {
             <ExportReportModal
                 isOpen={isExportOpen}
                 onClose={() => setIsExportOpen(false)}
+                allowStandard={!isGuardArea}
                 endpoint="/reports/security-alert/exports"
                 range={{ from: filters.from, to: filters.to }}
                 filters={{ status: filters.status, alertType: filters.alert_type, zoneId: filters.zone_id, severity: filters.severity }}

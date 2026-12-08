@@ -15,10 +15,8 @@ const stripHtml = (html) => {
     return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').trim();
 };
 
-/** Thông báo tính vào số trên chuông: chưa đọc và không phải mức thấp. */
-const countsOnBell = (item) => item.source === 'notification'
-    && !item.isRead
-    && String(item.priority || '').toLowerCase() !== 'low';
+/** Thông báo tính vào số trên chuông: chưa đọc (khớp tab "Chưa đọc"). */
+const countsOnBell = (item) => item.source === 'notification' && !item.isRead;
 
 const SEVERITY_DOT = {
     critical: 'bg-red-600',
@@ -30,7 +28,7 @@ const SEVERITY_DOT = {
 /**
  * Gộp GET /notifications + GET /security-alerts (status=new) ở phía client — BE dứt khoát
  * không xây "unified notification feed" (xem Plan.md mục 2.B), nên FE tự gộp 2 API sẵn có.
- * Badge = security alerts mới + số thông báo chưa đọc thật từ BE (meta.unread, bỏ mức thấp),
+ * Badge = security alerts mới + số thông báo chưa đọc thật từ BE (meta.unread, khớp tab Chưa đọc),
  * trừ các thông báo đã xem qua ở dropdown.
  */
 const NotificationBell = ({
@@ -98,7 +96,7 @@ const NotificationBell = ({
                     priority: item.priority,
                 }))
                 : [];
-            // Số chưa đọc thật từ BE (meta.unread — đã bỏ thông báo mức thấp như xe lạ thông thường).
+            // Số chưa đọc thật từ BE (meta.unread).
             const serverUnread = (notiRes.status === 'fulfilled' && notiRes.value?.success)
                 ? notiRes.value.meta?.unread
                 : undefined;
@@ -225,8 +223,8 @@ const NotificationBell = ({
             >
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold leading-none">
-                        {unreadCount > 9 ? '9+' : unreadCount}
+                    <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 whitespace-nowrap flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold leading-none">
+                        {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                 )}
             </button>
