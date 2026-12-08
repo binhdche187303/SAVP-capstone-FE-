@@ -39,7 +39,6 @@ import EquipmentManagement from '../pages/systemAdmin/EquipmentManagement';
 import ZoneManagement from '../pages/systemAdmin/ZoneManagement';
 import RolePermissionManagement from '../pages/systemAdmin/RolePermissionManagement';
 import SystemSettings from '../pages/systemAdmin/SystemSettings';
-import UelSync from '../pages/systemAdmin/UelSync';
 import MeetingLinkRedirect from '../pages/shared/MeetingLinkRedirect';
 import Profile from '../pages/shared/Profile';
 import Notifications from '../pages/systemAdmin/Notifications';
@@ -88,8 +87,7 @@ import LegalAndSupport from '../pages/public/LegalAndSupport';
 import GuestJoin from '../pages/guest/GuestJoin';
 import GuestMeeting from '../pages/guest/GuestMeeting';
 import VisitorGate from '../pages/public/VisitorGate';
-import { UEL_SYNC_MOCK_ENABLED, VISITOR_MOCK_ENABLED } from '../config/featureFlags';
-import UelSyncPreviewEntry from '../dev/UelSyncPreviewEntry';
+import { VISITOR_MOCK_ENABLED } from '../config/featureFlags';
 import VisitorStatus from '../pages/public/VisitorStatus';
 import VisitorStats from '../pages/shared/visitors/VisitorStats';
 import VisitorHistory from '../pages/shared/visitors/VisitorHistory';
@@ -154,13 +152,6 @@ export const router = [
             path: '/visitor/gate',
             element: <VisitorGate />
         }]),
-    // Xem trước trang Đồng bộ UEL bằng dữ liệu giả khi BE tắt (chỉ bản dev, REACT_APP_UEL_SYNC_MOCK=true).
-    ...(UEL_SYNC_MOCK_ENABLED
-        ? [{
-            path: '/dev/uel-sync-preview',
-            element: <UelSyncPreviewEntry />
-        }]
-        : []),
     {
         path: '/visitor/status',
         element: <VisitorStatus />
@@ -236,10 +227,6 @@ export const router = [
             {
                 path: 'settings',
                 element: <SystemSettings />
-            },
-            {
-                path: 'uel-sync',
-                element: <UelSync />
             },
             {
                 path: 'profile',

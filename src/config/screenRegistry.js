@@ -58,7 +58,6 @@ export const SCREENS = [
     // ---------- Hệ thống ----------
     { key: 'settings', label: 'Cấu hình hệ thống', paths: { 'system-admin': '/system-admin/settings' }, permission: 'admin.manage_config',
         covers: ['room.noshow.configure', 'room.noshow.read', 'room.early_vacancy.configure', 'security_alerts.configure', 'class.attendance.read.all'] },
-    { key: 'uel-sync', label: 'Đồng bộ dữ liệu UEL', paths: { 'system-admin': '/system-admin/uel-sync' }, permission: 'admin.manage_config' },
     { key: 'audit-logs', label: 'Nhật ký hệ thống', paths: { 'system-admin': '/system-admin/audit-logs' }, permission: 'audit.system.read' },
 
     // ---------- Hạ tầng ----------
