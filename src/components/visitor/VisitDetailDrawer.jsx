@@ -113,7 +113,7 @@ const VisitDetailDrawer = ({ visitId, zones = [], onClose, onChanged, deskMode =
     const isHost = (() => { try { return visit?.hostId === JSON.parse(localStorage.getItem('user') || '{}').id; } catch { return false; } })();
     const DESK_ACTIONS = ['check_in', 'check_out'];
     const can = (name) => visit?.availableActions.includes(name)
-        && (!['approve', 'reject'].includes(name) || isHost || canManage)
+        && (!['approve', 'reject', 'cancel'].includes(name) || isHost || canManage)
         && (!DESK_ACTIONS.includes(name) || deskMode);
     const canExtend = canExtendPermission && visit && ['approved', 'checked_in'].includes(visit.status);
     // Khu hạn chế chỉ người có quyền quản lý khách cấp được (khác prop canManage = admin duyệt thay); BE kiểm lại.

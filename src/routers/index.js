@@ -611,6 +611,10 @@ export const router = [
                 element: <GuardLive />
             },
             {
+                path: 'camera-layout',
+                element: <CameraLayout readOnly />
+            },
+            {
                 path: 'playback',
                 element: <GuardPlayback />
             },
