@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Image as ImageIcon } from 'lucide-react';
-import { API_BASE_URL } from '../../utils/request';
+import { Image as ImageIcon, Loader2 } from 'lucide-react';
+import useAuthImage from '../../hooks/useAuthImage';
 
 const ThumbnailImage = ({ eventId, onClick, alt = "Snapshot", className = "w-32 md:w-40 aspect-video", hideOnError = false }) => {
-    const [error, setError] = useState(false);
-
-    // We get the token directly here so the parent doesn't need to pass it
-    const token = localStorage.getItem('accessToken');
+    const [imgError, setImgError] = useState(false);
+    // Tải ảnh bằng header Authorization (không nhét token vào URL).
+    const { src, loading, error: fetchError } = useAuthImage(eventId ? `/ivss/device-events/${eventId}/snapshot` : null);
+    const error = imgError || !!fetchError;
 
     if (!eventId || (error && hideOnError)) return null;
 
@@ -19,12 +19,14 @@ const ThumbnailImage = ({ eventId, onClick, alt = "Snapshot", className = "w-32 
             className={`inline-flex items-center justify-center rounded-lg overflow-hidden border border-slate-200 hover:border-action-blue transition-colors bg-slate-100 flex-shrink-0 ${className}`}
             title="Xem ảnh hiện trường (phóng to)"
         >
-            {!error ? (
+            {loading ? (
+                <Loader2 className="w-4 h-4 text-slate-400 animate-spin" />
+            ) : !error && src ? (
                 <img
-                    src={`${API_BASE_URL}/ivss/device-events/${eventId}/snapshot?token=${token}`}
+                    src={src}
                     alt={alt}
                     className="w-full h-full object-contain"
-                    onError={() => setError(true)}
+                    onError={() => setImgError(true)}
                 />
             ) : (
                 <div className="flex flex-col items-center justify-center gap-1 w-full h-full px-1">

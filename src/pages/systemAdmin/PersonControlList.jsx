@@ -19,7 +19,7 @@ import {
 import { getUsers } from '../../service/businessAdminServices';
 import { motion, AnimatePresence } from 'framer-motion';
 
-import { API_BASE_URL } from '../../utils/request';
+import useAuthImage from '../../hooks/useAuthImage';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
 import useRefreshState from '../../hooks/useRefreshState';
 
@@ -46,6 +46,34 @@ export const reasonPoints = (reason) => String(reason || '')
     .map((x) => x.trim())
     .filter(Boolean)
     .map((x) => x.charAt(0).toUpperCase() + x.slice(1));
+
+// Ảnh hồ sơ: tải bằng header Authorization (blob URL, không nhét token vào URL);
+// bấm để xem phóng to ngay trên trang thay vì mở tab mới.
+const PersonPhoto = ({ person }) => {
+    const { src, loading, error } = useAuthImage(`/person-control-list/${person.id}/photo`);
+    const [preview, setPreview] = useState(false);
+    if (error) return null;
+    if (loading || !src) {
+        return <div className="w-10 h-10 rounded-full bg-cloud-mist border border-platinum-tint flex-shrink-0 animate-pulse" />;
+    }
+    return (
+        <>
+            <button type="button" onClick={() => setPreview(true)} title="Xem ảnh hồ sơ" className="flex-shrink-0">
+                <img src={src} alt={person.display_name} className="w-10 h-10 rounded-full object-cover border border-platinum-tint" />
+            </button>
+            {preview && createPortal(
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/80 backdrop-blur-xl p-4" onClick={() => setPreview(false)}>
+                    <button type="button" onClick={() => setPreview(false)} className="absolute top-6 right-6 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white" title="Đóng">
+                        <X className="w-6 h-6" />
+                    </button>
+                    <img src={src} alt={person.display_name} onClick={(e) => e.stopPropagation()}
+                        className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl border border-white/10" />
+                </div>,
+                document.body
+            )}
+        </>
+    );
+};
 
 // Trạng thái đẩy danh sách đen sang HGVision (camera nhận diện mới cảnh báo được).
 const HgvisionSyncBadge = ({ person }) => {
@@ -436,16 +464,7 @@ const PersonControlList = () => {
                                         <tr key={person.id} className="hover:bg-cloud-mist/30 transition-colors">
                                             <td className="px-6 py-4 text-left">
                                                 <div className="flex items-center gap-3">
-                                                    {person.photo_media_file_id && (
-                                                        <a href={`${API_BASE_URL}/person-control-list/${person.id}/photo?token=${localStorage.getItem('accessToken')}`} target="_blank" rel="noreferrer" title="Xem ảnh hồ sơ">
-                                                            <img
-                                                                src={`${API_BASE_URL}/person-control-list/${person.id}/photo?token=${localStorage.getItem('accessToken')}`}
-                                                                alt={person.display_name}
-                                                                className="w-10 h-10 rounded-full object-cover border border-platinum-tint flex-shrink-0"
-                                                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                                            />
-                                                        </a>
-                                                    )}
+                                                    {person.photo_media_file_id && <PersonPhoto person={person} />}
                                                     <div className="min-w-0">
                                                         <div className="text-sm font-bold text-midnight-indigo break-words" title={person.display_name}>
                                                             {displayNameOf(person.display_name).title}
