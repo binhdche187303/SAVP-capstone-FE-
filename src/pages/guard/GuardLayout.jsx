@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Bell, Car, ChevronDown, History, KeyRound, Map as MapIcon, LogOut, Menu, Shield, ShieldAlert, User, UserCheck, UserRound, Video, X } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, BellRing, Car, ChevronDown, History, KeyRound, Map as MapIcon, LogOut, Menu, Shield, ShieldAlert, User, UserCheck, UserRound, Video, X } from 'lucide-react';
 import logo from '../../assets/images/logo.png';
 import UserAvatar from '../../components/common/UserAvatar';
 import NotificationBell from '../../components/common/NotificationBell';
@@ -10,16 +10,65 @@ import FaceMenuItem, { FaceAlertDot, useFaceStatus } from '../../components/biom
 import { getCurrentUser, logout } from '../../service/authService';
 import { filterStaticNavigation } from '../../utils/buildDynamicNavigation';
 
+// Gom nhóm để thanh menu không tràn sang khu chuông/tài khoản (5 mục cấp 1 thay vì 8).
 const NAV_ITEMS = [
     { to: '/guard', label: 'Trực cổng', icon: Shield, end: true },
-    { to: '/guard/live', label: 'Camera', icon: Video },
-    { to: '/guard/playback', label: 'Xem lại', icon: History },
-    { to: '/guard/camera-layout', label: 'Sơ đồ camera', icon: MapIcon },
-    { to: '/guard/security-alerts', label: 'Cảnh báo an ninh', icon: ShieldAlert },
-    { to: '/guard/visitor-alerts', label: 'Cảnh báo khách', icon: UserRound },
+    {
+        isDropdown: true, label: 'Camera', icon: Video,
+        children: [
+            { to: '/guard/live', label: 'Xem trực tiếp', icon: Video },
+            { to: '/guard/playback', label: 'Xem lại', icon: History },
+            { to: '/guard/camera-layout', label: 'Sơ đồ camera', icon: MapIcon },
+        ],
+    },
+    {
+        isDropdown: true, label: 'Cảnh báo', icon: BellRing,
+        children: [
+            { to: '/guard/security-alerts', label: 'Cảnh báo an ninh', icon: ShieldAlert },
+            { to: '/guard/visitor-alerts', label: 'Cảnh báo khách', icon: UserRound },
+        ],
+    },
     { to: '/guard/anpr', label: 'Xe vào ra', icon: Car },
     { to: '/guard/visitors/desk', label: 'Khách tại cổng', icon: UserCheck },
 ];
+
+const topLinkCls = (active) => `h-9 px-3.5 rounded-xl text-sm font-semibold no-underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${active ? 'bg-blue-50 text-action-blue' : 'text-slate-blue hover:bg-cloud-mist hover:text-midnight-indigo'}`;
+
+const NavDropdown = ({ item }) => {
+    const { pathname } = useLocation();
+    const [open, setOpen] = useState(false);
+    const ref = useRef(null);
+    const active = item.children.some(c => pathname === c.to || pathname.startsWith(`${c.to}/`));
+    useEffect(() => { setOpen(false); }, [pathname]);
+    useEffect(() => {
+        if (!open) return undefined;
+        const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+        const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+        document.addEventListener('mousedown', onDown);
+        document.addEventListener('keydown', onKey);
+        return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+    }, [open]);
+    return (
+        <div className="relative" ref={ref} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+            <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(v => !v)} className={topLinkCls(active)}>
+                {item.label}
+                <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+            </button>
+            {open && (
+                <div role="menu" className="absolute left-0 top-full z-50 pt-2">
+                    <div className="min-w-[200px] rounded-xl border border-outline-gray bg-white shadow-sm-2 py-1 animate-fade-in">
+                        {item.children.map(({ to, label, icon: Icon }) => (
+                            <NavLink key={to} to={to} role="menuitem"
+                                className={({ isActive }) => `flex items-center gap-2.5 px-4 py-2.5 text-sm no-underline ${isActive ? 'bg-blue-50 text-action-blue font-semibold' : 'text-midnight-indigo hover:bg-cloud-mist'}`}>
+                                <Icon className="w-4 h-4" /> {label}
+                            </NavLink>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
 
 const footerLinks = [
     { label: 'Hỗ trợ', to: 'legal?tab=support' },
@@ -81,19 +130,16 @@ const GuardLayout = () => {
                             <span className="text-midnight-indigo font-bold text-lg tracking-tight hidden xl:block">VISMA IVA</span>
                         </NavLink>
                     </div>
-                    <nav aria-label="Điều hướng chính" className="hidden xl:flex items-center gap-1.5 flex-nowrap">
-                        {filterStaticNavigation(NAV_ITEMS).map(({ to, label, end }) => (
-                            <NavLink
-                                key={to}
-                                to={to}
-                                end={end}
-                                className={({ isActive }) => `h-9 px-3.5 rounded-xl text-sm font-semibold no-underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${isActive ? 'bg-blue-50 text-action-blue' : 'text-slate-blue hover:bg-cloud-mist hover:text-midnight-indigo'}`}
-                            >
-                                {label}
-                            </NavLink>
-                        ))}
+                    <nav aria-label="Điều hướng chính" className="hidden xl:flex flex-1 justify-center items-center gap-1 flex-nowrap min-w-0">
+                        {filterStaticNavigation(NAV_ITEMS).map((item) => (item.isDropdown
+                            ? <NavDropdown key={item.label} item={item} />
+                            : (
+                                <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => topLinkCls(isActive)}>
+                                    {item.label}
+                                </NavLink>
+                            )))}
                     </nav>
-                    <div className="flex flex-1 items-center justify-end gap-2 lg:gap-3 min-w-0">
+                    <div className="flex shrink-0 items-center justify-end gap-2 lg:gap-3">
                         <NotificationBell basePath="/guard" fallbackIcon={Bell} />
                         <span aria-hidden="true" className="hidden sm:block h-7 w-px bg-platinum-tint" />
                         <div className="relative" ref={profileMenuRef}>
@@ -144,18 +190,22 @@ const GuardLayout = () => {
                 <div className="absolute inset-0 bg-midnight-indigo/20 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)} />
                 <nav aria-label="Điều hướng chính" className={`absolute top-16 right-0 bottom-0 w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out transform ${isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'} overflow-y-auto`}>
                     <div className="p-4 flex flex-col gap-1">
-                        {filterStaticNavigation(NAV_ITEMS).map(({ to, label, icon: Icon, end }) => (
-                            <NavLink
-                                key={to}
-                                to={to}
-                                end={end}
-                                onClick={() => setIsMobileMenuOpen(false)}
-                                className={({ isActive }) => `px-3 py-2.5 rounded-xl text-sm no-underline flex items-center gap-2 ${isActive ? 'bg-blue-50 text-action-blue font-bold' : 'text-slate-blue font-semibold hover:bg-cloud-mist hover:text-midnight-indigo'}`}
-                            >
-                                <Icon className="w-4 h-4" />
-                                {label}
-                            </NavLink>
-                        ))}
+                        {filterStaticNavigation(NAV_ITEMS).flatMap((item) => (item.isDropdown
+                            ? [{ heading: item.label }, ...item.children]
+                            : [item])).map((entry) => (entry.heading
+                            ? <p key={`h-${entry.heading}`} className="px-3 pt-3 pb-1 text-xs font-bold uppercase tracking-wide text-slate-blue/70">{entry.heading}</p>
+                            : (
+                                <NavLink
+                                    key={entry.to}
+                                    to={entry.to}
+                                    end={entry.end}
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                    className={({ isActive }) => `px-3 py-2.5 rounded-xl text-sm no-underline flex items-center gap-2 ${isActive ? 'bg-blue-50 text-action-blue font-bold' : 'text-slate-blue font-semibold hover:bg-cloud-mist hover:text-midnight-indigo'}`}
+                                >
+                                    <entry.icon className="w-4 h-4" />
+                                    {entry.label}
+                                </NavLink>
+                            )))}
                     </div>
                 </nav>
             </div>
