@@ -38,17 +38,17 @@ const D = {
     cardBg2:  '#F8F9FB',                // Cloud Mist
     border:   '#D4E0ED',                // Platinum Tint
     borderSub:'#E7EDF6',                // Pale Gray
-    text:     '#0B3558',                // Midnight Indigo
-    muted:    '#476788',                // Slate Blue
+    text:     '#144E8C',                // Midnight Indigo
+    muted:    '#144E8C',                // Slate Blue
     muted2:   '#A6BBD1',                // Steel Gray
-    cyan:     '#0099ff',                // Skybound Blue
-    blue:     '#006BFF',                // Action Blue
+    cyan:     '#00AEEF',                // Skybound Blue
+    blue:     '#144E8C',                // Action Blue
     purple:   '#8247f5',                // Royal Amethyst
     green:    '#10b981',
     amber:    '#ffa600',                // Sunset Gold
     red:      '#ef4444',
     grid:     '#E7EDF6',                // Pale Gray
-    axisText: '#476788',                // Slate Blue
+    axisText: '#144E8C',                // Slate Blue
     shadow:   'rgba(71,103,136,0.04) 0px 4px 5px 0px, rgba(71,103,136,0.03) 0px 8px 15px 0px, rgba(71,103,136,0.08) 0px 30px 50px 0px',
     shadowSm: 'rgba(71,103,136,0.04) 0px 4px 5px 0px, rgba(71,103,136,0.03) 0px 4px 10px 0px, rgba(71,103,136,0.05) 0px 10px 20px 0px',
 };
@@ -57,7 +57,7 @@ const D = {
 
 const GC_BASE = {
     backgroundColor: 'transparent',
-    fontName: 'Montserrat',
+    fontName: 'Roboto',
     chartArea: { backgroundColor: 'transparent', width: '88%', height: '72%' },
     hAxis: {
         textStyle: { color: D.axisText, fontSize: 10 },
@@ -85,7 +85,7 @@ const SEVERITY_COLORS = {
     critical: '#ef4444',
     high:     '#f97316',
     medium:   '#ffa600',
-    low:      '#006BFF',
+    low:      '#144E8C',
 };
 
 const formatTrafficBucket = (bucket) => {
@@ -117,7 +117,7 @@ const SEVERITY_LABEL = {
 
 const ALERT_TYPE_KEYS   = ['intrusion', 'stranger', 'crowd', 'vehicle_control_match'];
 const ALERT_TYPE_LABELS = ['Xâm nhập', 'Khuôn mặt lạ', 'Tụ tập', 'Xe kiểm soát'];
-const ALERT_TYPE_COLORS = ['#ef4444', '#f97316', '#ffa600', '#006BFF'];
+const ALERT_TYPE_COLORS = ['#ef4444', '#f97316', '#ffa600', '#144E8C'];
 
 const DEVICE_TYPE_LABEL = {
     ip_camera:        'Camera AI',
@@ -139,7 +139,7 @@ const DEVICE_STATUS_CONFIG = [
 ];
 
 const CHART_COLORS = [
-    '#0099ff', '#006BFF', '#8247f5', '#10b981', '#ffa600',
+    '#00AEEF', '#144E8C', '#8247f5', '#10b981', '#ffa600',
     '#ef4444', '#BB32D5', '#e55cff', '#EC4899', '#14b8a6',
 ];
 

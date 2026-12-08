@@ -53,7 +53,7 @@ const UserAvatar = ({
 
     return (
         <div
-            className={`overflow-hidden bg-gradient-to-tr from-action-blue to-glacier-blue text-white flex items-center justify-center select-none ${className}`}
+            className={`overflow-hidden bg-uel-blue text-white flex items-center justify-center select-none ${className}`}
             aria-label={alt || `Ảnh đại diện của ${displayName}`}
         >
             {shouldShowImage ? (

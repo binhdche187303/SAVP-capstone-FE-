@@ -140,7 +140,7 @@ const ReportSchedules = () => {
                                             type="checkbox"
                                             role="switch"
                                             aria-label={`Bật lịch ${schedule.name}`}
-                                            className="w-4 h-4 accent-[#006BFF] cursor-pointer"
+                                            className="w-4 h-4 accent-[#144E8C] cursor-pointer"
                                             checked={schedule.enabled}
                                             disabled={busyId === schedule.id}
                                             onChange={(e) => {

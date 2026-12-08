@@ -19,7 +19,7 @@
 
 .camai-filter-calendar-popup.react-datepicker-popper {
     z-index: 10010;
-    font-family: Montserrat, Inter, sans-serif;
+    font-family: Roboto, sans-serif;
 }
 
 .camai-filter-calendar.react-datepicker {
@@ -27,8 +27,8 @@
     border-radius: 16px;
     overflow: hidden;
     background: #fff;
-    color: #0B3558;
-    font-family: Montserrat, Inter, sans-serif;
+    color: #144E8C;
+    font-family: Roboto, sans-serif;
     font-size: 13px;
     box-shadow: 0 8px 28px rgb(11 53 88 / 0.14);
 }
@@ -40,7 +40,7 @@
 }
 
 .camai-filter-calendar .react-datepicker__current-month {
-    color: #0B3558;
+    color: #144E8C;
     font-size: 14px;
     font-weight: 700;
 }
@@ -68,7 +68,7 @@
     border: 1px solid #D4E0ED;
     border-radius: 8px;
     background: #fff;
-    color: #0B3558;
+    color: #144E8C;
     font-family: inherit;
     font-size: 13px;
     font-weight: 700;
@@ -80,10 +80,10 @@
 
 .camai-filter-calendar .react-datepicker__month-select { width: 156px; }
 .camai-filter-calendar .react-datepicker__year-select { width: 68px; }
-.camai-filter-calendar select:focus-visible { outline: 2px solid #006BFF; outline-offset: 1px; }
+.camai-filter-calendar select:focus-visible { outline: 2px solid #144E8C; outline-offset: 1px; }
 
 .camai-filter-calendar .react-datepicker__day-name {
-    color: #476788;
+    color: #144E8C;
     font-size: 12px;
     font-weight: 700;
 }
@@ -97,13 +97,13 @@
 .camai-filter-calendar .react-datepicker__day {
     border-radius: 8px;
     background: #fff;
-    color: #0B3558;
+    color: #144E8C;
 }
 
 .camai-filter-calendar .react-datepicker__day:hover,
 .camai-filter-calendar .react-datepicker__day--keyboard-selected {
     background: #E7EDF6;
-    color: #0B3558;
+    color: #144E8C;
 }
 
 .camai-filter-calendar .react-datepicker__day--today {
@@ -111,14 +111,14 @@
 }
 
 .camai-filter-calendar :is(.react-datepicker__day--selected, .react-datepicker__day--range-start, .react-datepicker__day--range-end) {
-    background: #006BFF;
+    background: #144E8C;
     color: #fff;
 }
 
 .camai-filter-calendar .react-datepicker__day--in-range:not(.react-datepicker__day--range-start):not(.react-datepicker__day--range-end),
 .camai-filter-calendar .react-datepicker__day--in-selecting-range:not(.react-datepicker__day--selecting-range-start) {
     background: #E7EDF6;
-    color: #0B3558;
+    color: #144E8C;
 }
 
 /* Disabled dates retain their restrictions, without dark background blocks. */
@@ -155,8 +155,61 @@
     border-color: #D4E0ED;
 }
 
+/* Keep the calendar and time list in two columns instead of letting floats wrap. */
+.camai-filter-calendar.react-datepicker:has(.react-datepicker__time-container) {
+    display: inline-flex;
+    align-items: stretch;
+    padding-right: 85px;
+}
+
+.camai-filter-calendar:has(.react-datepicker__time-container) .react-datepicker__month-container {
+    flex: 0 0 auto;
+}
+
+.camai-filter-calendar .react-datepicker__time-container {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    float: none;
+    flex: 0 0 85px;
+    width: 85px;
+    overflow: hidden;
+}
+
+.camai-filter-calendar .react-datepicker__time-container > .react-datepicker__header {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    height: 64px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.camai-filter-calendar .react-datepicker__time-container .react-datepicker__time {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.camai-filter-calendar .react-datepicker__time-container .react-datepicker__time-box {
+    height: 100%;
+}
+
+.camai-filter-calendar .react-datepicker__time-container .react-datepicker__time-list {
+    height: 100% !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.camai-filter-calendar:has(.react-datepicker__time-container) .react-datepicker__navigation--next {
+    right: 89px;
+}
+
 .camai-filter-calendar .react-datepicker__time-list-item--selected {
-    background: #006BFF !important;
+    background: #144E8C !important;
     color: #fff;
 }
 
@@ -165,9 +218,66 @@
     color: #A6BBD1 !important;
 }
 
+.camai-filter-calendar.react-datepicker:has(.camai-time-columns) {
+    display: inline-flex;
+    align-items: stretch;
+    padding-right: 144px;
+}
+.camai-filter-calendar:has(.camai-time-columns) .react-datepicker__navigation--next { right: 148px; }
+.camai-filter-calendar:has(.camai-time-columns) .react-datepicker__input-time-container {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 144px;
+    margin: 0;
+    border-left: 1px solid #D4E0ED;
+}
+.camai-filter-calendar:has(.camai-time-columns) .react-datepicker-time__caption { display: none; }
+.camai-filter-calendar:has(.camai-time-columns) :is(.react-datepicker-time__input-container, .react-datepicker-time__input) {
+    display: block;
+    height: 100%;
+    margin: 0;
+}
+.camai-time-columns { display: flex; height: 100%; }
+.camai-time-columns .camai-wheel-column { height: 100%; }
+.camai-time-columns .camai-wheel-column > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 64px;
+    width: 100%;
+    margin: 0;
+    background: #F8F9FB;
+    border-bottom: 1px solid #D4E0ED;
+    font-size: 13px;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.camai-time-columns .camai-wheel-scroll { margin: auto 0; flex: 0 0 120px; overscroll-behavior: contain; }
+
 /* Keep the full month name visible without pushing the time picker off-screen. */
-@media (max-width: 389px) {
+@media (max-width: 480px) {
+    .camai-filter-calendar.react-datepicker:has(.camai-time-columns) { padding-right: 0; flex-direction: column; }
+    .camai-filter-calendar:has(.camai-time-columns) .react-datepicker__navigation--next { right: 4px; }
+    .camai-filter-calendar:has(.camai-time-columns) .react-datepicker__input-time-container {
+        position: static;
+        width: 100%;
+        height: 200px;
+        border-left: 0;
+        border-top: 1px solid #D4E0ED;
+    }
+}
+@media (max-width: 420px) {
+    .camai-filter-calendar.react-datepicker:has(.react-datepicker__time-container) {
+        flex-direction: column;
+        padding-right: 0;
+    }
+    .camai-filter-calendar:has(.react-datepicker__time-container) .react-datepicker__navigation--next {
+        right: 4px;
+    }
     .camai-filter-calendar .react-datepicker__time-container {
+        position: static;
+        height: 160px;
+        flex: 0 0 auto;
         float: none;
         clear: both;
         width: 100%;

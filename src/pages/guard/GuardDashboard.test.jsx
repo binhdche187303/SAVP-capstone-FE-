@@ -3,9 +3,13 @@ import { MemoryRouter } from 'react-router-dom';
 import GuardDashboard from './GuardDashboard';
 import { getSecurityAlerts } from '../../service/securityAlertService';
 import { getAdminGateAccessLogs } from '../../service/sysAdminServices';
+import { getHgCameras } from '../../service/hgvisionService';
+import { getDesk } from '../../service/visitorService';
 
 jest.mock('../../service/securityAlertService', () => ({ getSecurityAlerts: jest.fn(), acknowledgeSecurityAlert: jest.fn(), resolveSecurityAlert: jest.fn() }));
 jest.mock('../../service/sysAdminServices', () => ({ getAdminGateAccessLogs: jest.fn() }));
+jest.mock('../../service/hgvisionService', () => ({ getHgCameras: jest.fn() }));
+jest.mock('../../service/visitorService', () => ({ getDesk: jest.fn() }));
 jest.mock('../../utils/socket', () => ({ subscribeToSecurityAlerts: () => () => {} }));
 jest.mock('../../components/common/DashboardBanner', () => () => null);
 jest.mock('../../components/security/EventSnapshotModal', () => () => null);
@@ -16,6 +20,8 @@ const paginate = (items, page, limit) => ({ data: items.slice((page - 1) * limit
 
 beforeEach(() => {
     jest.clearAllMocks();
+    getHgCameras.mockResolvedValue({ success: true, data: [] });
+    getDesk.mockResolvedValue({ success: true, data: { kpis: { onSite: 0 } } });
     getAdminGateAccessLogs.mockImplementation(async ({ page, limit, direction }) => direction ? { data: [], meta: { total: 25 } } : paginate(logs, page, limit));
     getSecurityAlerts.mockImplementation(async ({ status, page, limit }) => status === 'open' ? paginate(alerts, page, limit) : { data: [], meta: { total: status === 'new' ? 23 : 0 } });
 });

@@ -4,6 +4,7 @@
 // Key viết thường, tra không phân biệt hoa/thường. Chỉ đổi chữ hiển thị — giá trị lọc gửi BE vẫn là mã gốc.
 // Không thêm nhãn riêng của 1 module cho mã chung (create/update/delete...) — các mã này dùng cho mọi entity.
 export const AUDIT_ACTION_VI = {
+    export_permission_denied: 'Từ chối xuất dữ liệu do không có quyền',
     login: 'Đăng nhập',
     login_success: 'Đăng nhập thành công',
     login_failed: 'Đăng nhập thất bại',
@@ -46,8 +47,8 @@ export const AUDIT_ACTION_VI = {
     view_detail: 'Xem chi tiết',
     approve: 'Phê duyệt',
     reject: 'Từ chối',
-    enable: 'Bật',
-    disable: 'Tắt',
+    enable: 'Kích hoạt',
+    disable: 'Vô hiệu hóa',
     deactivate: 'Ngừng hoạt động',
     reactivate: 'Kích hoạt lại',
     export: 'Xuất dữ liệu',
@@ -62,8 +63,8 @@ export const AUDIT_ACTION_VI = {
     update_device: 'Cập nhật thiết bị',
     remove_device: 'Vô hiệu hóa thiết bị',
     assign_device: 'Gán thiết bị vào phòng',
-    device_enable: 'Bật thiết bị',
-    device_disable: 'Tắt thiết bị',
+    device_enable: 'Kích hoạt thiết bị',
+    device_disable: 'Vô hiệu hóa thiết bị',
     configure_face_server: 'Cấu hình máy chủ nhận diện khuôn mặt',
     configure_ai: 'Cấu hình AI',
     resolve_fault: 'Xử lý sự cố thiết bị',
@@ -125,6 +126,7 @@ export const AUDIT_ACTION_VI = {
     'biometric.upload': 'Tải lên dữ liệu khuôn mặt',
     'biometric.download': 'Tải xuống dữ liệu khuôn mặt',
     'biometric.approve': 'Duyệt dữ liệu khuôn mặt',
+    'biometric.auto_approve_legacy': 'Tự động duyệt dữ liệu khuôn mặt cũ',
     'biometric.reject': 'Từ chối dữ liệu khuôn mặt',
     'biometric.delete': 'Xóa dữ liệu khuôn mặt',
     'biometric.import_upload': 'Nhập hàng loạt dữ liệu khuôn mặt',
@@ -186,6 +188,9 @@ export const AUDIT_ACTION_VI = {
 // Tên tài nguyên (đoạn đầu route) — dùng cho mã nhật ký tự động `<route>_<create|update|delete>`.
 const RESOURCE_VI = {
     admin: 'Quản trị', alert_rules: 'quy tắc cảnh báo', analytics: 'thống kê', anpr: 'nhận diện biển số',
+    anpr_vehicle_registrations: 'đăng ký phương tiện',
+    anpr_admin_vehicle_registrations: 'đăng ký phương tiện',
+    anpr_vehicle_registrations_status: 'trạng thái đăng ký phương tiện',
     anpr_admin_control_list: 'danh sách biển số giám sát', anpr_admin_vehicles: 'xe đăng ký',
     attendance: 'điểm danh', audit_logs: 'nhật ký hệ thống', background_jobs: 'tác vụ nền',
     camera_groups: 'nhóm camera', camera_groups_members: 'camera trong nhóm', campus: 'khuôn viên',
@@ -235,8 +240,26 @@ const KEYWORD_FALLBACK = [
     [/\bdelete\b/g, 'Xóa'],
 ];
 
-export const formatAuditAction = (action) => {
+const GENERIC_ACTION_VERBS = {
+    create: 'Tạo mới', update: 'Cập nhật', delete: 'Xóa', soft_delete: 'Lưu trữ',
+    view_detail: 'Xem chi tiết', approve: 'Phê duyệt', reject: 'Từ chối',
+    enable: 'Kích hoạt', disable: 'Vô hiệu hóa', deactivate: 'Ngừng hoạt động',
+    reactivate: 'Kích hoạt lại', expire: 'Hết hạn', export: 'Xuất dữ liệu',
+};
+const AUDIT_ENTITY_NAMES = {
+    ...RESOURCE_VI,
+    iot_devices: 'thiết bị', equipment: 'trang thiết bị', equipments: 'trang thiết bị',
+    meeting_request: 'yêu cầu đặt phòng họp', meeting_requests: 'yêu cầu đặt phòng họp',
+    meeting: 'cuộc họp', department: 'phòng ban', recording_configs: 'cấu hình ghi hình',
+    face_profile: 'dữ liệu khuôn mặt', face_profiles: 'dữ liệu khuôn mặt',
+    zones: 'khu vực giám sát', role: 'vai trò', permission: 'quyền hạn',
+};
+
+export const formatAuditAction = (action, entityType) => {
     if (!action) return '';
+    const verb = GENERIC_ACTION_VERBS[action.toLowerCase()];
+    const entity = AUDIT_ENTITY_NAMES[entityType?.trim().toLowerCase()];
+    if (verb) return entity ? `${verb} ${entity}` : `${verb} dữ liệu (chưa xác định đối tượng)`;
     const mapped = AUDIT_ACTION_VI[action.toLowerCase()];
     if (mapped) return mapped;
     const auto = formatAutoAction(action.toLowerCase());
@@ -251,11 +274,20 @@ export const formatAuditAction = (action) => {
  * Gom mã cùng nhãn (vd UPDATE_ROOM / room_update) thành 1 lựa chọn, cộng dồn số,
  * sắp theo nhãn A→Z. value = các mã nối bằng '|'.
  */
+export const formatAuditActionOption = ({ actionType, entityTypes = [], entity_types = [] }) => {
+    entityTypes = entityTypes.length ? entityTypes : entity_types;
+    const names = [...new Set(entityTypes.map(type => AUDIT_ENTITY_NAMES[type?.trim().toLowerCase()]).filter(Boolean))];
+    const verb = GENERIC_ACTION_VERBS[actionType?.toLowerCase()];
+    if (verb && names.length) return names.length === 1 ? `${verb} ${names[0]}` : `${verb}: ${names.join(', ')}`;
+    return formatAuditAction(actionType);
+};
+
 export const groupAuditActionOptions = (actionTypes = []) => {
     const byLabel = new Map();
-    for (const { actionType, count } of actionTypes) {
+    for (const entry of actionTypes) {
+        const { actionType, count } = entry;
         if (!actionType) continue;
-        const label = formatAuditAction(actionType);
+        const label = formatAuditActionOption(entry);
         const g = byLabel.get(label) ?? { label, codes: [], count: 0 };
         g.codes.push(actionType);
         g.count += Number(count) || 0;

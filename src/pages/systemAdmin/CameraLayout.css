@@ -43,7 +43,7 @@
 }
 
 .camera-layout-card-heading [data-ui-text="label"] {
-    color: #476788;
+    color: #144E8C;
     font-size: 0.6875rem;
     font-weight: 700;
     line-height: 1rem;
@@ -52,7 +52,7 @@
 
 .camera-layout-card-heading h2 {
     margin-top: 0.125rem;
-    color: #0B3558;
+    color: #144E8C;
     font-size: 0.875rem;
     font-weight: 700;
 }
@@ -69,7 +69,7 @@
     padding: 0.25rem 0.625rem;
     border-radius: 999px;
     background: #EFF6FF;
-    color: #006BFF;
+    color: #144E8C;
     font-size: 0.6875rem;
     font-weight: 700;
 }

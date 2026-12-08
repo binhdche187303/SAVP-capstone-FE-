@@ -1,7 +1,7 @@
 // Màu dùng chung cho sơ đồ camera 3D — ý nghĩa nhất quán giữa bản đồ, panel và chú giải.
 export const KIND = {
   ai: { color: "#dc2626", label: "Camera AI" },
-  sec: { color: "#2563eb", label: "Camera an ninh" },
+  sec: { color: "#144E8C", label: "Camera an ninh" },
 };
 
 export const STATE = {
@@ -10,7 +10,7 @@ export const STATE = {
   alert: { color: "#ea580c", label: "Đang có cảnh báo" },
 };
 
-export const NAVY = "#1e3a5f";
+export const NAVY = "#144E8C";
 
 /** Màu marker: xám khi mất tín hiệu, cam khi cảnh báo, còn lại theo loại camera. */
 export const markerColor = (kind, state) =>

@@ -4,8 +4,8 @@ import {
 } from 'recharts';
 import { cardCls } from '../common/uiClasses';
 
-const COLORS = ['#006BFF', '#22c55e', '#f59e0b', '#ef4444', '#8247f5', '#06b6d4'];
-const AXIS = { fontSize: 11, fill: '#476788' };
+const COLORS = ['#144E8C', '#22c55e', '#f59e0b', '#ef4444', '#8247f5', '#06b6d4'];
+const AXIS = { fontSize: 11, fill: '#144E8C' };
 
 const renderChart = (config, data) => {
     if (config.kind === 'pie') {

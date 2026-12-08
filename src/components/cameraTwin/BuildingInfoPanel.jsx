@@ -23,7 +23,7 @@ const BuildingInfoPanel = ({ twin, selectedBuildingId, selectedGateId, onSelectB
   return (
     <div className="space-y-4">
       {b && (
-        <section className="rounded-xl border border-[#1e3a5f]/20 bg-[#1e3a5f]/[0.04] p-3">
+        <section className="rounded-xl border border-[#144E8C]/20 bg-[#144E8C]/[0.04] p-3">
           <p data-ui-text="label" className="text-[10px] font-bold uppercase text-slate-500">{b.role}</p>
           <h3 className="text-base font-bold text-slate-900">{b.name}</h3>
           <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -41,7 +41,7 @@ const BuildingInfoPanel = ({ twin, selectedBuildingId, selectedGateId, onSelectB
             onClick={() => onOpenBuilding(b.id)}
             disabled={!b.floorList.length}
             title={b.floorList.length ? undefined : "Chưa có zone/phòng nào gán vào tòa này"}
-            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1e3a5f] px-3 py-2 text-xs font-bold text-white hover:bg-[#16304f] disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#144E8C] px-3 py-2 text-xs font-bold text-white hover:bg-[#16304f] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Xem mặt bằng tầng <ChevronRight className="h-3.5 w-3.5" />
           </button>
@@ -49,7 +49,7 @@ const BuildingInfoPanel = ({ twin, selectedBuildingId, selectedGateId, onSelectB
       )}
 
       {g && (
-        <section className="rounded-xl border border-[#1e3a5f]/20 bg-[#1e3a5f]/[0.04] p-3">
+        <section className="rounded-xl border border-[#144E8C]/20 bg-[#144E8C]/[0.04] p-3">
           <p data-ui-text="label" className="text-[10px] font-bold uppercase text-slate-500">Cổng · {g.side}</p>
           <h3 className="text-base font-bold text-slate-900">{g.name}</h3>
           <p data-ui-text="secondary" className="mt-1 text-[11px] text-slate-600">
@@ -82,7 +82,7 @@ const BuildingInfoPanel = ({ twin, selectedBuildingId, selectedGateId, onSelectB
               <li key={x.id}>
                 <button
                   onClick={() => onSelectBuilding(x.id)}
-                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${selectedBuildingId === x.id ? "bg-[#1e3a5f]/10 font-bold text-[#1e3a5f]" : "text-slate-700 hover:bg-slate-50"}`}
+                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${selectedBuildingId === x.id ? "bg-[#144E8C]/10 font-bold text-[#144E8C]" : "text-slate-700 hover:bg-slate-50"}`}
                 >
                   <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                   <span className="truncate">{x.name}</span>
@@ -115,7 +115,7 @@ const BuildingInfoPanel = ({ twin, selectedBuildingId, selectedGateId, onSelectB
               <li key={x.id}>
                 <button
                   onClick={() => onSelectGate(x.id)}
-                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${selectedGateId === x.id ? "bg-[#1e3a5f]/10 font-bold text-[#1e3a5f]" : "text-slate-700 hover:bg-slate-50"}`}
+                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${selectedGateId === x.id ? "bg-[#144E8C]/10 font-bold text-[#144E8C]" : "text-slate-700 hover:bg-slate-50"}`}
                 >
                   <DoorOpen className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                   <span className="truncate">{x.name}</span>

@@ -151,7 +151,7 @@ const RoomUsageAnalytics = () => {
     const utilizationRate = summaryUtil?.reservationUtilizationRate ?? summaryUtil?.utilizationRate ?? utilizationData?.utilizationRate;
     const occupancyRate = summaryUtil?.roomOccupancyRate ?? null;
     const hoursComparison = [
-        { label: 'Giờ đặt', hours: summaryUtil?.totalBookedHours, color: '#0066ff' },
+        { label: 'Giờ đặt', hours: summaryUtil?.totalBookedHours, color: '#144E8C' },
         { label: 'Giờ thực tế', hours: summaryUtil?.actualUsedHours, color: '#10b981' },
     ].filter(item => item.hours != null && Number.isFinite(Number(item.hours)))
         .map(item => ({ ...item, hours: Number(item.hours) }));
@@ -398,12 +398,12 @@ const RoomUsageAnalytics = () => {
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={hoursComparison} margin={{ top: 28, right: 16, bottom: 8, left: 0 }}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#476788' }} />
-                                            <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#476788' }} unit="h" />
+                                            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#144E8C' }} />
+                                            <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#144E8C' }} unit="h" />
                                             <Tooltip formatter={value => [`${value} giờ`, 'Thời lượng']} />
                                             <Bar dataKey="hours" name="Số giờ" maxBarSize={72} radius={[6, 6, 0, 0]}>
                                                 {hoursComparison.map(item => <Cell key={item.label} fill={item.color} />)}
-                                                <LabelList dataKey="hours" position="top" fill="#0b3558" fontSize={13} formatter={value => `${value}h`} />
+                                                <LabelList dataKey="hours" position="top" fill="#144E8C" fontSize={13} formatter={value => `${value}h`} />
                                             </Bar>
                                         </BarChart>
                                     </ResponsiveContainer>

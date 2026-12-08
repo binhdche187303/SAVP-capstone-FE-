@@ -269,6 +269,18 @@ const ANPRManagement = ({ guardMode = false }) => {
         if (!silent) setLoading(false);
     };
 
+    const refreshHistory = async () => {
+        await Promise.all([
+            fetchHistory(),
+            getVehicleHistoryCameras().then((res) => {
+                const names = res?.data ?? res;
+                if (Array.isArray(names)) {
+                    setCameraOptions(names.map((name) => ({ id: name, deviceName: name })));
+                }
+            }).catch((error) => console.error('[ANPR] Không tải được camera cổng:', error)),
+        ]);
+    };
+
     const handleMockVehicle = async (direction) => {
         setMockLoading(true);
         const startedAt = performance.now();
@@ -523,7 +535,7 @@ const ANPRManagement = ({ guardMode = false }) => {
                                     <Download className="w-4 h-4" /> Xuất báo cáo
                                 </ReportExportButton>}
                                 <RefreshButton
-                                    onClick={() => fetchHistory()}
+                                    onClick={refreshHistory}
                                     disabled={loading}
                                     busy={loading}
                                 />

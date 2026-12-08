@@ -84,11 +84,12 @@ const LegacyExportMenu = ({ onExport, disabled, busyFormat, compact = false, lab
 const STANDARD_AREAS = new Set(['system-admin', 'business-admin', 'manager', 'employee', 'guard']);
 
 const StandardExportMenu = ({ onExport, disabled, busyFormat, label = 'Xuất báo cáo', reportType,
-    formats = ['xlsx', 'pdf', 'docx'], filterSummary = [], initialRange }) => {
+    formats = ['xlsx', 'pdf', 'docx'], filterSummary = [], initialRange, disabledReason }) => {
     const [open, setOpen] = useState(false);
     return (
         <div className="camai-export-menu">
             <ReportExportButton label={label} busy={Boolean(busyFormat)} disabled={disabled || Boolean(busyFormat)}
+                disabledReason={disabledReason}
                 aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} />
             <ExportModeDialog isOpen={open} formats={formats} reportType={reportType}
                 filterSummary={filterSummary} initialRange={initialRange} pdfPrint={!reportType}

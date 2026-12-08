@@ -53,6 +53,8 @@ describe('ReportViewer', () => {
         fireEvent.click(screen.getByText('Xem báo cáo'));
         expect(await screen.findByText('Không có dữ liệu trong kỳ đã chọn')).toBeInTheDocument();
         expect(screen.getAllByText('Chưa có dữ liệu trong kỳ đã chọn')).toHaveLength(2);
+        expect(screen.getByRole('button', { name: 'Xuất báo cáo' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Xuất báo cáo' }).parentElement).toHaveAttribute('title', 'Chưa có dữ liệu để xuất báo cáo.');
     });
 
     test('kỳ quá 366 ngày: hiện thông điệp lỗi', async () => {

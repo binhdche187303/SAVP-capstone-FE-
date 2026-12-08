@@ -43,7 +43,7 @@ import { subscribeToMeetingRequestUpdates } from '../../utils/socket';
 import SharedStatCard from '../../components/common/StatCard';
 import './ManagerRequestActions.css';
 
-const COLORS = ['#006BFF', '#7F3DFF', '#FFAE00', '#FF3B30'];
+const COLORS = ['#144E8C', '#7F3DFF', '#FFAE00', '#FF3B30'];
 
 // BE trả về status dạng enum tiếng Anh -> hiển thị nhãn tiếng Việt cho người dùng.
 const MEETING_STATUS_LABEL = {
@@ -892,15 +892,15 @@ const ManagerHomePage = () => {
                                                 <AreaChart data={meetingsTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                                     <defs>
                                                         <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="#006BFF" stopOpacity={0.3} />
-                                                            <stop offset="95%" stopColor="#006BFF" stopOpacity={0} />
+                                                            <stop offset="5%" stopColor="#144E8C" stopOpacity={0.3} />
+                                                            <stop offset="95%" stopColor="#144E8C" stopOpacity={0} />
                                                         </linearGradient>
                                                     </defs>
                                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E7EDF6" />
                                                     <XAxis dataKey="period" stroke="#8795A5" fontSize={11} tickLine={false} />
                                                     <YAxis stroke="#8795A5" fontSize={11} tickLine={false} />
                                                     <Tooltip />
-                                                    <Area type="monotone" dataKey="count" stroke="#006BFF" strokeWidth={2} fillOpacity={1} fill="url(#colorCount)" name="Số cuộc họp" />
+                                                    <Area type="monotone" dataKey="count" stroke="#144E8C" strokeWidth={2} fillOpacity={1} fill="url(#colorCount)" name="Số cuộc họp" />
                                                 </AreaChart>
                                             </ResponsiveContainer>
                                         </div>
@@ -985,7 +985,7 @@ const ManagerHomePage = () => {
                                                     <Tooltip />
                                                     <Legend verticalAlign="top" height={36} iconType="circle" />
                                                     <Bar dataKey="bookedHours" fill="#C4D7FF" radius={[4, 4, 0, 0]} name="Số giờ đã đặt" />
-                                                    <Bar dataKey="actualHours" fill="#006BFF" radius={[4, 4, 0, 0]} name="Số giờ thực tế" />
+                                                    <Bar dataKey="actualHours" fill="#144E8C" radius={[4, 4, 0, 0]} name="Số giờ thực tế" />
                                                 </BarChart>
                                             </ResponsiveContainer>
                                         </div>

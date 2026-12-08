@@ -62,17 +62,17 @@ const PersonalAttendancePoints = ({ from, to, report }) => {
                     <LineChart data={chartData} margin={{ top: 28, right: 28, left: 0, bottom: 16 }} accessibilityLayer>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf1f6" />
                         <XAxis dataKey="day" tickFormatter={formatChartDay} minTickGap={28}
-                            tick={{ fontSize: 12, fill: '#476788' }} padding={{ left: 16, right: 16 }} />
+                            tick={{ fontSize: 12, fill: '#144E8C' }} padding={{ left: 16, right: 16 }} />
                         <YAxis allowDecimals={false} width={40}
                             domain={[minimum => Math.min(0, minimum) - 1, maximum => Math.max(0, maximum) + 1]}
-                            tick={{ fontSize: 12, fill: '#476788' }} />
+                            tick={{ fontSize: 12, fill: '#144E8C' }} />
                         <ReferenceLine y={0} stroke="#9fb0c5" />
                         <Tooltip labelFormatter={day => `Ngày ${formatChartDay(day)}/${day.slice(0, 4)}`}
                             formatter={(value, name, entry) => [`${value} điểm · ${entry.payload.meetings} cuộc họp`, 'Điểm chuyên cần']}
                             contentStyle={{ fontSize: 14, borderRadius: 8, border: '1px solid #d4e0ed' }} />
-                        <Line type="linear" dataKey="points" name="Điểm chuyên cần" stroke="#0066ff" strokeWidth={2.5}
+                        <Line type="linear" dataKey="points" name="Điểm chuyên cần" stroke="#144E8C" strokeWidth={2.5}
                             dot={{ r: 4, fill: '#fff', strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false}>
-                            {chartData.length <= 14 && <LabelList dataKey="points" position="top" offset={12} fill="#476788" fontSize={12} />}
+                            {chartData.length <= 14 && <LabelList dataKey="points" position="top" offset={12} fill="#144E8C" fontSize={12} />}
                         </Line>
                     </LineChart>
                 </ResponsiveContainer>

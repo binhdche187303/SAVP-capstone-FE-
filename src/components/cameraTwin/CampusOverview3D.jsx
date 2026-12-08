@@ -38,7 +38,7 @@ const Label = ({ position, children, tone = "plain" }) => (
     <span
       className={
         tone === "navy"
-          ? "whitespace-nowrap rounded bg-[#1e3a5f] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white shadow"
+          ? "whitespace-nowrap rounded bg-[#144E8C] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white shadow"
           : "whitespace-nowrap text-[10px] font-semibold text-slate-700 [text-shadow:0_0_3px_#fff,0_0_3px_#fff]"
       }
     >
@@ -347,7 +347,7 @@ const Gate = ({ gate, twin, selected, selectedCameraId, layers, onSelect, onSele
   const ring = !ids.length ? "#94a3b8" : STATE[state].color;
   // cột cổng vuông góc hướng nhìn vào trong
   const rot = -((gate.face + 90) * Math.PI) / 180;
-  const frame = selected ? "#c2410c" : "#1e3a5f";
+  const frame = selected ? "#c2410c" : "#144E8C";
 
   return (
     <group position={[x, 0, z]}>
@@ -402,7 +402,7 @@ const Gate = ({ gate, twin, selected, selectedCameraId, layers, onSelect, onSele
           <span className="grid h-6 w-6 place-items-center rounded-full border-2 border-white text-white shadow-md" style={{ background: ring }}>
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><path d="M4 7h11a2 2 0 0 1 2 2v1.5l3.5-2.5v8L17 13.5V15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" /></svg>
           </span>
-          <span className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-bold text-white shadow ${selected ? "bg-[#c2410c]" : "bg-[#1e3a5f]"}`}>
+          <span className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-bold text-white shadow ${selected ? "bg-[#c2410c]" : "bg-[#144E8C]"}`}>
             {gate.name}
             <span className="ml-1 font-normal text-slate-200">· {ids.length} cam</span>
           </span>

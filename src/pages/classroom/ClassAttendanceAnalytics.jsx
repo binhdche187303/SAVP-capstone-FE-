@@ -741,10 +741,10 @@ const ClassAttendanceAnalytics = ({ mode = 'admin' }) => {
                                     <Line
                                         type="monotone"
                                         dataKey="rate"
-                                        stroke="#2563EB"
+                                        stroke="#144E8C"
                                         strokeWidth={2.5}
                                         dot={({ cx, cy, payload }) => (
-                                            <circle key={payload.weekStart} cx={cx} cy={cy} r={3.5} fill={payload.rate < ATTENDANCE_TARGET ? '#DC2626' : '#2563EB'} stroke="#fff" strokeWidth={1.5} />
+                                            <circle key={payload.weekStart} cx={cx} cy={cy} r={3.5} fill={payload.rate < ATTENDANCE_TARGET ? '#DC2626' : '#144E8C'} stroke="#fff" strokeWidth={1.5} />
                                         )}
                                         activeDot={{ r: 5 }}
                                     />

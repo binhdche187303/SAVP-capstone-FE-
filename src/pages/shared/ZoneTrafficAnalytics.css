@@ -12,3 +12,21 @@
     min-width: 0;
     line-height: 18px;
 }
+
+/* Keep the refresh checkbox next to its text, below the period selector. */
+.zone-traffic-filters .zone-traffic-auto-refresh {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    text-transform: none;
+}
+.zone-traffic-filters .zone-traffic-auto-refresh input[type="checkbox"] {
+    flex: 0 0 14px;
+    width: 14px !important;
+    height: 14px !important;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: #144E8C;
+}

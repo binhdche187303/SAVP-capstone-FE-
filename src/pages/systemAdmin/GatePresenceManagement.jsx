@@ -139,8 +139,8 @@ const GatePresenceManagement = () => {
                     <p data-page-description className="text-xs text-slate-blue mt-1">Chỉ hiển thị người đã phát sinh tín hiệu vào/ra từ cổng trong khoảng lọc, phù hợp hệ thống có số lượng hồ sơ lớn.</p>
                 </div>
                 <ReportActions>
-                    <ReportExportAction format="csv" initialRange={{ from: fromDate, to: toDate }} filterSummary={['Các lượt ghi nhận trong khoảng ngày đang chọn.']} label="Xuất nhật ký CSV" type="button" disabled={loading || Boolean(loadError) || !filteredEvents.length} onClick={() => exportGuardGateEventsCsv(filteredEvents)} legacyClassName="px-3 py-2 rounded-xl border border-blue-200 text-action-blue bg-blue-50 text-xs font-bold flex items-center gap-2">
-                        <Download className="w-4 h-4" /> Xuất nhật ký CSV
+                    <ReportExportAction format="csv" initialRange={{ from: fromDate, to: toDate }} filterSummary={['Các lượt ghi nhận trong khoảng ngày đang chọn.']} label="Xuất báo cáo" type="button" disabled={loading || Boolean(loadError) || !filteredEvents.length} disabledReason={loading ? 'Đang tải dữ liệu. Vui lòng chờ.' : loadError ? 'Không tải được dữ liệu. Vui lòng làm mới rồi thử lại.' : undefined} onClick={() => exportGuardGateEventsCsv(filteredEvents)} legacyClassName="px-3 py-2 rounded-xl border border-blue-200 text-action-blue bg-blue-50 text-xs font-bold flex items-center gap-2">
+                        <Download className="w-4 h-4" /> Xuất báo cáo
                     </ReportExportAction>
                     <RefreshButton
                         type="button"
@@ -189,7 +189,7 @@ const GatePresenceManagement = () => {
                             <BarChart data={presenceChartData} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
                                 <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#4f6b91', fontWeight: 600 }} axisLine={false} tickLine={false} interval={0} />
                                 <Tooltip cursor={{ fill: '#eff6ff' }} formatter={value => [formatMinutes(value), 'Thời gian']}
-                                    labelStyle={{ color: '#003459', fontWeight: 700 }} contentStyle={{ borderRadius: 12, borderColor: '#d8e3ef', fontSize: 12 }} />
+                                    labelStyle={{ color: '#144E8C', fontWeight: 700 }} contentStyle={{ borderRadius: 12, borderColor: '#d8e3ef', fontSize: 12 }} />
                                 <Bar dataKey="minutes" fill="#007BFF" radius={[6, 6, 0, 0]} maxBarSize={36} />
                             </BarChart>
                         </ResponsiveContainer>

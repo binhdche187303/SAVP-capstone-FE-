@@ -61,3 +61,14 @@ test('preserves native form submission and externally controlled loading', () =>
     fireEvent.click(screen.getByRole('button'));
     expect(submit).toHaveBeenCalledTimes(1);
 });
+
+test('explains a disabled export and prevents downloads', () => {
+    const onClick = jest.fn();
+    renderButton('system-admin', { disabled: true, onClick });
+    const button = screen.getByRole('button', { name: 'Xuất báo cáo' });
+    expect(button).toBeDisabled();
+    expect(button.parentElement).toHaveAttribute('title', 'Chưa có dữ liệu để xuất báo cáo.');
+    expect(button.parentElement).toHaveAttribute('tabindex', '0');
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+});

@@ -68,7 +68,7 @@ const ZoneLocationPicker = ({ latitude, longitude, onChange }) => {
                     />
                     <ClickToPick onPick={(lat, lng) => onChange(String(lat), String(lng))} />
                     <Recenter position={position} />
-                    {position && <CircleMarker center={position} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }} />}
+                    {position && <CircleMarker center={position} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#144E8C', fillOpacity: 1 }} />}
                 </MapContainer>
             </div>
             <p data-ui-text="secondary" className="text-[11px] text-slate-blue mt-1">Bấm lên bản đồ để chọn vị trí. Để trống nếu chưa muốn hiển thị khu vực trên bản đồ.</p>

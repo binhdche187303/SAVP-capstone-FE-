@@ -1,4 +1,8 @@
 /* Shared report action, matching the security-alert header. */
+.camai-report-export-trigger { position: relative; display: inline-flex; max-width: 100%; align-self: center; }
+.camai-report-export-tooltip { display: none; position: absolute; z-index: 50; top: calc(100% + 6px); right: 0; width: max-content; max-width: min(280px, 85vw); padding: 8px 10px; border-radius: 8px; background: #144E8C; color: white; font-size: 12px; line-height: 18px; white-space: normal; box-shadow: 0 3px 10px #0002; }
+.camai-report-export-trigger:hover > .camai-report-export-tooltip,
+.camai-report-export-trigger:focus > .camai-report-export-tooltip { display: block; }
 .camai-report-export-button {
     display: inline-flex;
     box-sizing: border-box;
@@ -12,8 +16,8 @@
     border: 1px solid #D4E0ED;
     border-radius: 12px;
     background: #fff;
-    color: #476788;
-    font-family: 'Montserrat', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    color: #144E8C;
+    font-family: 'Roboto', ui-sans-serif, system-ui, sans-serif;
     font-size: 12px !important;
     font-weight: 600 !important;
     line-height: 18px !important;
@@ -28,7 +32,7 @@
     flex-shrink: 0;
 }
 .camai-report-export-button:hover:not(:disabled) {
-    color: #0B3558;
+    color: #144E8C;
     background: #F6F8FA;
 }
 .camai-report-export-button:disabled {
@@ -36,7 +40,7 @@
     cursor: not-allowed;
 }
 .camai-report-export-button:focus-visible {
-    outline: 2px solid #006BFF;
+    outline: 2px solid #144E8C;
     outline-offset: 2px;
 }
 .camai-report-export-full { width: 100%; }

@@ -35,6 +35,14 @@ import fetchAllPages from '../../utils/fetchAllPages';
  * (GET 4 map mới nhất → xóa channelId khỏi cả 4 → ghi vào đúng map theo vai trò → PATCH map đổi)
  * — không còn gộp chung với nút "Lưu cấu hình" toàn trang.
  */
+const THRESHOLD_DEFAULTS = {
+    'ivss.presence.gap_threshold_seconds': 120,
+    'campus.journey.gap_threshold_seconds': 600,
+    'attendance.late_grace_minutes': 0,
+};
+const validInteger = (value, min, max = Number.MAX_SAFE_INTEGER) => (
+    value !== '' && value != null && Number.isInteger(Number(value)) && Number(value) >= min && Number(value) <= max
+);
 const SystemSettings = () => {
     const [CHANNELS_PER_PAGE, setChannelsPerPage] = useState(10);
     // Tab State
@@ -71,6 +79,9 @@ const SystemSettings = () => {
 
     // Cấu hình Security Alerts (nguồn riêng: GET/PUT /security-alerts-config)
     const [securityAlertsConfig, setSecurityAlertsConfig] = useState({ autoResolveTimeoutMinutes: 15 });
+    const [securityAlertsLoadError, setSecurityAlertsLoadError] = useState(null);
+    const [classSettingsLoading, setClassSettingsLoading] = useState(false);
+    const [classSettingsError, setClassSettingsError] = useState(null);
     const [dbSecurityAlertsConfig, setDbSecurityAlertsConfig] = useState({ autoResolveTimeoutMinutes: 15 });
     const [classAttendanceClasses, setClassAttendanceClasses] = useState([]);
     const [classAttendanceLoading, setClassAttendanceLoading] = useState(true);
@@ -112,9 +123,9 @@ const SystemSettings = () => {
         'ivss.channel_direction_map': {},
         'ivss.channel_presence_zone_map': {},
         'ivss.channel_zone_map': {},
-        'ivss.presence.gap_threshold_seconds': 30,
-        'campus.journey.gap_threshold_seconds': 60,
-        'attendance.late_grace_minutes': 15
+        'ivss.presence.gap_threshold_seconds': 120,
+        'campus.journey.gap_threshold_seconds': 600,
+        'attendance.late_grace_minutes': 0
     });
     const [dbChannelMaps, setDbChannelMaps] = useState({});
     const [rooms, setRooms] = useState([]);
@@ -159,7 +170,9 @@ const SystemSettings = () => {
                 }
             } catch (e) {}
             if (['ivss.presence.gap_threshold_seconds', 'campus.journey.gap_threshold_seconds', 'attendance.late_grace_minutes'].includes(item.key)) {
-                parsedValue = Number(parsedValue) || 0;
+                const effective = item.effectiveValue ?? parsedValue;
+                const min = item.key === 'attendance.late_grace_minutes' ? 0 : 1;
+                parsedValue = validInteger(effective, min) ? Number(effective) : THRESHOLD_DEFAULTS[item.key];
             }
             mappedChannels[item.key] = parsedValue;
         });
@@ -169,9 +182,9 @@ const SystemSettings = () => {
             'ivss.channel_direction_map': {},
             'ivss.channel_presence_zone_map': {},
             'ivss.channel_zone_map': {},
-            'ivss.presence.gap_threshold_seconds': 30,
-            'campus.journey.gap_threshold_seconds': 60,
-            'attendance.late_grace_minutes': 15,
+            'ivss.presence.gap_threshold_seconds': 120,
+            'campus.journey.gap_threshold_seconds': 600,
+            'attendance.late_grace_minutes': 0,
             ...mappedChannels
         };
     };
@@ -202,14 +215,20 @@ const SystemSettings = () => {
 
             // Security alerts config — lỗi không chặn phần còn lại
             try {
+                setSecurityAlertsLoadError(null);
                 const saRes = await getSecurityAlertsConfig();
                 if (saRes?.success && saRes.data) {
-                    const saData = { autoResolveTimeoutMinutes: saRes.data.autoResolveTimeoutMinutes ?? 15 };
+                    const rawTimeout = saRes.data.autoResolveTimeoutMinutes;
+                    const timeout = rawTimeout?.value ?? rawTimeout;
+                    if (!validInteger(timeout, 1, 1440)) throw new Error('Giá trị thời gian đóng cảnh báo không hợp lệ.');
+                    const saData = { autoResolveTimeoutMinutes: Number(timeout) };
                     setSecurityAlertsConfig(saData);
                     setDbSecurityAlertsConfig(saData);
+                } else {
+                    throw new Error('Không tải được cấu hình tự đóng cảnh báo.');
                 }
             } catch (saErr) {
-                console.error('Không thể tải cấu hình Security Alerts:', saErr);
+                setSecurityAlertsLoadError('Không tải được thời gian tự đóng cảnh báo. Vui lòng làm mới để thử lại.');
             }
 
             // Cấu hình chung — chỉ phục vụ 2 tab đang ẩn, lỗi ở đây không chặn tab No-show/Camera
@@ -290,6 +309,8 @@ const SystemSettings = () => {
         if (!target) return undefined;
 
         let cancelled = false;
+        setClassSettingsLoading(true);
+        setClassSettingsError(null);
         setClassAttendanceConfig(getClassAttendanceSettings(target.classId, target.className));
         fetchClassAttendanceSettings(target.classId, target.className)
             .then(settings => {
@@ -299,8 +320,9 @@ const SystemSettings = () => {
                 saveClassAttendanceSettings(nextSettings, target.classId, target.className);
             })
             .catch(attendanceErr => {
-                console.error('Không thể tải cấu hình điểm danh lớp học:', attendanceErr);
-            });
+                if (!cancelled) setClassSettingsError('Không tải được cấu hình lớp học. Vui lòng làm mới để thử lại.');
+            })
+            .finally(() => { if (!cancelled) setClassSettingsLoading(false); });
         return () => { cancelled = true; };
     }, [selectedAttendanceTarget, selectedClassAttendanceClassId]);
 
@@ -345,16 +367,22 @@ const SystemSettings = () => {
     };
 
     const handleSaveClassAttendanceConfig = async () => {
-        if (!selectedAttendanceTarget || classAttendanceLoading) {
+        setError(null);
+        setSuccessMessage(null);
+        if (!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || classSettingsError) {
             setError('Chưa có lớp học đã đồng bộ để lưu cấu hình.');
             return;
         }
-        if (Number(classAttendanceConfig.lateThresholdMinutes) < 0) {
-            setError('Ngưỡng đi muộn không được âm.');
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(classAttendanceConfig.classStartTime)) {
+            setError('Giờ bắt đầu vào học phải hợp lệ (00:00–23:59).');
             return;
         }
-        if (Number(classAttendanceConfig.autoScanIntervalSeconds) < 2) {
-            setError('Chu kỳ quét tự động tối thiểu là 2 giây.');
+        if (!validInteger(classAttendanceConfig.lateThresholdMinutes, 0, 240)) {
+            setError('Ngưỡng đi muộn phải là số nguyên từ 0 đến 240 phút.');
+            return;
+        }
+        if (!validInteger(classAttendanceConfig.autoScanIntervalSeconds, 2, 300)) {
+            setError('Chu kỳ cập nhật phải là số nguyên từ 2 đến 300 giây.');
             return;
         }
         setSaving(true);
@@ -380,39 +408,28 @@ const SystemSettings = () => {
     };
 
     const validateConfigs = (noShow, data) => {
-        if (Number(noShow.thresholdMinutes) <= 0) {
-            setError('Ngưỡng phát hiện vắng mặt phải là số nguyên dương.');
+        const checks = [
+            [noShow.thresholdMinutes, 1, 'Ngưỡng phát hiện vắng mặt'],
+            [noShow.warningGraceMinutes, 0, 'Thời gian cảnh báo'],
+            [noShow.autoReleaseGraceMinutes, 1, 'Thời gian chờ phản hồi'],
+            [noShow.presenceConfirmSeconds, 1, 'Thời gian có mặt tối thiểu'],
+            [noShow.presenceNoiseToleranceSeconds, 0, 'Độ trễ chấp nhận nhiễu cảm biến'],
+            [noShow.confirmExtensionMinutes, 1, 'Thời gian gia hạn'],
+            [data.recording_retention_days, 1, 'Thời gian lưu trữ ghi hình'],
+            [data.overrun_grace_minutes, 1, 'Thời gian ân hạn quá hạn họp'],
+            ...Object.keys(THRESHOLD_DEFAULTS).map(key => [channelMaps[key], key === 'attendance.late_grace_minutes' ? 0 : 1,
+                key === 'attendance.late_grace_minutes' ? 'Ân hạn đi muộn' : key.startsWith('ivss') ? 'Ngưỡng hiện diện' : 'Ngưỡng hành trình']),
+        ];
+        for (const [value, min, label] of checks) {
+            if (!validInteger(value, min)) {
+                setError(`${label} phải là số nguyên từ ${min} trở lên, không được để trống.`);
+                return false;
+            }
+        }
+        if (!securityAlertsLoadError && !validInteger(securityAlertsConfig.autoResolveTimeoutMinutes, 1, 1440)) {
+            setError('Thời gian tự động đóng cảnh báo phải là số nguyên từ 1 đến 1440 phút.');
             return false;
         }
-        if (Number(noShow.warningGraceMinutes) < 0) {
-            setError('Thời gian cảnh báo không được âm.');
-            return false;
-        }
-        if (Number(noShow.autoReleaseGraceMinutes) <= 0) {
-            setError('Thời gian chờ phản hồi phải là số nguyên dương.');
-            return false;
-        }
-        if (Number(noShow.presenceConfirmSeconds) <= 0) {
-            setError('Thời gian có mặt tối thiểu phải là số nguyên dương.');
-            return false;
-        }
-        if (Number(noShow.presenceNoiseToleranceSeconds) < 0) {
-            setError('Độ trễ chấp nhận nhiễu cảm biến không được âm.');
-            return false;
-        }
-        if (Number(noShow.confirmExtensionMinutes) <= 0) {
-            setError('Thời gian gia hạn khi bấm "Tôi vẫn đến" phải là số nguyên dương.');
-            return false;
-        }
-        if (Number(data.recording_retention_days) <= 0) {
-            setError('Thời gian lưu trữ ghi hình phải là số nguyên dương.');
-            return false;
-        }
-        if (Number(data.overrun_grace_minutes) <= 0) {
-            setError('Thời gian ân hạn quá hạn họp phải là số nguyên dương.');
-            return false;
-        }
-
         return true;
     };
 
@@ -420,6 +437,7 @@ const SystemSettings = () => {
     // camera/attendance. 4 map ánh xạ kênh camera đã tách riêng, lưu ngay khi Thêm/Sửa/Xóa 1 dòng.
     const handleSubmit = async (e) => {
         if (e) e.preventDefault();
+        if (activeTab === 'classroom') return handleSaveClassAttendanceConfig();
         setError(null);
         setSuccessMessage(null);
 
@@ -438,7 +456,7 @@ const SystemSettings = () => {
         const noShowChanged = Object.keys(noShowConfig).some(key => noShowConfig[key] !== dbNoShowConfig[key]);
 
         // Security alerts config
-        const securityAlertsChanged = securityAlertsConfig.autoResolveTimeoutMinutes !== dbSecurityAlertsConfig.autoResolveTimeoutMinutes;
+        const securityAlertsChanged = !securityAlertsLoadError && Number(securityAlertsConfig.autoResolveTimeoutMinutes) !== Number(dbSecurityAlertsConfig.autoResolveTimeoutMinutes);
 
         if (changedKeys.length === 0 && changedThresholdKeys.length === 0 && !noShowChanged && !securityAlertsChanged) {
             setSuccessMessage('Không có thay đổi nào cần lưu.');
@@ -472,7 +490,7 @@ const SystemSettings = () => {
             }
 
             const updateThresholdPromises = changedThresholdKeys.map(key => {
-                return updateChannelMap({ key, value: channelMaps[key] });
+                return updateChannelMap({ key, value: Number(channelMaps[key]) });
             });
 
             await Promise.all([...updatePromises, ...updateThresholdPromises]);
@@ -937,7 +955,7 @@ const SystemSettings = () => {
                                                 min="1"
                                                 max="1440"
                                                 value={noShowConfig.thresholdMinutes}
-                                                onChange={(e) => handleNoShowChange('thresholdMinutes', Number(e.target.value))}
+                                                onChange={(e) => handleNoShowChange('thresholdMinutes', e.target.value)}
                                                 className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                             />
                                             <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">phút</span>
@@ -954,7 +972,7 @@ const SystemSettings = () => {
                                                 min="0"
                                                 max="60"
                                                 value={noShowConfig.warningGraceMinutes}
-                                                onChange={(e) => handleNoShowChange('warningGraceMinutes', Number(e.target.value))}
+                                                onChange={(e) => handleNoShowChange('warningGraceMinutes', e.target.value)}
                                                 className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                             />
                                             <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">phút</span>
@@ -971,7 +989,7 @@ const SystemSettings = () => {
                                                 min="1"
                                                 max="1440"
                                                 value={noShowConfig.autoReleaseGraceMinutes}
-                                                onChange={(e) => handleNoShowChange('autoReleaseGraceMinutes', Number(e.target.value))}
+                                                onChange={(e) => handleNoShowChange('autoReleaseGraceMinutes', e.target.value)}
                                                 className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                             />
                                             <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">phút</span>
@@ -988,7 +1006,7 @@ const SystemSettings = () => {
                                                 min="1"
                                                 max="300"
                                                 value={noShowConfig.presenceConfirmSeconds}
-                                                onChange={(e) => handleNoShowChange('presenceConfirmSeconds', Number(e.target.value))}
+                                                onChange={(e) => handleNoShowChange('presenceConfirmSeconds', e.target.value)}
                                                 className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                             />
                                             <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">giây</span>
@@ -1005,7 +1023,7 @@ const SystemSettings = () => {
                                                 min="0"
                                                 max="60"
                                                 value={noShowConfig.presenceNoiseToleranceSeconds}
-                                                onChange={(e) => handleNoShowChange('presenceNoiseToleranceSeconds', Number(e.target.value))}
+                                                onChange={(e) => handleNoShowChange('presenceNoiseToleranceSeconds', e.target.value)}
                                                 className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                             />
                                             <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">giây</span>
@@ -1023,7 +1041,7 @@ const SystemSettings = () => {
                                                 min="1"
                                                 max="1440"
                                                 value={noShowConfig.confirmExtensionMinutes}
-                                                onChange={(e) => handleNoShowChange('confirmExtensionMinutes', Number(e.target.value))}
+                                                onChange={(e) => handleNoShowChange('confirmExtensionMinutes', e.target.value)}
                                                 className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                             />
                                             <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">phút</span>
@@ -1033,6 +1051,7 @@ const SystemSettings = () => {
                             </div>
 
                             {/* SECTION B: Security Alerts Auto-resolve */}
+                            {securityAlertsLoadError && <p role="alert" className="text-sm text-red-600">{securityAlertsLoadError}</p>}
                             <div className="space-y-4">
                                 <div className="border-b border-platinum-tint/60 pb-3">
                                     <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2">
@@ -1058,7 +1077,8 @@ const SystemSettings = () => {
                                                 min="1"
                                                 max="1440"
                                                 value={securityAlertsConfig.autoResolveTimeoutMinutes}
-                                                onChange={(e) => handleSecurityAlertsChange(Number(e.target.value))}
+                                                disabled={!!securityAlertsLoadError || saving}
+                                                onChange={(e) => handleSecurityAlertsChange(e.target.value)}
                                                 className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                             />
                                             <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">phút</span>
@@ -1079,15 +1099,16 @@ const SystemSettings = () => {
                                     Cấu hình điểm danh lớp học
                                 </h2>
                                 <p className="text-xs text-slate-blue mt-1">
-                                    Thiết lập giờ bắt đầu vào học, ngưỡng đi muộn và chu kỳ quét FaceID tự động theo từng lớp, từng môn học.
+                                    Thiết lập giờ bắt đầu vào học, ngưỡng đi muộn và chu kỳ cập nhật điểm danh theo từng lớp, từng môn học.
                                 </p>
                             </div>
 
+                            {classSettingsError && <p role="alert" className="text-sm text-red-600">{classSettingsError}</p>}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div className="md:col-span-3 p-4 bg-cloud-mist/50 border border-platinum-tint/70 rounded-xl flex flex-col h-full">
                                     <label htmlFor={classAttendanceTargets.length ? 'class-attendance-target' : undefined} className="block text-xs font-bold text-slate-blue uppercase">Lớp / môn học áp dụng</label>
                                     <span className="text-xs text-steel-gray mt-1 block">
-                                        Chọn lớp và môn học cần cấu hình giờ vào học, ngưỡng đi muộn và chu kỳ quét FaceID tự động.
+                                        Chọn lớp và môn học cần cấu hình giờ vào học, ngưỡng đi muộn và chu kỳ cập nhật điểm danh.
                                     </span>
                                     {classAttendanceTargets.length > 0 ? <select
                                         id="class-attendance-target"
@@ -1117,7 +1138,7 @@ const SystemSettings = () => {
                                     <input
                                         type="time"
                                         value={classAttendanceConfig.classStartTime}
-                                        disabled={!selectedAttendanceTarget || classAttendanceLoading || saving}
+                                        disabled={!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || !!classSettingsError || saving}
                                         onChange={(e) => handleClassAttendanceChange('classStartTime', e.target.value)}
                                         className="mt-3 w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                     />
@@ -1131,28 +1152,28 @@ const SystemSettings = () => {
                                         <input
                                             type="number"
                                             min="0"
-                                            max="120"
+                                            max="240"
                                             value={classAttendanceConfig.lateThresholdMinutes}
-                                        disabled={!selectedAttendanceTarget || classAttendanceLoading || saving}
-                                            onChange={(e) => handleClassAttendanceChange('lateThresholdMinutes', Number(e.target.value))}
+                                        disabled={!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || !!classSettingsError || saving}
+                                            onChange={(e) => handleClassAttendanceChange('lateThresholdMinutes', e.target.value)}
                                             className="w-0 flex-1 min-w-0 px-3 pr-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                         />
                                         <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">phút</span>
                                     </div>
                                 </div>
                                 <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
-                                    <label className="block text-xs font-bold text-slate-blue uppercase">Chu kỳ quét tự động</label>
+                                    <label className="block text-xs font-bold text-slate-blue uppercase">Chu kỳ cập nhật điểm danh</label>
                                     <span className="text-xs text-steel-gray mt-1 block flex-1">
-                                        Khoảng cách giữa mỗi lần camera FaceID tự kiểm tra sinh viên trong lớp.
+                                        Thời gian tải lại danh sách điểm danh khi đang xem lớp học. Tốc độ quét camera được cấu hình tại HGVision.
                                     </span>
                                     <div className="mt-3 flex min-w-0 items-center gap-[12px]">
                                         <input
                                             type="number"
                                             min="2"
-                                            max="60"
+                                            max="300"
                                             value={classAttendanceConfig.autoScanIntervalSeconds}
-                                        disabled={!selectedAttendanceTarget || classAttendanceLoading || saving}
-                                            onChange={(e) => handleClassAttendanceChange('autoScanIntervalSeconds', Number(e.target.value))}
+                                        disabled={!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || !!classSettingsError || saving}
+                                            onChange={(e) => handleClassAttendanceChange('autoScanIntervalSeconds', e.target.value)}
                                             className="w-0 flex-1 min-w-0 px-3 pr-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                         />
                                         <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">giây</span>
@@ -1164,7 +1185,7 @@ const SystemSettings = () => {
                                 <button
                                     type="button"
                                     onClick={handleSaveClassAttendanceConfig}
-                                    disabled={!selectedAttendanceTarget || classAttendanceLoading || saving}
+                                    disabled={!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || !!classSettingsError || saving}
                                     className="px-4 py-2 bg-action-blue text-white hover:bg-glacier-blue rounded-xl text-sm font-semibold shadow-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Lưu cấu hình lớp học
@@ -1309,9 +1330,9 @@ const SystemSettings = () => {
                                     <label className="block text-xs font-bold text-slate-blue uppercase">Ngưỡng Hiện Diện (s)</label>
                                     <span className="text-xs text-steel-gray mt-0.5 block">Thời gian tối đa ngắt quãng để vẫn tính là đang hiện diện (giây).</span>
                                     <input
-                                        type="number" min="0"
+                                        type="number" min="1"
                                         value={channelMaps['ivss.presence.gap_threshold_seconds']}
-                                        onChange={(e) => setChannelMaps({...channelMaps, 'ivss.presence.gap_threshold_seconds': Number(e.target.value)})}
+                                        onChange={(e) => setChannelMaps({...channelMaps, 'ivss.presence.gap_threshold_seconds': e.target.value})}
                                         className="mt-3 w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium focus:border-action-blue"
                                     />
                                 </div>
@@ -1319,9 +1340,9 @@ const SystemSettings = () => {
                                     <label className="block text-xs font-bold text-slate-blue uppercase">Ngưỡng Hành Trình (s)</label>
                                     <span className="text-xs text-steel-gray mt-0.5 block">Thời gian tối đa giữa các lần xuất hiện để nối hành trình (giây).</span>
                                     <input
-                                        type="number" min="0"
+                                        type="number" min="1"
                                         value={channelMaps['campus.journey.gap_threshold_seconds']}
-                                        onChange={(e) => setChannelMaps({...channelMaps, 'campus.journey.gap_threshold_seconds': Number(e.target.value)})}
+                                        onChange={(e) => setChannelMaps({...channelMaps, 'campus.journey.gap_threshold_seconds': e.target.value})}
                                         className="mt-3 w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium focus:border-action-blue"
                                     />
                                 </div>
@@ -1331,7 +1352,7 @@ const SystemSettings = () => {
                                     <input
                                         type="number" min="0"
                                         value={channelMaps['attendance.late_grace_minutes']}
-                                        onChange={(e) => setChannelMaps({...channelMaps, 'attendance.late_grace_minutes': Number(e.target.value)})}
+                                        onChange={(e) => setChannelMaps({...channelMaps, 'attendance.late_grace_minutes': e.target.value})}
                                         className="mt-3 w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium focus:border-action-blue"
                                     />
                                 </div>

@@ -188,18 +188,18 @@ const cellText = (v, col) => {
 const HTML_STYLE = `
 @page{size:A4 landscape;margin:12mm}
 body{font-family:'Times New Roman',serif;font-size:11pt;color:#0A0A0A}
-h1{font-size:16pt;text-align:center;margin:0 0 2px;color:#1E3A8A}
+h1{font-size:16pt;text-align:center;margin:0 0 2px;color:#144E8C}
 .sub{text-align:center;font-style:italic;color:#6B7280;margin:0 0 10px}
-h2{font-size:12pt;margin:16px 0 4px;color:#1E3A8A}
+h2{font-size:12pt;margin:16px 0 4px;color:#144E8C}
 .cnt{font-size:9pt;font-weight:normal;color:#6B7280}
 .note{font-size:9pt;font-style:italic;color:#6B7280;margin:0 0 4px}
 table{border-collapse:collapse;width:100%}
 table.info{margin-bottom:6px}
 table.info td,table.info th{border:1px solid #D1D5DB;padding:3px 6px;font-size:10pt;text-align:left;vertical-align:top}
 table.info .k{width:28%;font-weight:bold}
-table.info .sec{background:#1E3A8A;color:#fff}
+table.info .sec{background:#144E8C;color:#fff}
 table.data th,table.data td{border:1px solid #9CA3AF;padding:3px 5px;font-size:8.5pt;text-align:left;vertical-align:top}
-table.data th{background:#1E3A8A;color:#fff;text-align:center}
+table.data th{background:#144E8C;color:#fff;text-align:center}
 table.data tr{page-break-inside:avoid}
 thead{display:table-header-group}
 .empty{text-align:center;color:#6B7280}`;

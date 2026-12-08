@@ -332,7 +332,7 @@ export const VerifyOTP = () => {
                                 type="button"
                                 onClick={handleResend}
                                 disabled={loading}
-                                className="font-bold text-action-blue hover:text-[#0054cc] cursor-pointer focus:outline-none hover:underline"
+                                className="font-bold text-action-blue hover:text-[#0F3D70] cursor-pointer focus:outline-none hover:underline"
                             >
                                 Gửi lại mã
                             </button>
@@ -357,7 +357,7 @@ export const VerifyOTP = () => {
                         type="button"
                         onClick={handleChangeEmail}
                         disabled={loading}
-                        className="font-sans font-semibold text-action-blue hover:text-[#0054cc] text-sm cursor-pointer focus:outline-none hover:underline"
+                        className="font-sans font-semibold text-action-blue hover:text-[#0F3D70] text-sm cursor-pointer focus:outline-none hover:underline"
                     >
                         Thay đổi email
                     </button>

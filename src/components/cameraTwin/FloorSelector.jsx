@@ -12,7 +12,7 @@ const FloorSelector = ({ floors, value, onChange, summarize }) => (
           onClick={() => onChange(f.id)}
           className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
             active
-              ? "border-[#1e3a5f] bg-[#1e3a5f] text-white"
+              ? "border-[#144E8C] bg-[#144E8C] text-white"
               : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           }`}
         >

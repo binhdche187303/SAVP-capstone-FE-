@@ -2,7 +2,7 @@
 .camai-time-label {
     display: block;
     margin-bottom: 6px;
-    color: #476788;
+    color: #144E8C;
     font-family: inherit;
     font-size: 12px;
     font-weight: 700;
@@ -30,7 +30,7 @@
     border: 1px solid #D4E0ED;
     border-radius: 8px;
     background: #FFF;
-    color: #476788;
+    color: #144E8C;
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -41,11 +41,11 @@
 .camai-time-buttons [data-filter-preset]:hover:not(:disabled):not([aria-pressed="true"]) { background: #F1F6FF; }
 .camai-time-buttons [data-filter-preset][aria-pressed="true"],
 .camai-filter-bar[data-filter-bar] .camai-time-buttons [data-filter-preset][aria-pressed="true"] {
-    border-color: #0066FF;
-    background: #0066FF;
+    border-color: #144E8C;
+    background: #144E8C;
     color: #FFF;
 }
-.camai-time-buttons [data-filter-preset]:focus-visible { outline: 2px solid #0066FF; outline-offset: 2px; }
+.camai-time-buttons [data-filter-preset]:focus-visible { outline: 2px solid #144E8C; outline-offset: 2px; }
 .camai-time-buttons [data-filter-preset]:disabled { opacity: .6; cursor: not-allowed; }
 .camai-filter-bar[data-filter-bar] .camai-time-field {
     flex: 1.5 1 26rem;
@@ -56,6 +56,6 @@
 .camai-time-select {
     width: 100%; min-width: 0; height: 38px; padding: 6px 12px;
     border: 1px solid #D4E0ED; border-radius: 10px;
-    background: #FFF; color: #476788; font: inherit; font-size: 14px;
+    background: #FFF; color: #144E8C; font: inherit; font-size: 14px;
 }
-.camai-time-select:focus-visible { outline: 2px solid #0066FF; outline-offset: 2px; }
+.camai-time-select:focus-visible { outline: 2px solid #144E8C; outline-offset: 2px; }

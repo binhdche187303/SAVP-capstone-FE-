@@ -472,8 +472,8 @@ const AlertRules = () => {
                                         <td className="p-4">
                                             <div className="flex gap-1 flex-wrap">
                                                 {rule.channels?.map(ch => (
-                                                    <span data-ui-text="badge" key={ch} className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase">
-                                                        {ch.replace('_', ' ')}
+                                                    <span data-ui-text="badge" key={ch} className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                                                        {ch === 'in_app' ? 'Trong ứng dụng' : ch === 'email' ? 'Email' : ch.replace('_', ' ')}
                                                     </span>
                                                 ))}
                                             </div>
@@ -639,7 +639,7 @@ const AlertRules = () => {
                                                 onChange={() => handleChannelToggle('in_app')}
                                             />
                                             <Bell className={`w-6 h-6 mb-2 ${formData.channels.includes('in_app') ? 'animate-bounce' : ''}`} />
-                                            <span className="text-sm font-semibold text-center">In-App</span>
+                                            <span className="text-sm font-semibold text-center">Trong ứng dụng</span>
                                             {formData.channels.includes('in_app') && (
                                                 <div className="absolute top-2 right-2">
                                                     <CheckCircle className="w-4 h-4 text-action-blue" />

@@ -48,24 +48,24 @@ const D = {
     cardBg2:  '#F8F9FB',
     border:   '#D4E0ED',
     borderSub:'#E7EDF6',
-    text:     '#0B3558',
-    muted:    '#476788',
+    text:     '#144E8C',
+    muted:    '#144E8C',
     muted2:   '#A6BBD1',
-    cyan:     '#0099ff',
-    blue:     '#006BFF',
+    cyan:     '#00AEEF',
+    blue:     '#144E8C',
     purple:   '#8247f5',
     green:    '#10b981',
     amber:    '#ffa600',
     red:      '#ef4444',
     grid:     '#E7EDF6',
-    axisText: '#476788',
+    axisText: '#144E8C',
     shadow:   'rgba(71,103,136,0.04) 0px 4px 5px 0px, rgba(71,103,136,0.03) 0px 8px 15px 0px, rgba(71,103,136,0.08) 0px 30px 50px 0px',
     shadowSm: 'rgba(71,103,136,0.04) 0px 4px 5px 0px, rgba(71,103,136,0.03) 0px 4px 10px 0px, rgba(71,103,136,0.05) 0px 10px 20px 0px',
 };
 
 const GC_BASE = {
     backgroundColor: 'transparent',
-    fontName: 'Montserrat',
+    fontName: 'Roboto',
     chartArea: { backgroundColor: 'transparent', width: '88%', height: '68%' },
     hAxis: { textStyle: { color: D.axisText, fontSize: 10 }, gridlines: { color: D.grid }, baselineColor: D.grid },
     vAxis: { textStyle: { color: D.axisText, fontSize: 10 }, gridlines: { color: D.grid }, baselineColor: D.grid, minValue: 0 },
@@ -75,11 +75,11 @@ const GC_BASE = {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const SEVERITY_COLORS = { critical: '#ef4444', high: '#f97316', medium: '#ffa600', low: '#006BFF' };
+const SEVERITY_COLORS = { critical: '#ef4444', high: '#f97316', medium: '#ffa600', low: '#144E8C' };
 const SEVERITY_LABEL  = { critical: 'Nguy cấp', high: 'Cao', medium: 'Trung bình', low: 'Thấp' };
 const ALERT_TYPE_KEYS   = ['intrusion', 'stranger', 'crowd', 'vehicle_control_match'];
 const ALERT_TYPE_LABELS = ['Xâm nhập', 'Khuôn mặt lạ', 'Tụ tập', 'Xe kiểm soát'];
-const ALERT_TYPE_COLORS = ['#ef4444', '#f97316', '#ffa600', '#006BFF'];
+const ALERT_TYPE_COLORS = ['#ef4444', '#f97316', '#ffa600', '#144E8C'];
 const VEHICLE_LIST_TYPE_LABELS = {
     blocklist: 'Danh sách chặn',
     watchlist: 'Danh sách theo dõi',
@@ -105,7 +105,7 @@ const mapVehicleTrafficSeries = (payload) => {
         }))
         .filter((b) => b['Vào'] > 0 || b['Ra'] > 0);
 };
-const STATUS_COLORS = ['#006BFF', '#7F3DFF', '#FFAE00', '#FF3B30'];
+const STATUS_COLORS = ['#144E8C', '#7F3DFF', '#FFAE00', '#FF3B30'];
 
 // BE tra ve status dang enum tieng Anh -> hien thi nhan tieng Viet cho nguoi dung.
 const MEETING_STATUS_LABEL = {

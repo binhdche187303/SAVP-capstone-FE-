@@ -1,3 +1,4 @@
+import useClassAttendancePolling from '../../hooks/useClassAttendancePolling';
 import PaginationFooter from '../../components/common/PaginationFooter';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import StatisticGrid from '../../components/common/StatisticGrid';
@@ -484,11 +485,11 @@ const ClassAttendanceDashboard = ({ mode = 'teacher' }) => {
         };
     }, [refresh]);
 
-    useEffect(() => {
-        if (!selectedClassId || selectedDate !== getTodayKey()) return undefined;
-        const timer = setInterval(() => refresh(), 5000);
-        return () => clearInterval(timer);
-    }, [refresh, selectedClassId, selectedDate]);
+    useClassAttendancePolling(
+        refresh,
+        Boolean(selectedClassId && selectedDate === getTodayKey()),
+        settings.autoScanIntervalSeconds,
+    );
 
     const openFaultReport = async () => {
         const roomId = selectedRawSession?.roomId;

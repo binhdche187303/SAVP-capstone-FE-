@@ -19,7 +19,7 @@
 
 /* ── Timeline gọn: mỗi sự kiện 1 dòng, nhóm theo ngày ── */
 .journey-days { display: flex; flex-direction: column; gap: 20px; }
-.journey-day-heading { margin: 0 0 8px; color: #527197; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+.journey-day-heading { margin: 0 0 8px; color: #144E8C; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
 .journey-day-list { position: relative; margin: 0; padding: 0 0 0 20px; list-style: none; }
 .journey-day-list::before { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; background: #e3e9f1; border-radius: 1px; }
 .journey-row { --row-color: #7c3aed; position: relative; border-bottom: 1px solid #eef2f7; }
@@ -27,29 +27,29 @@
 .journey-row::before { content: ''; position: absolute; left: -19px; top: 17px; width: 10px; height: 10px; border-radius: 50%; background: var(--row-color); box-shadow: 0 0 0 3px #fff; }
 .journey-row[data-tone="enter"] { --row-color: #10b981; }
 .journey-row[data-tone="leave"] { --row-color: #f97316; }
-.journey-row[data-tone="meeting"] { --row-color: #006bff; }
+.journey-row[data-tone="meeting"] { --row-color: #144E8C; }
 .journey-row-line { display: flex; align-items: center; gap: 12px; }
 .journey-row-main {
     flex: 1 1 auto; min-width: 0;
     display: grid; grid-template-columns: 120px 92px minmax(0, 1.3fr) minmax(0, 1fr) 16px;
     align-items: center; gap: 12px;
     padding: 10px 8px; border: 0; border-radius: 8px; background: transparent;
-    color: #103b5c; font: inherit; font-size: 14px; line-height: 20px; text-align: left; cursor: pointer;
+    color: #144E8C; font: inherit; font-size: 14px; line-height: 20px; text-align: left; cursor: pointer;
 }
 .journey-row-main:hover { background: #f5f8fc; }
-.journey-row-main:focus-visible { outline: 2px solid #006bff; outline-offset: 1px; }
+.journey-row-main:focus-visible { outline: 2px solid #144E8C; outline-offset: 1px; }
 .journey-row-time { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .journey-row-place { min-width: 0; overflow-wrap: anywhere; }
 .journey-row-place .journey-event-plate { margin-left: 8px; font-size: 12px; padding: 0 6px; }
-.journey-row-muted { color: #527197; font-weight: 400; }
-.journey-row-camera { min-width: 0; color: #527197; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.journey-row-chevron { width: 16px; height: 16px; color: #7990ad; transition: transform 150ms; }
+.journey-row-muted { color: #144E8C; font-weight: 400; }
+.journey-row-camera { min-width: 0; color: #144E8C; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.journey-row-chevron { width: 16px; height: 16px; color: #144E8C; transition: transform 150ms; }
 .journey-row[data-open] .journey-row-chevron { transform: rotate(180deg); }
 .journey-row-thumb { width: 72px; border-radius: 6px; }
 .journey-row-warn { display: flex; align-items: center; gap: 6px; margin: -4px 0 8px 8px; color: #b45309; font-size: 12px; }
 .journey-row-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 0 0 12px 8px; padding: 12px 16px; border-radius: 10px; background: #f7f9fc; }
 .journey-row-details > div { min-width: 0; }
-.journey-row-details dt { margin: 0 0 2px; color: #527197; font-size: 12px; font-weight: 700; }
+.journey-row-details dt { margin: 0 0 2px; color: #144E8C; font-size: 12px; font-weight: 700; }
 .journey-row-details dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
     .journey-row-main { grid-template-columns: auto auto minmax(0, 1fr) 16px; row-gap: 4px; }
@@ -64,7 +64,7 @@
 .journey-row-details > .journey-row-photos { grid-column: 1 / -1; }
 .journey-row-photos dd { display: flex; flex-wrap: wrap; gap: 12px; }
 .journey-row-photo { margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.journey-row-photo figcaption { font-size: 12px; color: #527197; }
+.journey-row-photo figcaption { font-size: 12px; color: #144E8C; }
 .journey-row-photo-img { width: 240px; aspect-ratio: 16 / 9; }
 .journey-row-photo-empty { display: flex; align-items: center; justify-content: center; border: 1px dashed #cbd5e1; border-radius: 8px; background: #fff; color: #94a3b8; font-size: 11px; font-weight: 600; text-transform: uppercase; }
 @media (max-width: 760px) { .journey-row-photo-img { width: 100%; max-width: 320px; } }

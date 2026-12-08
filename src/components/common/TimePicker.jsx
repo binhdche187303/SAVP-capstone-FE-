@@ -1,10 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Clock } from 'lucide-react';
 
-const WheelColumn = ({ items, value, onChange, label }) => {
+export const WheelColumn = ({ items, value, onChange, label }) => {
     const scrollRef = useRef(null);
     const itemHeight = 40; // 40px per item
-    const isScrolling = useRef(false);
     const scrollTimeout = useRef(null);
 
     // Initial scroll position
@@ -15,7 +14,9 @@ const WheelColumn = ({ items, value, onChange, label }) => {
                 scrollRef.current.scrollTop = index * itemHeight;
             }
         }
-    }, []); // Only on mount
+    }, [value]); // Keep the wheel aligned when the selected time changes.
+
+    useEffect(() => () => clearTimeout(scrollTimeout.current), []);
 
     const handleScroll = (e) => {
         const scrollTop = e.target.scrollTop;
@@ -24,19 +25,20 @@ const WheelColumn = ({ items, value, onChange, label }) => {
         if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
         
         scrollTimeout.current = setTimeout(() => {
-            if (items[index] && items[index].value !== value) {
+            if (items[index] && !items[index].disabled && items[index].value !== value) {
                 onChange(items[index].value);
             }
         }, 50); // Debounce
     };
 
     return (
-        <div className="flex flex-col items-center flex-1">
+        <div className="camai-wheel-column flex flex-col items-center flex-1 min-w-0">
             <div className="text-[10px] font-bold text-slate-blue mb-1 uppercase tracking-wider">{label}</div>
             <div 
                 ref={scrollRef}
                 onScroll={handleScroll}
-                className="h-[120px] overflow-y-auto snap-y snap-mandatory relative w-full select-none"
+                aria-label={`Chọn ${label.toLowerCase()}`}
+                className="camai-wheel-scroll h-[120px] overflow-y-auto snap-y snap-mandatory relative w-full select-none"
                 style={{
                     scrollbarWidth: 'none',
                     msOverflowStyle: 'none',
@@ -46,7 +48,7 @@ const WheelColumn = ({ items, value, onChange, label }) => {
             >
                 {/* Style block to hide scrollbar for webkit */}
                 <style dangerouslySetInnerHTML={{__html: `
-                    div::-webkit-scrollbar { display: none; }
+                    .camai-wheel-scroll::-webkit-scrollbar { display: none; }
                 `}} />
                 
                 <div style={{ height: `${itemHeight}px` }}></div>
@@ -56,11 +58,14 @@ const WheelColumn = ({ items, value, onChange, label }) => {
                         <div 
                             key={idx} 
                             className={`h-[40px] flex items-center justify-center snap-center transition-all duration-200 cursor-pointer ${
-                                isSelected 
+                                item.disabled ? 'text-slate-300 cursor-not-allowed' : isSelected
                                     ? 'text-action-blue font-bold text-xl' 
                                     : 'text-slate-400 font-medium text-base hover:text-slate-600'
                             }`}
+                            aria-disabled={item.disabled || undefined}
                             onClick={() => {
+                                if (item.disabled) return;
+                                onChange(item.value);
                                 if (scrollRef.current) {
                                     scrollRef.current.scrollTo({ top: idx * itemHeight, behavior: 'smooth' });
                                 }

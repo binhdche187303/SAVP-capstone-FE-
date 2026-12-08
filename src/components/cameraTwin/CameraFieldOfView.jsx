@@ -5,7 +5,7 @@ import { DoubleSide, Shape } from "three";
  * Vùng quan sát hình quạt nằm ngang (mặt XZ), đỉnh tại gốc toạ độ của group cha.
  * angle: độ, cùng quy ước sơ đồ 2D (0° = hướng +x, 90° = hướng +z / "xuống" trên mặt bằng).
  */
-const CameraFieldOfView = ({ angle = 0, radius = 4, spread = 30, color = "#2563eb", y = 0.05 }) => {
+const CameraFieldOfView = ({ angle = 0, radius = 4, spread = 30, color = "#144E8C", y = 0.05 }) => {
   const shape = useMemo(() => {
     const s = new Shape();
     const a1 = ((angle - spread) * Math.PI) / 180;

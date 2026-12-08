@@ -20,7 +20,7 @@
     flex-wrap: wrap;
     max-width: 100%;
     white-space: normal;
-    color: #476788;
+    color: #144E8C;
     font-size: 12px;
     font-weight: 600;
 }
@@ -31,7 +31,7 @@
     border: 1px solid #D4E0ED;
     border-radius: 8px;
     background: #FFF;
-    color: #476788;
+    color: #144E8C;
     font-family: inherit;
     font-size: 12px;
 }
@@ -44,7 +44,7 @@ nav[data-pagination="standard"] {
     gap: 6px;
     align-items: center;
     font-family: inherit;
-    color: #476788;
+    color: #144E8C;
 }
 
 nav[data-pagination="standard"] button {

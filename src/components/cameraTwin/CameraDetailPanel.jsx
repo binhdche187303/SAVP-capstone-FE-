@@ -56,7 +56,7 @@ const CameraDetailPanel = ({ device, state, where, angle, onClose, onHistory }) 
       <div className="mt-3 grid grid-cols-2 gap-1.5">
         <button data-ui-text="action"
           onClick={onHistory}
-          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#1e3a5f]/30 px-2 py-1.5 text-[11px] font-semibold text-[#1e3a5f] hover:bg-slate-50"
+          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#144E8C]/30 px-2 py-1.5 text-[11px] font-semibold text-[#144E8C] hover:bg-slate-50"
         >
           <Activity className="h-3.5 w-3.5" /> Lịch sử kết nối
         </button>

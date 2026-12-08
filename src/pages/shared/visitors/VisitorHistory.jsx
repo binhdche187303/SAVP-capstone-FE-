@@ -105,6 +105,7 @@ const VisitorHistory = () => {
     };
 
     const runExport = async (extra, options) => {
+        if (loading || error || !data?.total) return { success: false, message: 'Chưa có dữ liệu để xuất báo cáo.' };
         setExporting(true);
         const res = await exportReport('visitor', { ...filters, format: options.format, ...extra }, { autoDownload: false });
         setExporting(false);
@@ -125,7 +126,7 @@ const VisitorHistory = () => {
                     </PageHeading>
                     <p data-page-description className="text-xs text-slate-blue mt-1">Tra cứu mọi lượt khách theo người, đơn vị và thời gian, kèm các mốc camera ghi nhận.</p>
                 </div>
-                <ReportExportButton label="Xuất báo cáo" busy={exporting} type="button" legacyClassName={btnGhost} onClick={exportExcel} disabled={exporting}>
+                <ReportExportButton label="Xuất báo cáo" busy={exporting} type="button" legacyClassName={btnGhost} onClick={exportExcel} disabled={exporting || loading || Boolean(error) || !data?.total} disabledReason={loading ? 'Đang tải dữ liệu. Vui lòng chờ.' : error ? 'Không tải được dữ liệu. Vui lòng làm mới rồi thử lại.' : undefined}>
                     <Download className="w-4 h-4" /> {exporting ? 'Đang xuất...' : 'Xuất báo cáo'}
                 </ReportExportButton>
             </div>

@@ -100,7 +100,8 @@ export const saveClassAttendanceSettings = (settings, classId, administrativeCla
 export const fetchClassAttendanceSettings = async (classId, administrativeClass) => {
     const query = classId ? `?classId=${encodeURIComponent(classId)}${administrativeClass ? `&administrativeClass=${encodeURIComponent(administrativeClass)}` : ''}` : '';
     const response = await get(`/class-attendance/settings${query}`, { skipToast: true });
-    return response?.data || DEFAULT_CLASS_ATTENDANCE_SETTINGS;
+    if (!response?.success || !response.data) throw new Error('Không tải được cấu hình điểm danh lớp học.');
+    return response.data;
 };
 
 export const updateClassAttendanceSettings = async (settings, classId, administrativeClass) => {
@@ -111,7 +112,8 @@ export const updateClassAttendanceSettings = async (settings, classId, administr
         lateThresholdMinutes: Number(settings.lateThresholdMinutes),
         autoScanIntervalSeconds: Number(settings.autoScanIntervalSeconds)
     });
-    return response?.data || settings;
+    if (!response?.success || !response.data) throw new Error('Không lưu được cấu hình điểm danh lớp học.');
+    return response.data;
 };
 
 export const fetchClassAttendanceClasses = async ({ source = 'uel_api' } = {}) => {

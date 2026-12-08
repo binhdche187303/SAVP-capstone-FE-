@@ -206,7 +206,7 @@ const Block = ({ block, cx, cz, selected, layers, onSelect }) => {
       {layers.furniture && <Furniture block={block} w={w} d={d} />}
       {layers.labels && (
         <Html position={[0, WALL_H + 0.6, 0]} center zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
-          <div className={`whitespace-nowrap rounded-md px-2 py-0.5 text-center text-white shadow ${selected ? "bg-[#c2410c]" : "bg-[#1e3a5f]"}`}>
+          <div className={`whitespace-nowrap rounded-md px-2 py-0.5 text-center text-white shadow ${selected ? "bg-[#c2410c]" : "bg-[#144E8C]"}`}>
             <div className="text-[11px] font-bold leading-tight">{block.label}</div>
             {(block.sub || block.kind === "restricted") && (
               <div className="font-mono text-[9px] leading-tight text-slate-200">

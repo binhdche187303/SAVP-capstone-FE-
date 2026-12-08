@@ -3,6 +3,7 @@ import DatePicker from 'react-datepicker';
 import { vi } from 'date-fns/locale/vi';
 import 'react-datepicker/dist/react-datepicker.css';
 import './FilterCalendar.css';
+import { WheelColumn } from './TimePicker';
 
 export const calendarProps = {
     locale: vi,
@@ -37,6 +38,21 @@ const inputValue = (date, withTime) => date
     ? `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}${withTime ? `T${pad(date.getHours())}:${pad(date.getMinutes())}` : ''}`
     : '';
 
+const TimeColumns = ({ value = '00:00', onChange, day, allowed }) => {
+    const [hour, minute] = value.split(':').map(Number);
+    const valid = (h, m) => allowed(new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m));
+    const changeHour = h => {
+        const m = valid(h, minute) ? minute : Array.from({ length: 60 }, (_, i) => i).find(i => valid(h, i));
+        if (m !== undefined) onChange(`${pad(h)}:${pad(m)}`);
+    };
+    return <div className="camai-time-columns">
+        <WheelColumn label="Giờ" value={pad(hour)} onChange={h => changeHour(+h)}
+            items={Array.from({ length: 24 }, (_, h) => ({ value: pad(h), label: pad(h), disabled: !Array.from({ length: 60 }, (_, m) => m).some(m => valid(h, m)) }))} />
+        <WheelColumn label="Phút" value={pad(minute)} onChange={m => onChange(`${pad(hour)}:${m}`)}
+            items={Array.from({ length: 60 }, (_, m) => ({ value: pad(m), label: pad(m), disabled: !valid(hour, m) }))} />
+    </div>;
+};
+
 // Retain the HTML date-input contract (local ISO strings), while sharing one popup.
 const FilterDateInput = ({ inputElement, id }) => {
     const props = inputElement.props;
@@ -68,7 +84,10 @@ const FilterDateInput = ({ inputElement, id }) => {
         dateFormat={withTime ? ['dd/MM/yyyy HH:mm', "yyyy-MM-dd'T'HH:mm"] : ['dd/MM/yyyy', 'yyyy-MM-dd']}
         placeholderText={props.placeholder || (withTime ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy')}
         strictParsing
-        showTimeSelect={withTime}
+        showTimeInput={withTime}
+        customTimeInput={withTime ? <TimeColumns day={selected || new Date()} allowed={allowed} /> : undefined}
+        shouldCloseOnSelect={!withTime}
+        timeInputLabel="Thời gian"
         timeFormat="HH:mm"
         timeIntervals={1}
         timeCaption="Giờ"

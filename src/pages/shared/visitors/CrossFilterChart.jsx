@@ -11,10 +11,10 @@ import { cardCls } from '../../../components/common/uiClasses';
 //                      mục không có dữ liệu liên quan chỉ còn nền mờ.
 // rows: [{ ...dữ liệu gốc, count, hl?, selected? }]. onSelect(row) bấm 1 lần để chọn, bấm lại để bỏ chọn.
 
-const COLORS = ['#006BFF', '#22c55e', '#f59e0b', '#ef4444', '#8247f5', '#06b6d4'];
+const COLORS = ['#144E8C', '#22c55e', '#f59e0b', '#ef4444', '#8247f5', '#06b6d4'];
 const PRIMARY = COLORS[0];
 const FADED = 0.25;
-const AXIS = { fontSize: 11, fill: '#476788' };
+const AXIS = { fontSize: 11, fill: '#144E8C' };
 
 const indexOfClick = (state) => {
     const idx = Number(state?.activeTooltipIndex ?? state?.activeIndex);

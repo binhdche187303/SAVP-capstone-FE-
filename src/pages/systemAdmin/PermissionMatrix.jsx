@@ -203,7 +203,7 @@ const PermissionMatrix = ({ roles, permissions, searchTerm = '', reloadKey = 0, 
                                             const n = perms.filter((p) => held(r.id, p.id)).length;
                                             return (
                                                 <td key={r.id} className="bg-slate-50 px-2 py-1.5 border-b border-platinum-tint text-center text-xs tabular-nums font-semibold"
-                                                    style={{ color: n === 0 ? '#A6BBD1' : n === perms.length ? '#059669' : '#476788' }}>
+                                                    style={{ color: n === 0 ? '#A6BBD1' : n === perms.length ? '#059669' : '#144E8C' }}>
                                                     {n}/{perms.length}
                                                 </td>
                                             );

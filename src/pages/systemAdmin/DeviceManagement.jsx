@@ -40,6 +40,7 @@ import CameraAiConfigModal from '../../components/devices/CameraAiConfigModal';
 import ImportCamerasModal from '../../components/devices/ImportCamerasModal';
 import { CAMERA_TYPES, LANE_LABEL, getAnprInfo } from '../../mocks/cameraMock';
 import useRefreshState from '../../hooks/useRefreshState';
+import toast from '../../utils/toast';
 import fetchAllPages from '../../utils/fetchAllPages';
 const HG_DEFAULT = { enabled: true, protocol: 'ONVIF', port: '80', username: 'admin', password: '', forceH264: true, mainUrl: '', subUrl: '', groupId: '', usingAi: true };
 
@@ -146,6 +147,8 @@ const DeviceManagement = () => {
     const [selectedStatus, setSelectedStatus] = useState('');
     const [selectedHealth, setSelectedHealth] = useState('');
     const [historyDevice, setHistoryDevice] = useState(null);
+    const [checkingDeviceId, setCheckingDeviceId] = useState(null);
+    const availabilityInFlight = useRef(false);
     const [lastUpdated, setLastUpdated] = useState(null);
     const [now, setNow] = useState(Date.now());
     // Lượt xe hôm nay theo camera biển số (GET /iot-devices/anpr-stats).
@@ -454,36 +457,41 @@ const DeviceManagement = () => {
     // "Không thể kết nối" bất kể kết quả thật, khiến nút Ping vô giá trị. Đọc đúng
     // field + dịch reason_code phổ biến sang tiếng Việt để người dùng biết vì sao lỗi.
     const AVAILABILITY_REASON_VI = {
-        HEARTBEAT_NOT_SEEN: 'chưa từng nhận được heartbeat từ thiết bị',
-        HEARTBEAT_STALE: 'heartbeat cuối đã quá cũ (>5 phút)',
-        DEVICE_ROOM_ASSIGNMENT_REQUIRED: 'thiết bị chưa được gán phòng',
-        RTSP_CONFIG_MISSING: 'chưa cấu hình RTSP',
-        RTSP_DISABLED: 'RTSP đang bị tắt',
+        HEARTBEAT_NOT_SEEN: 'Chưa nhận được tín hiệu hoạt động từ thiết bị.',
+        HEARTBEAT_STALE: 'Thiết bị không gửi tín hiệu hoạt động trong hơn 5 phút.',
+        DEVICE_ROOM_ASSIGNMENT_REQUIRED: 'Thiết bị chưa được gán phòng hoặc khu vực.',
+        RTSP_CONFIG_MISSING: 'Thiết bị chưa được cấu hình luồng hình ảnh.',
+        RTSP_DISABLED: 'Luồng hình ảnh của thiết bị đang bị tắt.',
+        RTSP_UNREACHABLE: 'Không kết nối được đến thiết bị. Vui lòng kiểm tra nguồn điện và mạng.',
+        RTSP_PROBE_TIMEOUT: 'Thiết bị không phản hồi trong thời gian chờ.',
+        RTSP_AUTH_FAILED: 'Tài khoản hoặc mật khẩu kết nối camera không đúng.',
+        RTSP_INVALID_STREAM: 'Camera chưa cung cấp luồng hình ảnh hợp lệ.',
+        PROBE_TOOL_UNAVAILABLE: 'Máy chủ chưa có công cụ kiểm tra kết nối camera.',
+        RTSP_PROBE_FAILED: 'Chưa kiểm tra được luồng hình ảnh của camera.',
     };
     const handleCheckAvailability = async (device) => {
-        setError(null);
-        setSuccessMessage(null);
+        if (availabilityInFlight.current) return;
+        availabilityInFlight.current = true;
+        setCheckingDeviceId(device.id);
+        const deviceName = device.device_name || device.device_code || 'đã chọn';
         try {
             const res = await checkDeviceAvailability(device.id);
-            if (res?.success && res.data) {
-                const av = res.data.availability;
-                const isAvailable = av?.is_available === true;
-                // Gọi API thành công KHÔNG đồng nghĩa thiết bị kết nối được — trước đây mọi kết
-                // quả (kể cả is_available=false) đều đẩy vào successMessage (banner xanh), khiến
-                // dòng "Không thể kết nối" hiện màu xanh như tin tốt. Tách rõ: available → banner
-                // xanh, không available → banner đỏ (setError) kèm lý do.
-                if (isAvailable) {
-                    setSuccessMessage(`Thiết bị ${device.device_name}: Có thể kết nối.`);
-                } else {
-                    const reason = av?.reason_code ? ` (${AVAILABILITY_REASON_VI[av.reason_code] || av.reason_code})` : '';
-                    setError(`Thiết bị ${device.device_name}: Không thể kết nối${reason}.`);
-                }
-                fetchData(); // refresh status
-            } else {
-                throw new Error(res?.error?.message || res?.message || 'Không thể kiểm tra kết nối thiết bị.');
+            if (!res?.success || typeof res.data?.availability?.is_available !== 'boolean') {
+                throw new Error(res?.error?.message || res?.message || 'Chưa nhận được kết quả kiểm tra từ máy chủ.');
             }
+            const av = res.data.availability;
+            if (av.is_available) {
+                toast.success(`Thiết bị ${deviceName}: Kiểm tra kết nối thành công.`);
+            } else {
+                const reason = AVAILABILITY_REASON_VI[av.reason_code] || 'Vui lòng kiểm tra kết nối và cấu hình thiết bị.';
+                toast.error(`Thiết bị ${deviceName}: Không thể kết nối. ${reason}`);
+            }
+            fetchData(true);
         } catch (err) {
-            setError(err?.error?.message || err?.message || 'Lỗi khi kiểm tra kết nối thiết bị.');
+            toast.error(`Không thể kiểm tra kết nối thiết bị ${deviceName}. ${err?.error?.message || err?.message || 'Vui lòng thử lại sau.'}`);
+        } finally {
+            availabilityInFlight.current = false;
+            setCheckingDeviceId(null);
         }
     };
 
@@ -815,7 +823,7 @@ const DeviceManagement = () => {
                     onClick={() => setImportOpen(true)}
                     className="inline-flex items-center justify-center px-4 py-2.5 bg-white border border-platinum-tint text-midnight-indigo hover:bg-slate-50 rounded-xl text-sm font-semibold shadow-sm transition-all duration-200"
                 >
-                    Import Excel
+                    Nhập Excel
                 </button>
                 <button
                     onClick={openRegisterModal}
@@ -967,8 +975,8 @@ const DeviceManagement = () => {
                                         </span>
                                         <span className="flex items-center gap-1 shrink-0">
                                             {(CAMERA_TYPES.includes(d.device_type) || d.device_type === 'face_server') && (
-                                                <button data-ui-text="action" onClick={() => handleCheckAvailability(d)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-red-700 hover:bg-red-100">
-                                                    Ping lại
+                                                <button data-ui-text="action" onClick={() => handleCheckAvailability(d)} disabled={!!checkingDeviceId} aria-busy={checkingDeviceId === d.id || undefined} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 disabled:cursor-wait">
+                                                    {checkingDeviceId === d.id ? 'Đang kiểm tra…' : 'Ping lại'}
                                                 </button>
                                             )}
                                             <button data-ui-text="action" onClick={() => setHistoryDevice(d)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-red-700 hover:bg-red-100">
@@ -1120,6 +1128,8 @@ const DeviceManagement = () => {
                                                         {(CAMERA_TYPES.includes(device.device_type) || device.device_type === 'face_server') && (
                                                             <button
                                                                 onClick={() => handleCheckAvailability(device)}
+                                                                disabled={!!checkingDeviceId}
+                                                                aria-busy={checkingDeviceId === device.id || undefined}
                                                                 data-tip="Kiểm tra kết nối (Ping)" aria-label="Kiểm tra kết nối (Ping)"
                                                                 className="p-2 rounded-lg text-steel-gray hover:text-green-600 hover:bg-green-50 transition-colors"
                                                             >
