@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import useClassAttendancePolling from '../../hooks/useClassAttendancePolling';
 import PaginationFooter from '../../components/common/PaginationFooter';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -836,7 +837,7 @@ const ClassAttendanceDashboard = ({ mode = 'teacher' }) => {
                 </>}
             >
                 {faultLoading ? (
-                    <p className="text-sm text-slate-blue">Đang tải thiết bị của phòng...</p>
+                    <LoadingState compact label="Đang tải thiết bị của phòng..." />
                 ) : (
                     <form id="class-fault-form" onSubmit={submitFaultReport} className="space-y-3">
                         {faultError && (

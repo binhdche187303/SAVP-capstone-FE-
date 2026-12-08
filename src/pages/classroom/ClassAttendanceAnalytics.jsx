@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PageHeading from '../../components/common/PageHeading';
 import { matchesFilter, filterValues } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -789,7 +790,7 @@ const ClassAttendanceAnalytics = ({ mode = 'admin' }) => {
                         </thead>
                         <tbody>
                             {filteredReportRows.length === 0 && (
-                                <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-slate-blue">{loading ? 'Đang tải dữ liệu...' : report.rows.length === 0 ? 'Chưa có lớp học thực tế đã đồng bộ phù hợp với bộ lọc hiện tại.' : 'Không có lớp/môn học phù hợp với bộ lọc hiện tại.'}</td></tr>
+                                <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-slate-blue">{loading ? <LoadingState compact /> : report.rows.length === 0 ? 'Chưa có lớp học thực tế đã đồng bộ phù hợp với bộ lọc hiện tại.' : 'Không có lớp/môn học phù hợp với bộ lọc hiện tại.'}</td></tr>
                             )}
                             {visibleSubjectGroups.map(group => {
                                 const expanded = expandedSubjects.has(group.key);

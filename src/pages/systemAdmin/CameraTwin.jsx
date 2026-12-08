@@ -1,10 +1,11 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import StatisticGrid from '../../components/common/StatisticGrid';
 import StatisticCard, { statisticTone } from '../../components/common/StatisticCard';
 import FilterBar from '../../components/common/FilterBar';
 import RefreshButton from '../../components/common/RefreshButton';
 import ReportActions from '../../components/common/ReportActions';
-import { AlertTriangle, Box, Camera, ChevronLeft, Cpu, Search, WifiOff, Loader2 } from 'lucide-react';
+import { AlertTriangle, Box, Camera, ChevronLeft, Cpu, Search, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DeviceConnectionHistoryPanel from "../../components/devices/DeviceConnectionHistoryPanel";
 import BuildingInfoPanel from "../../components/cameraTwin/BuildingInfoPanel";
@@ -302,7 +303,7 @@ const CameraTwin = () => {
 
       {loading && !twin ? (
         <div className="flex h-[560px] items-center justify-center rounded-2xl border border-slate-200 bg-white">
-          <Loader2 className="h-8 w-8 text-[#144E8C] animate-spin" />
+          <LoadingState compact />
         </div>
       ) : !twin ? (
         <div className="flex h-[300px] items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm text-slate-500">

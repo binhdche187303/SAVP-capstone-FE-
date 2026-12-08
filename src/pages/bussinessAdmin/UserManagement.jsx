@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
 import { filterValues } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -7,7 +8,7 @@ import ReportExportAction from '../../components/common/ReportExportAction';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import KpiTiles from '../../components/report/KpiTiles';
-import { Clock, KeyRound, Loader2, Lock, Power, RefreshCw, UserCheck, Users } from 'lucide-react';
+import { Clock, KeyRound,  Lock, Power, RefreshCw, UserCheck, Users } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ImportAccountsModal from '../../components/user/ImportAccountsModal';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -1047,10 +1048,7 @@ const UserManagement = ({ mode = 'business-admin' }) => {
             {/* User Table card */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden">
                 {loading && (!search.trim() || visibleUsers.length === 0) ? (
-                    <div className="flex flex-col items-center justify-center p-12">
-                        <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                        <p className="mt-4 text-slate-blue text-sm font-medium">Đang tải danh sách người dùng...</p>
-                    </div>
+                    <div className="flex flex-col items-center justify-center p-12"><LoadingState compact label="Đang tải danh sách người dùng..." /></div>
                 ) : (
                     <div className="overflow-x-auto">
                         <ResponsiveTable className="w-full text-left border-collapse whitespace-nowrap">
@@ -1759,7 +1757,7 @@ const UserManagement = ({ mode = 'business-admin' }) => {
                         <div className="p-6">
                             {logsLoading ? (
                                 <div className="flex flex-col items-center justify-center py-8">
-                                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
+                                    <LoadingState compact />
                                 </div>
                             ) : userLogs.length === 0 ? (
                                 <p className="text-center text-sm text-slate-blue py-8">Không có bản ghi hoạt động nào.</p>
@@ -1816,10 +1814,7 @@ const UserManagement = ({ mode = 'business-admin' }) => {
                             </button>
                         </div>
                         {detailLoading || !selectedUserDetail ? (
-                            <div className="p-12 flex flex-col items-center justify-center">
-                                <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                                <p className="mt-4 text-slate-blue text-sm">Đang tải chi tiết...</p>
-                            </div>
+                            <div className="p-12 flex flex-col items-center justify-center"><LoadingState compact label="Đang tải chi tiết..." /></div>
                         ) : (
                             <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
                                 {/* Top header summary */}

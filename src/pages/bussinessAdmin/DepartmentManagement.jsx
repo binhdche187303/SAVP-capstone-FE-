@@ -1,8 +1,9 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
-import { Building, RefreshCw, Power, Lock, Loader2, AlertTriangle } from 'lucide-react';
+import { Building, RefreshCw, Power, Lock,  AlertTriangle } from 'lucide-react';
 import { PARTNER_DEPARTMENT_ID } from '../../constants/partnerAccount';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -699,10 +700,7 @@ const DepartmentManagement = () => {
             {/* Departments Table Card */}
             <div className={`bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden${refreshing ? ' camai-refreshing' : ''}`}>
                 {initialLoading ? (
-                    <div className="flex flex-col items-center justify-center p-12">
-                        <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                        <p className="mt-4 text-slate-blue text-sm font-medium">Đang tải danh sách phòng ban...</p>
-                    </div>
+                    <div className="flex flex-col items-center justify-center p-12"><LoadingState compact label="Đang tải danh sách phòng ban..." /></div>
                 ) : (
                     <div className="overflow-x-auto">
                         <ResponsiveTable className="w-full text-left border-collapse">
@@ -1054,10 +1052,7 @@ const DepartmentManagement = () => {
                         </div>
                         <div className="p-6 flex-1 overflow-y-auto flex flex-col min-h-0 justify-between">
                             {membersLoading ? (
-                                <div className="flex flex-col items-center justify-center py-12 flex-1">
-                                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                                    <p className="mt-4 text-slate-blue text-xs">Đang tải danh sách thành viên...</p>
-                                </div>
+                                <div className="flex flex-col items-center justify-center py-12 flex-1"><LoadingState compact label="Đang tải danh sách thành viên..." /></div>
                             ) : membersList.length === 0 ? (
                                 <p className="text-center text-sm text-slate-blue py-12 flex-1">{memberType === 'student' ? 'Phòng ban này không có sinh viên nào.' : 'Phòng ban này chưa có cán bộ nào được phân bổ.'}</p>
                             ) : (
@@ -1429,7 +1424,7 @@ const DepartmentManagement = () => {
                         <div className="p-6 flex-1 overflow-y-auto flex flex-col min-h-0">
                             {logsLoading ? (
                                 <div className="flex flex-col items-center justify-center py-8">
-                                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
+                                    <LoadingState compact />
                                 </div>
                             ) : userLogs.length === 0 ? (
                                 <p className="text-center text-sm text-slate-blue py-8">Không có bản ghi hoạt động nào.</p>
@@ -1508,10 +1503,7 @@ const DepartmentManagement = () => {
                                 </div>
                             </div>
                         ) : detailLoading || !selectedUserDetail ? (
-                            <div className="p-12 flex flex-col items-center justify-center flex-1">
-                                <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                                <p className="mt-4 text-slate-blue text-sm">Đang tải chi tiết...</p>
-                            </div>
+                            <div className="p-12 flex flex-col items-center justify-center flex-1"><LoadingState compact label="Đang tải chi tiết..." /></div>
                         ) : (
                             <div className="p-6 space-y-6 flex-1 overflow-y-auto min-h-0 flex flex-col justify-between">
                                 <div className="flex items-center gap-4 bg-cloud-mist/55 p-4 rounded-xl border border-platinum-tint/50">

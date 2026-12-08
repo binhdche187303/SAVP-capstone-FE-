@@ -1,12 +1,13 @@
+import LoadingState from '../../components/common/LoadingState';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, SearchX, Loader2 } from 'lucide-react';
+import { Check, SearchX } from 'lucide-react';
 import { getPublicRegistration } from '../../service/visitorService';
 import PublicShell from '../../components/visitor/PublicShell';
 import VisitQr from '../../components/visitor/VisitQr';
 import VisitStatusBadge from '../../components/visitor/VisitStatusBadge';
 import { VISIT_STATUS_META, fmtDateTime, fmtTimeRange } from '../../components/visitor/visitLabels';
-import { cardCls, inputCls, labelCls, btnPrimary, spinnerCls } from '../../components/common/uiClasses';
+import { cardCls, inputCls, labelCls, btnPrimary } from '../../components/common/uiClasses';
 
 // S2 (2.10): khách tra cứu trạng thái đăng ký bằng mã lượt. Không cần đăng nhập,
 // không hiển thị số giấy tờ, điện thoại, email.
@@ -94,7 +95,7 @@ const VisitorStatus = () => {
                 <button type="submit" className={btnPrimary}>Tra cứu</button>
             </form>
 
-            {loading && <div className="flex justify-center py-10"><Loader2 className={spinnerCls} /></div>}
+            {loading && <div className="flex justify-center py-10"><LoadingState compact label="Đang tải đăng ký khách..." /></div>}
 
             {notFound && (
                 <div className={`${cardCls} p-8 text-center space-y-3`}>

@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PageHeading from '../../components/common/PageHeading';
 import { matchesFilter, filterValues } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -552,7 +553,7 @@ const ZoneTrafficAnalytics = () => {
 {(camaiPageItems, camaiStartIndex) => (
 <div ref={heatmapRef} className="min-w-0 p-[1rem]">
                     {loading ? (
-                        <div className="h-40 bg-slate-50 animate-pulse rounded-xl" />
+                        <LoadingState compact />
                     ) : zones.length ? (
                         <table className="w-full table-fixed border-separate" style={{ borderSpacing: 3 }}>
                             <colgroup><col style={{ width: '30%', maxWidth: 160 }} />{visibleHours.map(h => <col key={h} />)}</colgroup>
@@ -627,7 +628,7 @@ const ZoneTrafficAnalytics = () => {
                     </div>
                     <div className="h-72">
                         {loading ? (
-                            <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl" />
+                            <LoadingState compact />
                         ) : lineData.length ? (
                             <ResponsiveContainer width="100%" height={288}>
                                 <LineChart data={lineData} accessibilityLayer={false}>
@@ -691,7 +692,7 @@ const ZoneTrafficAnalytics = () => {
                     </div>
                     <div className="divide-y divide-platinum-tint">
                         {loading ? (
-                            Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-16 bg-slate-50/40 animate-pulse" />)
+                            <LoadingState compact />
                         ) : zones.length ? (
                             zones.map((z) => {
                                 const lbl = densityLabel(z.relativeDensity || 0);

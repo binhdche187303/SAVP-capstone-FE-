@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import TableColumns from '../../components/common/TableColumns';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -171,7 +172,7 @@ const MyVehicles = () => {
                         <tbody className="divide-y divide-platinum-tint">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="5" className="py-8 text-center text-slate-blue">Đang tải dữ liệu...</td>
+                                    <td colSpan="5" className="py-8 text-center text-slate-blue"><LoadingState compact label="Đang tải dữ liệu..." /></td>
                                 </tr>
                             ) : vehicles.length === 0 ? (
                                 <tr>

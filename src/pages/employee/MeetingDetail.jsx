@@ -1574,10 +1574,7 @@ const EmployeeMeetingDetail = () => {
                                         </p>
                                     </div>
                                     {hostPresenceLoading ? (
-                                        <div className="p-8 flex flex-col items-center gap-3 animate-pulse">
-                                            <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                                            <span data-ui-text="primary" className="text-xs text-slate-blue font-semibold">Đang tải dữ liệu từ IVSS...</span>
-                                        </div>
+                                        <div className="p-8 flex flex-col items-center gap-3"><LoadingState compact label="Đang tải dữ liệu từ IVSS..." /></div>
                                     ) : hostPresenceError ? (
                                         <div className="p-6 flex flex-col items-center gap-3 text-center">
                                             <AlertTriangle className="w-8 h-8 text-red-500" />
@@ -1636,10 +1633,7 @@ const EmployeeMeetingDetail = () => {
                                 </div>
                             )}
                             {presenceLoading ? (
-                                <div className="bg-white rounded-2xl border border-platinum-tint p-8 flex flex-col items-center gap-3 animate-pulse">
-                                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                                    <span data-ui-text="primary" className="text-xs text-slate-blue font-semibold">Đang tải dữ liệu từ IVSS...</span>
-                                </div>
+                                <div className="bg-white rounded-2xl border border-platinum-tint p-8 flex flex-col items-center gap-3"><LoadingState compact label="Đang tải dữ liệu từ IVSS..." /></div>
                             ) : presenceError ? (
                                 <div className="bg-red-50 border border-red-200 rounded-2xl p-6 flex flex-col items-center gap-3 text-center">
                                     <AlertTriangle className="w-8 h-8 text-red-500" />

@@ -200,7 +200,7 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
     };
 
     if (loading) {
-        return <LoadingState label="Đang tải trạng thái FaceID..." />;
+        return <LoadingState compact label="Đang tải trạng thái FaceID..." />;
     }
 
     const state = resolveState(status);

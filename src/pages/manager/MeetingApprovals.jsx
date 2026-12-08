@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import CalendarRangePresets from '../../components/common/CalendarRangePresets';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -743,10 +744,7 @@ const MeetingApprovals = () => {
             <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
                 <div className={viewMode === 'list' ? 'overflow-x-auto' : ''}>
                     {loading && (!searchQuery.trim() || visibleRequests.length === 0) ? (
-                        <div className="p-16 flex flex-col items-center justify-center text-slate-blue gap-3">
-                            <Loader2 className="w-9 h-9 text-action-blue animate-spin" />
-                            <span data-ui-text="primary" className="text-xs font-bold">Đang tải danh sách yêu cầu đặt lịch họp...</span>
-                        </div>
+                        <div className="p-16 flex flex-col items-center justify-center text-slate-blue gap-3"><LoadingState compact label="Đang tải danh sách yêu cầu đặt lịch họp..." /></div>
                     ) : visibleRequests.length === 0 ? (
                         <div className="p-16 text-center text-slate-blue font-medium flex flex-col items-center gap-2.5">
                             <FileText className="w-10 h-10 text-platinum-tint" />

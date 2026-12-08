@@ -46,10 +46,10 @@ test('missing or reversed dates do not trigger either analytics request', async 
     const fromInput = screen.getByLabelText('Từ ngày');
     const toInput = screen.getByLabelText('Đến ngày');
     fireEvent.change(fromInput, { target: { value: '' } });
-    expect(screen.getByRole('status')).toHaveTextContent('Vui lòng chọn đủ từ ngày và đến ngày.');
+    expect(screen.getByText('Vui lòng chọn đủ từ ngày và đến ngày.')).toHaveAttribute('role', 'status');
     fireEvent.change(toInput, { target: { value: '2026-01-01' } });
     fireEvent.change(fromInput, { target: { value: '2026-02-01' } });
-    expect(screen.getByRole('status')).toHaveTextContent('Từ ngày phải trước hoặc bằng đến ngày.');
+    expect(screen.getByText('Từ ngày phải trước hoặc bằng đến ngày.')).toHaveAttribute('role', 'status');
     expect(getAttendanceAnalytics).not.toHaveBeenCalled();
     expect(getAttendanceUserStats).not.toHaveBeenCalled();
     fireEvent.change(toInput, { target: { value: '2026-02-05' } });

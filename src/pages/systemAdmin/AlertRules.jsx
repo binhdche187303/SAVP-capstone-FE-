@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
 import PageHeading from '../../components/common/PageHeading';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -423,10 +424,7 @@ const AlertRules = () => {
                         <tbody className="divide-y divide-platinum-tint">
                             {loading && rules.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="p-8 text-center text-slate-blue">
-                                        <Loader2 className="w-8 h-8 animate-spin mx-auto mb-3" />
-                                        Đang tải dữ liệu...
-                                    </td>
+                                    <td colSpan="6" className="p-8 text-center text-slate-blue"><LoadingState compact label="Đang tải dữ liệu..." /></td>
                                 </tr>
                             ) : rules.length === 0 ? (
                                 <tr>

@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import FilterBar from '../../components/common/FilterBar';
 import PageHeading from '../../components/common/PageHeading';
 import { AlertTriangle, CheckCircle, ChevronDown, GripVertical, Key, LayoutList, Plus, Save, Search, Shield, Table2, Trash2, UserCog, Loader2 } from 'lucide-react';
@@ -605,7 +606,7 @@ const RolePermissionManagement = () => {
 
             {view === 'matrix' ? (
                 loading ? (
-                    <div className="flex items-center justify-center gap-2 py-16 text-slate-blue"><Loader2 className="w-5 h-5 animate-spin" /> Đang tải…</div>
+                    <div className="flex items-center justify-center gap-2 py-16 text-slate-blue"><LoadingState compact label="Đang tải…" /></div>
                 ) : !catalogError && (
                     <PermissionMatrix
                         roles={roles}
@@ -704,10 +705,7 @@ const RolePermissionManagement = () => {
                             
                             <div className="flex-1 min-h-0 overflow-y-auto p-6">
                                 {permissionsLoading ? (
-                                    <div className="flex flex-col items-center justify-center h-40">
-                                        <Loader2 className="w-6 h-6 text-action-blue animate-spin mb-3" />
-                                        <span className="text-sm text-slate-blue">Đang tải cấu hình quyền...</span>
-                                    </div>
+                                    <div className="flex flex-col items-center justify-center h-40"><LoadingState compact label="Đang tải cấu hình quyền..." /></div>
                                 ) : filteredModules.length === 0 ? (
                                     <div className="text-center py-12 text-slate-blue text-sm">Không tìm thấy quyền nào.</div>
                                 ) : (

@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import CalendarRangePresets from '../../components/common/CalendarRangePresets';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
@@ -205,7 +206,7 @@ const ScrollReveal = ({ children, delay = 0, className = '', fromBelow = true })
 };
 
 const PulseSkeleton = ({ height = 220 }) => (
-    <div className="animate-pulse rounded-xl" style={{ background: D.borderSub, minHeight: height }} />
+    <div className="rounded-xl flex items-center justify-center" style={{ minHeight: height }}><LoadingState compact /></div>
 );
 
 const EmptyState = ({ message = 'Không có dữ liệu' }) => (
@@ -746,7 +747,7 @@ const DashBoard = () => {
                                 </div>
                             </div>
                             {campusLoading ? (
-                                <div className="space-y-2">{[1, 2, 3].map(i => <div key={i} className="animate-pulse h-14 rounded-xl" style={{ background: D.borderSub }} />)}</div>
+                                <LoadingState compact />
                             ) : recentAlerts.length === 0 ? (
                                 <div className="py-8 text-center">
                                     <CheckCircle style={{ width: 36, height: 36, color: D.green, margin: '0 auto 10px', opacity: 0.6 }} />
@@ -1087,7 +1088,7 @@ const DashBoard = () => {
                                     </div>
                                 </div>
                                 {campusLoading ? (
-                                    <div className="space-y-2">{[1, 2, 3].map(i => <div key={i} className="animate-pulse h-12 rounded-xl" style={{ background: D.borderSub }} />)}</div>
+                                    <LoadingState compact />
                                 ) : vehicleWatchlist.length === 0 ? (
                                     <div className="py-6 text-center"><p style={{ fontSize: 13, color: D.muted }}>Không có xe trong danh sách kiểm soát.</p></div>
                                 ) : camaiPageItems.map((camaiRecord, camaiIndex) => (v => (
@@ -1118,7 +1119,7 @@ const DashBoard = () => {
                                     </div>
                                 </div>
                                 {campusLoading ? (
-                                    <div className="space-y-2">{[1, 2, 3].map(i => <div key={i} className="animate-pulse h-12 rounded-xl" style={{ background: D.borderSub }} />)}</div>
+                                    <LoadingState compact />
                                 ) : recentGateAccess.length === 0 ? (
                                     <div className="py-6 text-center"><p style={{ fontSize: 13, color: D.muted }}>Chưa có dữ liệu ra vào hôm nay.</p></div>
                                 ) : camaiPageItems.map((camaiRecord, camaiIndex) => (log => (

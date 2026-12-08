@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -252,10 +253,7 @@ const ShareMinutesModal = ({ minutesId, open, onClose }) => {
                         <label className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider">Đang được chia sẻ ({shares.length})</label>
                         
                         {loadingShares ? (
-                            <div className="flex items-center justify-center py-6 text-slate-blue gap-2">
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                <span data-ui-text="secondary" className="text-[11px] font-medium">Đang tải danh sách...</span>
-                            </div>
+                            <div className="flex items-center justify-center py-6 text-slate-blue gap-2"><LoadingState compact label="Đang tải danh sách..." /></div>
                         ) : shares.length === 0 ? (
                             <div className="text-center py-6 text-slate-400 flex flex-col items-center gap-1.5">
                                 <Mail className="w-7 h-7 text-platinum-tint" />

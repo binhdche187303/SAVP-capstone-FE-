@@ -1,3 +1,4 @@
+import LoadingState from './LoadingState';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, ShieldAlert, BellRing } from 'lucide-react';
@@ -238,7 +239,7 @@ const NotificationBell = ({
 
                     <div className="py-1 max-h-64 overflow-y-auto flex-1">
                         {loading ? (
-                            <p className="px-4 py-6 text-sm text-slate-blue text-center">Đang tải...</p>
+                            <LoadingState compact label="Đang tải..." />
                         ) : feedItems.length === 0 ? (
                             <p className="px-4 py-6 text-sm text-slate-blue text-center">Không có thông báo nào.</p>
                         ) : (

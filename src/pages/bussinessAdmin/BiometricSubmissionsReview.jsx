@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from "../../hooks/useFilterCounts";
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -195,7 +196,7 @@ const BiometricSubmissionDetailModal = ({ faceProfileId, onClose, onActionComple
 
                     {loadingDetail ? (
                         <div className="flex justify-center py-8">
-                            <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
+                            <LoadingState compact />
                         </div>
                     ) : detail ? (
                         <>
@@ -694,9 +695,7 @@ const BiometricSubmissionsReview = () => {
                             {loading && (!search.trim() || visibleSubmissions.length === 0) ? (
                                 <tr>
                                     <td colSpan={8} className="px-4 py-12 text-center">
-                                        <div className="flex justify-center">
-                                            <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                                        </div>
+                                        <LoadingState compact />
                                     </td>
                                 </tr>
                             ) : visibleSubmissions.length === 0 ? (

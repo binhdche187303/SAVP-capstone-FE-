@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PageHeading from '../../components/common/PageHeading';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import { reportPresetRange } from '../../components/common/ExportReportModal';
@@ -491,20 +492,7 @@ const EmployeeOnTimeAnalytics = () => {
                                 </thead>
                                 <tbody className="divide-y divide-platinum-tint text-xs">
                                     {memberLoading ? (
-                                        Array.from({ length: 5 }).map((_, i) => (
-                                            <tr key={i} className="animate-pulse">
-                                                <td className="px-4 py-3">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-8 h-8 rounded-full bg-slate-100 shrink-0" />
-                                                        <div className="h-3 w-24 bg-slate-100 rounded" />
-                                                    </div>
-                                                </td>
-                                                <td className="px-4 py-3"><div className="h-5 w-12 bg-slate-100 rounded-full mx-auto" /></td>
-                                                <td className="px-4 py-3"><div className="h-5 w-12 bg-slate-100 rounded-full mx-auto" /></td>
-                                                <td className="px-4 py-3"><div className="h-5 w-12 bg-slate-100 rounded-full mx-auto" /></td>
-                                                <td className="px-4 py-3 hidden sm:table-cell"><div className="h-3 w-8 bg-slate-100 rounded ml-auto" /></td>
-                                            </tr>
-                                        ))
+                                        <tr><td colSpan={5}><LoadingState compact /></td></tr>
                                     ) : memberStats.length === 0 ? (
                                         <tr>
                                             <td colSpan={5} className="px-4 py-8 text-center text-slate-blue italic">
@@ -601,11 +589,7 @@ const EmployeeOnTimeAnalytics = () => {
                                 </thead>
                                 <tbody className={`divide-y divide-platinum-tint text-xs${refreshing ? ' camai-refreshing' : ''}`}>
                                     {initialLoading ? (
-                                        Array.from({ length: 3 }).map((_, i) => (
-                                            <tr key={i} className="animate-pulse">
-                                                <td colSpan={5} className="px-6 py-4 h-12 bg-slate-50/20" />
-                                            </tr>
-                                        ))
+                                        <tr><td colSpan={5}><LoadingState compact /></td></tr>
                                     ) : !data?.lateByDepartment || data.lateByDepartment.length === 0 ? (
                                         <tr>
                                             <td colSpan={5} className="px-6 py-8 text-center text-slate-blue italic">
@@ -650,7 +634,7 @@ const EmployeeOnTimeAnalytics = () => {
                     <h3 className="font-bold text-midnight-indigo text-sm">Phân bố trạng thái chuyên cần</h3>
                     <div className={`h-64${refreshing ? ' camai-refreshing' : ''}`}>
                         {initialLoading ? (
-                            <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl" />
+                            <LoadingState compact />
                         ) : (
                             <ResponsiveContainer width="100%" height={260}>
                                 <PieChart>
@@ -676,7 +660,7 @@ const EmployeeOnTimeAnalytics = () => {
                     </h3>
                     <div className={`h-72${refreshing ? ' camai-refreshing' : ''}`}>
                         {initialLoading ? (
-                            <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl" />
+                            <LoadingState compact />
                         ) : !data?.trend?.length ? (
                             <div className="w-full h-full flex items-center justify-center text-slate-blue italic text-xs">Không có dữ liệu xu hướng</div>
                         ) : (
@@ -702,7 +686,7 @@ const EmployeeOnTimeAnalytics = () => {
                     </h3>
                     <div className={`h-72${refreshing ? ' camai-refreshing' : ''}`}>
                         {initialLoading ? (
-                            <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl" />
+                            <LoadingState compact />
                         ) : !data?.lateByHourOfDay?.length ? (
                             <div className="w-full h-full flex items-center justify-center text-slate-blue italic text-xs">Không có dữ liệu khung giờ</div>
                         ) : (
@@ -746,18 +730,7 @@ const EmployeeOnTimeAnalytics = () => {
                         {/* Modal body */}
                         <div className="flex-1 overflow-y-auto p-3">
                             {modalLoading ? (
-                                <div className="space-y-2">
-                                    {Array.from({ length: 5 }).map((_, i) => (
-                                        <div key={i} className="flex items-center gap-3 p-3 animate-pulse">
-                                            <div className="w-9 h-9 rounded-full bg-slate-100 shrink-0" />
-                                            <div className="flex-1 space-y-1.5">
-                                                <div className="h-3 w-32 bg-slate-100 rounded" />
-                                                <div className="h-2.5 w-44 bg-slate-100 rounded" />
-                                            </div>
-                                            <div className="h-5 w-16 bg-slate-100 rounded-full" />
-                                        </div>
-                                    ))}
-                                </div>
+                                <LoadingState compact />
                             ) : modalMembers.length === 0 ? (
                                 <div className="py-12 text-center text-slate-blue italic text-xs">
                                     Không có dữ liệu nhân sự cho phòng ban này
@@ -829,10 +802,7 @@ const EmployeeOnTimeAnalytics = () => {
                         </div>
                         <div className="p-6 overflow-y-auto">
                             {loadingHistory ? (
-                                <div className="space-y-3 animate-pulse">
-                                    <div className="h-10 bg-slate-100 rounded-lg" />
-                                    <div className="h-10 bg-slate-100 rounded-lg" />
-                                </div>
+                                <LoadingState compact />
                             ) : historyError ? (
                                 <div className="flex flex-col items-center justify-center py-8 text-center">
                                     <Info className="w-8 h-8 text-red-500 mb-3" />

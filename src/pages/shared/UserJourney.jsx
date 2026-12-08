@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { countBy } from '../../hooks/useFilterCounts';
 import { matchesFilter } from '../../utils/filterSelection';
 import PageHeading from '../../components/common/PageHeading';
@@ -645,20 +646,7 @@ const UserJourney = () => {
 
             {/* Main area */}
             {initialLoading ? (
-                <div className="bg-white p-6 rounded-2xl border border-platinum-tint shadow-sm-2 space-y-6">
-                    <div className="h-10 w-full max-w-md bg-gray-100 rounded-lg animate-pulse" />
-                    <div className="border-t border-platinum-tint pt-6 space-y-6 animate-pulse">
-                        {[0, 1, 2].map(i => (
-                            <div key={i} className="flex gap-4">
-                                <div className="w-10 h-10 rounded-full bg-gray-100 shrink-0" />
-                                <div className="space-y-2 flex-1">
-                                    <div className="h-4 bg-gray-100 rounded w-1/3" />
-                                    <div className="h-3 bg-gray-100 rounded w-2/3" />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
+                <LoadingState compact />
             ) : error ? (
                 <div className="p-6 bg-red-50 border border-red-200 rounded-2xl text-red-800 flex flex-col items-center justify-center text-center space-y-3 shadow-sm">
                     <AlertCircle className="w-10 h-10 text-red-600" />

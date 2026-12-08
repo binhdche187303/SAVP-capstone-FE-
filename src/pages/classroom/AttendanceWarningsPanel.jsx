@@ -1,5 +1,6 @@
+import LoadingState from '../../components/common/LoadingState';
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Info, Loader2, Search } from 'lucide-react';
+import { AlertTriangle, Info,  Search } from 'lucide-react';
 import StatCard from '../../components/common/StatCard';
 import Pagination from '../../components/common/Pagination';
 import PaginationFooter from '../../components/common/PaginationFooter';
@@ -135,9 +136,7 @@ const AttendanceWarningsPanel = ({ semester, subjectCode, administrativeClass, o
                         </thead>
                         <tbody>
                             {loading && (
-                                <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-slate-blue">
-                                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />Đang tính cảnh báo...
-                                </td></tr>
+                                <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-slate-blue"><LoadingState compact label="Đang tính cảnh báo..." /></td></tr>
                             )}
                             {!loading && rows.length === 0 && (
                                 <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-slate-blue">

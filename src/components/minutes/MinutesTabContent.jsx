@@ -1,5 +1,6 @@
+import LoadingState from '../common/LoadingState';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { FileText, Sparkles, Plus, AlertTriangle, Loader2, Lock, PenLine, Columns2 } from 'lucide-react';
+import { FileText, Sparkles, Plus, AlertTriangle,  Lock, PenLine, Columns2 } from 'lucide-react';
 import {
     getAiDraftConfig,
     createAiDraftJob,
@@ -188,10 +189,7 @@ const MinutesTabContent = ({ meetingId, isHost, isSecretary = false, transcriptS
 
     if (status === 'loading') {
         return (
-            <div className="bg-white rounded-3xl border border-platinum-tint shadow-sm-2 p-10 text-center space-y-4">
-                <Loader2 className="w-8 h-8 text-purple-600 animate-spin mx-auto" />
-                <h3 className="text-sm font-bold text-midnight-indigo uppercase">Đang tải dữ liệu biên bản...</h3>
-            </div>
+            <div className="bg-white rounded-3xl border border-platinum-tint shadow-sm-2 p-10 text-center space-y-4"><LoadingState compact label="Đang tải dữ liệu biên bản..." /></div>
         );
     }
 

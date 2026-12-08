@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import FilterBar from '../../components/common/FilterBar';
@@ -473,10 +474,7 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
 
             {/* Body */}
             {initialLoading ? (
-                <div className="flex items-center justify-center h-36 text-slate-blue text-sm gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang tải timeline...</span>
-                </div>
+                <div className="flex items-center justify-center h-36 text-slate-blue text-sm gap-2"><LoadingState compact label="Đang tải timeline..." /></div>
             ) : error ? (
                 <div className="p-5 flex items-center gap-2 text-sm text-red-600 bg-red-50 border-t border-red-100">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -994,10 +992,7 @@ const ZoneManagement = () => {
 
                         <div className={`flex-1 overflow-y-auto p-3 space-y-2${refreshing ? ' camai-refreshing' : ''}`}>
                             {initialLoading ? (
-                                <div className="flex flex-col items-center justify-center h-40 text-slate-blue">
-                                    <Loader2 className="w-8 h-8 animate-spin mb-4" />
-                                    <p className="text-sm">Đang tải danh sách...</p>
-                                </div>
+                                <div className="flex flex-col items-center justify-center h-40 text-slate-blue"><LoadingState compact label="Đang tải danh sách..." /></div>
                             ) : filteredZones.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center h-40 text-slate-blue opacity-70">
                                     <Map className="w-8 h-8 mb-3" />
@@ -1125,10 +1120,7 @@ const ZoneManagement = () => {
 
                                 <div className="flex-1 overflow-y-auto p-4 bg-slate-50/50">
                                     {detailLoading ? (
-                                        <div className="flex flex-col items-center justify-center h-40 text-slate-blue">
-                                            <Loader2 className="w-6 h-6 animate-spin mb-3" />
-                                            <p className="text-sm">Đang tải chi tiết...</p>
-                                        </div>
+                                        <div className="flex flex-col items-center justify-center h-40 text-slate-blue"><LoadingState compact label="Đang tải chi tiết..." /></div>
                                     ) : (
                                         <div className="space-y-6">
                                             {detailTab === 'log' && (

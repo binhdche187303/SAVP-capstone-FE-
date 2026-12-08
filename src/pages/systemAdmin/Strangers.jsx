@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useProbeCounts } from '../../hooks/useFilterCounts';
 import PageHeading from '../../components/common/PageHeading';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -407,7 +408,7 @@ const Strangers = () => {
                             <PaginatedCollection items={detail?.sightings} itemLabel="lần xuất hiện">
 {(camaiPageItems, camaiStartIndex) => (
 <div className="overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
-                                {detail.loading && <p className="col-span-full text-sm text-slate-blue">Đang tải...</p>}
+                                {detail.loading && <div className="col-span-full"><LoadingState compact label="Đang tải..." /></div>}
                                 {camaiPageItems.map((camaiRecord, camaiIndex) => ((x, i) => (
                                     <div key={x.eventId} className="rounded-xl bg-slate-50 border border-slate-100 overflow-hidden">
                                         {x.hasSnapshot ? (

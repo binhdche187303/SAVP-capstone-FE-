@@ -1,3 +1,4 @@
+import LoadingState from '../../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../../hooks/useFilterCounts';
 import PageHeading from '../../../components/common/PageHeading';
 import FilterMultiSelect from '../../../components/common/FilterMultiSelect';
@@ -161,7 +162,7 @@ const ReportRuns = () => {
                         </thead>
                         <tbody>
                             {items.length === 0 ? (
-                                <tr><td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-blue">{data ? 'Không có lần chạy nào phù hợp' : 'Đang tải dữ liệu...'}</td></tr>
+                                <tr><td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-blue">{data ? 'Không có lần chạy nào phù hợp' : <LoadingState compact />}</td></tr>
                             ) : items.map((run) => (
                                 <tr key={run.id} className="border-b border-pale-gray last:border-0 align-top">
                                     <td className={tdCls}>

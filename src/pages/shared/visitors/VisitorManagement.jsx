@@ -1,3 +1,4 @@
+import LoadingState from '../../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../../hooks/useFilterCounts';
 import PageHeading from '../../../components/common/PageHeading';
 import FilterMultiSelect from '../../../components/common/FilterMultiSelect';
@@ -197,7 +198,7 @@ const VisitorManagement = () => {
                         </thead>
                         <tbody className={loading ? 'opacity-60' : ''}>
                             {items.length === 0 ? (
-                                <tr><td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-blue">{data ? 'Không có lượt khách nào phù hợp' : 'Đang tải dữ liệu...'}</td></tr>
+                                <tr><td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-blue">{data ? 'Không có lượt khách nào phù hợp' : <LoadingState compact />}</td></tr>
                             ) : items.map((visit) => (
                                 <tr key={visit.id} className="border-b border-pale-gray last:border-0 hover:bg-cloud-mist/40 cursor-pointer" onClick={() => setSelectedId(visit.id)}>
                                     <td className={tdCls}>

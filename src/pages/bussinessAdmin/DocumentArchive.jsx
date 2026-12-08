@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { countBy, totalOf, useProbeCounts } from '../../hooks/useFilterCounts';
 import { matchesFilter } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -459,10 +460,7 @@ const DocumentArchive = ({ scope = 'all' }) => {
                         {/* Minutes table */}
                         <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
                             {minutesLoading && (!mSearch.trim() || visibleMinutes.length === 0) ? (
-                                <div className="flex flex-col items-center justify-center py-16">
-                                    <Loader2 className="w-9 h-9 mb-3 text-action-blue animate-spin" />
-                                    <p data-ui-text="primary" className="text-slate-blue text-xs font-semibold">Đang tải biên bản họp...</p>
-                                </div>
+                                <div className="flex flex-col items-center justify-center py-16"><LoadingState compact label="Đang tải biên bản họp..." /></div>
                             ) : minutesError ? (
                                 <div className="flex flex-col items-center justify-center py-16 text-center px-6">
                                     <AlertTriangle className="w-10 h-10 text-amber-400 mb-3" />
@@ -668,10 +666,7 @@ const DocumentArchive = ({ scope = 'all' }) => {
                         {/* Media table */}
                         <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
                             {mediaLoading && (!mediaSearch.trim() || mediaPageItems.length === 0) ? (
-                                <div className="flex flex-col items-center justify-center py-16">
-                                    <Loader2 className="w-9 h-9 mb-3 text-action-blue animate-spin" />
-                                    <p data-ui-text="primary" className="text-slate-blue text-xs font-semibold">Đang tải danh sách media...</p>
-                                </div>
+                                <div className="flex flex-col items-center justify-center py-16"><LoadingState compact label="Đang tải danh sách media..." /></div>
                             ) : mediaError ? (
                                 <div className="flex flex-col items-center justify-center py-16 text-center px-6">
                                     <AlertTriangle className="w-10 h-10 text-amber-400 mb-3" />
@@ -904,10 +899,7 @@ const DocumentArchive = ({ scope = 'all' }) => {
                         {/* Modal body — scrollable */}
                         <div className="overflow-y-auto flex-1 p-5 space-y-5">
                             {detailItem._loading ? (
-                                <div className="flex flex-col items-center justify-center py-16">
-                                    <Loader2 className="w-9 h-9 mb-3 text-action-blue animate-spin" />
-                                    <p data-ui-text="primary" className="text-xs font-semibold text-slate-blue">Đang tải chi tiết biên bản...</p>
-                                </div>
+                                <div className="flex flex-col items-center justify-center py-16"><LoadingState compact label="Đang tải chi tiết biên bản..." /></div>
                             ) : (() => {
                                 const d = detailItem._detail || detailItem;
                                 const issuedBy  = d.issuedBy || null;

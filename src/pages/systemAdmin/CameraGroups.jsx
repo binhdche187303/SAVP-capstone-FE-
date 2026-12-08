@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import FilterBar from '../../components/common/FilterBar';
 import RefreshButton from '../../components/common/RefreshButton';
@@ -294,7 +295,7 @@ const CameraGroups = () => {
                 <PaginatedCollection items={visibleGroups} itemLabel="nhóm camera">
 {(camaiPageItems, camaiStartIndex) => (
 <div className="space-y-2">
-                    {loading && !(search.trim() && visibleGroups.length) && <p className="text-sm text-slate-500">Đang tải...</p>}
+                    {loading && !(search.trim() && visibleGroups.length) && <LoadingState compact label="Đang tải..." />}
                     {!loading && visibleGroups.length === 0 && (
                         <div className="p-8 text-center border border-dashed border-platinum-tint rounded-2xl text-sm text-slate-500">
                             {groups.length > 0

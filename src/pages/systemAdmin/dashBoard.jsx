@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import StatisticGrid from '../../components/common/StatisticGrid';
 import './SystemDashboardCards.css';
 import StatisticCard from '../../components/common/StatisticCard';
@@ -285,7 +286,7 @@ const EmptyState = ({ message = 'Không có dữ liệu' }) => (
 );
 
 const PulseSkeleton = ({ height = 220 }) => (
-    <div className="animate-pulse rounded-xl" style={{ background: D.borderSub, minHeight: height }} />
+    <div className="rounded-xl flex items-center justify-center" style={{ minHeight: height }}><LoadingState compact /></div>
 );
 
 const DonutLegend = ({ data }) => (
@@ -1033,11 +1034,7 @@ const DashBoard = () => {
                     </div>
 
                     {initialLoading ? (
-                        <div className="space-y-2">
-                            {[1, 2, 3].map(i => (
-                                <div key={i} className="animate-pulse h-14 rounded-xl" style={{ background: D.borderSub }} />
-                            ))}
-                        </div>
+                        <LoadingState compact />
                     ) : recentAlerts.length === 0 ? (
                         <div className="py-8 text-center">
                             <CheckCircle style={{ width: 36, height: 36, color: D.green, margin: '0 auto 10px', opacity: 0.6 }} />

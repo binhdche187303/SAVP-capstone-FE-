@@ -1,10 +1,11 @@
+import LoadingState from '../common/LoadingState';
 import TableColumns from '../common/TableColumns';
 import PaginationFooter from '../common/PaginationFooter';
 import ResponsiveTable from '../common/ResponsiveTable';
 import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, Clock, CheckCircle, AlertTriangle, AlertCircle, XCircle, Edit3, Save, X, RotateCcw, Loader2 } from 'lucide-react';
+import { Users, Clock, CheckCircle, AlertTriangle, AlertCircle, XCircle, Edit3, Save, X, RotateCcw } from 'lucide-react';
 import UserAvatar from '../common/UserAvatar';
 import {
     getMeetingAttendance,
@@ -210,10 +211,7 @@ const MeetingAttendanceBoard = ({ meetingId }) => {
 
     if (loading && !attendanceData) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[300px]">
-                <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                <p data-ui-text="primary" className="mt-3 text-slate-blue text-xs font-semibold">Đang tải bảng điểm danh...</p>
-            </div>
+            <div className="flex flex-col items-center justify-center min-h-[300px]"><LoadingState compact label="Đang tải bảng điểm danh..." /></div>
         );
     }
 

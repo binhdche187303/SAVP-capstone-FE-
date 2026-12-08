@@ -1,9 +1,10 @@
+import LoadingState from '../../components/common/LoadingState';
 import FilterBar from '../../components/common/FilterBar';
 import DateInput from '../../components/common/DateInput';
 import PaginationFooter from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
 import ReportActions from '../../components/common/ReportActions';
-import { AlertTriangle, Bell, Calendar, Camera, Car, CheckCircle, CheckSquare, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Info, Layers, List, RefreshCw, Loader2, Search, Users } from 'lucide-react';
+import { AlertTriangle, Bell, Calendar, Camera, Car, CheckCircle, CheckSquare, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Info, Layers, List, RefreshCw,  Search, Users } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -295,10 +296,7 @@ const NotificationPagedList = ({ filters, reloadKey, onChanged, pageSizeDefault 
 
     if (loading) {
         return (
-            <div className="flex flex-col items-center justify-center p-8 bg-white rounded-2xl border border-platinum-tint min-h-[120px]">
-                <Loader2 className="w-6 h-6 text-action-blue animate-spin" />
-                <p data-ui-text="primary" className="text-slate-blue text-xs font-semibold mt-3">Đang tải danh sách thông báo...</p>
-            </div>
+            <div className="flex flex-col items-center justify-center p-8 bg-white rounded-2xl border border-platinum-tint min-h-[120px]"><LoadingState compact label="Đang tải danh sách thông báo..." /></div>
         );
     }
     if (items.length === 0) {
@@ -604,10 +602,7 @@ const Notifications = () => {
             {viewMode === 'list' ? (
                 <NotificationPagedList filters={filters} reloadKey={reloadKey} />
             ) : groupsLoading ? (
-                <div className="flex flex-col items-center justify-center p-12 bg-white rounded-2xl border border-platinum-tint min-h-[200px]">
-                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                    <p data-ui-text="primary" className="text-slate-blue text-xs font-semibold mt-3">Đang tải thông báo...</p>
-                </div>
+                <div className="flex flex-col items-center justify-center p-12 bg-white rounded-2xl border border-platinum-tint min-h-[200px]"><LoadingState compact label="Đang tải thông báo..." /></div>
             ) : groups.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-12 bg-white rounded-2xl border border-platinum-tint text-center min-h-[200px]">
                     <Bell className="w-10 h-10 text-platinum-tint mb-2" />

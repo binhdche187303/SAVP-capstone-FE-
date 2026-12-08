@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AlertTriangle, Camera, ChevronDown, ChevronLeft, ChevronRight, Download, ImageDown, Loader2, Filter, Grid2x2, Grid3x3, MapPin, Maximize2, Minimize2, Search, Square, Wifi, WifiOff } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
@@ -490,7 +491,7 @@ const GuardLive = () => {
                         </>
                     ) : (
                         <div className="aspect-video rounded-xl bg-cloud-mist flex items-center justify-center text-sm text-slate-blue">
-                            {loading ? 'Đang tải camera…' : 'Chưa có camera nào.'}
+                            {loading ? <LoadingState compact label="Đang tải camera…" /> : 'Chưa có camera nào.'}
                         </div>
                     )}
                 </section>

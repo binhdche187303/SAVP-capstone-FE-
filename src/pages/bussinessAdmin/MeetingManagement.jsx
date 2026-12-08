@@ -1,7 +1,8 @@
+import LoadingState from '../../components/common/LoadingState';
 import DateInput from '../../components/common/DateInput';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
-import { AlertCircle, Calendar, CheckCircle, Clock, Home, Plus, RefreshCw, Search, Users, XCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle, Clock, Home, Plus, RefreshCw, Search, Users, XCircle } from 'lucide-react';
 import { htmlToPlainText } from '../../utils/richText';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { useState, useEffect, useCallback } from 'react';
@@ -391,10 +392,7 @@ const MeetingManagement = () => {
             {/* Meetings Table */}
             <div className={`bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden${refreshing ? ' camai-refreshing' : ''}`}>
                 {initialLoading ? (
-                    <div className="flex flex-col items-center justify-center p-12">
-                        <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                        <p className="mt-4 text-slate-blue text-sm">Đang tải danh sách cuộc họp...</p>
-                    </div>
+                    <div className="flex flex-col items-center justify-center p-12"><LoadingState compact label="Đang tải danh sách cuộc họp..." /></div>
                 ) : (
                     <div className="overflow-x-auto">
                         <ResponsiveTable className="w-full text-left border-collapse whitespace-nowrap">

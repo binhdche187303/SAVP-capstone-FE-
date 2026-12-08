@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
@@ -604,15 +605,7 @@ const EquipmentManagement = () => {
                         </thead>
                         <tbody className="divide-y divide-platinum-tint/50">
                             {loading && (!search.trim() || visibleEquipments.length === 0) ? (
-                                Array(5).fill(0).map((_, idx) => (
-                                    <tr key={idx} className="animate-pulse">
-                                        <td className="p-4"><div className="h-4 bg-cloud-mist rounded w-32"></div></td>
-                                        <td className="p-4"><div className="h-4 bg-cloud-mist rounded w-20"></div></td>
-                                        <td className="p-4"><div className="h-4 bg-cloud-mist rounded w-16"></div></td>
-                                        <td className="p-4"><div className="h-4 bg-cloud-mist rounded w-24"></div></td>
-                                        <td className="p-4"><div className="h-4 bg-cloud-mist rounded w-12 ml-auto"></div></td>
-                                    </tr>
-                                ))
+                                <tr><td colSpan={5}><LoadingState compact /></td></tr>
                             ) : visibleEquipments.length === 0 ? (
                                 <tr>
                                     <td colSpan="5" className="p-12 text-center">
@@ -1071,11 +1064,7 @@ const EquipmentManagement = () => {
                         </div>
                         <div className="p-6 overflow-y-auto">
                             {gapLoading && gapRooms.length === 0 ? (
-                                <div className="space-y-3">
-                                    {Array(3).fill(0).map((_, idx) => (
-                                        <div key={idx} className="h-16 rounded-xl bg-cloud-mist animate-pulse" />
-                                    ))}
-                                </div>
+                                <LoadingState compact />
                             ) : gapRooms.length === 0 ? (
                                 <div className="text-center py-8">
                                     <Check className="w-10 h-10 mb-3 mx-auto text-green-500" />
@@ -1125,11 +1114,7 @@ const EquipmentManagement = () => {
                         </div>
                         <div className="p-6 overflow-y-auto">
                             {historyLoading ? (
-                                <div className="space-y-3">
-                                    {Array(3).fill(0).map((_, idx) => (
-                                        <div key={idx} className="h-16 rounded-xl bg-cloud-mist animate-pulse" />
-                                    ))}
-                                </div>
+                                <LoadingState compact />
                             ) : historyError ? (
                                 <div className="p-4 bg-red-50/80 border border-red-200 text-red-700 rounded-xl flex items-start">
                                     <AlertTriangle className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0" />

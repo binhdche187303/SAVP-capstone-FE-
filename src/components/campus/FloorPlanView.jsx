@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapContainer, ImageOverlay, Marker, Popup, useMap } from 'react-leaflet';
@@ -111,7 +112,7 @@ const FloorPlanView = ({ zones, building, alertsLink, layoutLink, height = 560 }
     );
 
     if (!loaded) {
-        return <div className="flex items-center justify-center text-sm text-gray-500" style={{ height }}>Đang tải mặt bằng tầng...</div>;
+        return <div className="flex items-center justify-center text-sm text-gray-500" style={{ height }}><LoadingState compact label="Đang tải mặt bằng tầng..." /></div>;
     }
     if (error) {
         return <div className="flex items-center justify-center text-sm text-red-600" style={{ height }}>{error}</div>;

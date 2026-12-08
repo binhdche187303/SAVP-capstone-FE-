@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 import { useCallback, useEffect, useState } from 'react';
 import RefreshButton from '../common/RefreshButton';
 import { useNavigate } from 'react-router-dom';
@@ -93,7 +94,7 @@ const MinutesInbox = ({ onOpenMinutes, onCount }) => {
     };
 
     if (items === null) {
-        return <div className="py-16 text-center text-xs text-slate-blue">Đang tải...</div>;
+        return <div className="py-16 text-center text-xs text-slate-blue"><LoadingState compact label="Đang tải..." /></div>;
     }
     if (items.length === 0) {
         return (

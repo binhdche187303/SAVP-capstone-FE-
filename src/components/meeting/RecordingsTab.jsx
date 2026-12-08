@@ -1,8 +1,9 @@
+import LoadingState from '../common/LoadingState';
 import RefreshButton from '../common/RefreshButton';
 import React, { useEffect, useCallback } from 'react';
 import {
     Film, RefreshCw, Play, Download, Clock, FileAudio,
-    HardDrive, AlertCircle, CheckCircle, Loader, ExternalLink, Mic
+    HardDrive, AlertCircle, CheckCircle,  ExternalLink, Mic
 } from 'lucide-react';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -123,10 +124,7 @@ const RecordingsTab = ({
 
             <div className="flex-1 overflow-y-auto p-3 space-y-4">
                 {recordingsLoading && (
-                    <div className="flex flex-col items-center justify-center py-12 gap-3">
-                        <Loader className="w-6 h-6 text-action-blue animate-spin" />
-                        <p className="text-xs text-slate-blue">Đang tải dữ liệu ghi âm...</p>
-                    </div>
+                    <div className="flex flex-col items-center justify-center py-12 gap-3"><LoadingState compact label="Đang tải dữ liệu ghi âm..." /></div>
                 )}
 
                 {!recordingsLoading && isEmpty && (
