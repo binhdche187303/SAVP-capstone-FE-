@@ -119,6 +119,8 @@ export const request = async (path, options = {}) => {
         method,
         headers: defaultHeaders,
     };
+    // signal: cho phép huỷ request (vd. useAuthImage huỷ khi unmount).
+    if (options.signal) config.signal = options.signal;
 
     if (body) {
         config.body = isFormData ? body : JSON.stringify(body);

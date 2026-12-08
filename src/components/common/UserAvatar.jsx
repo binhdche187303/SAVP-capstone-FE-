@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../../utils/request';
+import useAuthImage from '../../hooks/useAuthImage';
 
 export const resolveAvatarUrl = (user) => {
     if (!user || typeof user !== 'object') return '';
@@ -37,10 +38,12 @@ const UserAvatar = ({
         // Ảnh lưu local: backend phục vụ ở gốc /uploads (KHÔNG nằm dưới /api/v1). Ghép với origin
         // của API — chế độ 1 địa chỉ thì chính là địa chỉ đang mở, nên đổi IP → tên miền vẫn đúng.
         finalAvatarUrl = `${API_BASE_URL.replace(/\/api\/v1\/?$/, '')}${finalAvatarUrl}`;
-    } else if (finalAvatarUrl && finalAvatarUrl.startsWith('/') && !finalAvatarUrl.startsWith('//')) {
-        const token = localStorage.getItem('token');
-        finalAvatarUrl = `${API_BASE_URL}${finalAvatarUrl}${finalAvatarUrl.includes('?') ? '&' : '?'}token=${token}`;
     }
+    // Đường dẫn API cần đăng nhập: tải qua header Authorization (không nhét token vào URL).
+    const authPath = finalAvatarUrl && finalAvatarUrl.startsWith('/') && !finalAvatarUrl.startsWith('//')
+        ? finalAvatarUrl : null;
+    const { src: authSrc } = useAuthImage(authPath);
+    if (authPath) finalAvatarUrl = authSrc || '';
 
     useEffect(() => {
         setFailedUrl('');

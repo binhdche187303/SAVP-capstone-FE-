@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Image as ImageIcon, AlertCircle, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
-import { API_BASE_URL } from '../../utils/request';
+import useAuthImage from '../../hooks/useAuthImage';
 
 // showPlate: hiện thêm ảnh cắt biển số (chỉ sự kiện HGVision có; sự kiện khác 404 → tự ẩn).
 const EventSnapshotModal = ({ isOpen, onClose, eventId, eventIds = [], initialIndex = 0, showPlate = false, details = null, badge = null, actions = null, onIndexChange = null }) => {
@@ -83,9 +83,17 @@ const EventSnapshotModal = ({ isOpen, onClose, eventId, eventIds = [], initialIn
         setCurrentIndex(prev => (prev === idsList.length - 1 ? 0 : prev + 1));
     };
 
-    const token = localStorage.getItem('accessToken');
-    const snapshotUrl = activeEventId ? `${API_BASE_URL}/ivss/device-events/${activeEventId}/snapshot?token=${token}` : null;
-    const plateUrl = showPlate && snapshotUrl ? `${snapshotUrl}&type=plate` : null;
+    // Ảnh tải bằng header Authorization → blob URL (không nhét token vào URL).
+    const snapshotPath = isOpen && activeEventId ? `/ivss/device-events/${activeEventId}/snapshot` : null;
+    const { src: snapshotUrl, error: snapshotError } = useAuthImage(snapshotPath);
+    const { src: plateUrl } = useAuthImage(showPlate && snapshotPath ? `${snapshotPath}?type=plate` : null);
+
+    useEffect(() => {
+        if (snapshotError) {
+            setLoading(false);
+            setNotFound(true);
+        }
+    }, [snapshotError]);
 
     if (!isOpen) return null;
 
