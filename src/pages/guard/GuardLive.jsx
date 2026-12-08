@@ -508,16 +508,17 @@ const GuardLive = () => {
                                         type="button"
                                         onClick={() => toggleZone(z)}
                                         aria-expanded={isOpen}
-                                        className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${isOpen ? 'border-action-blue/40 bg-blue-50/60' : 'border-platinum-tint bg-cloud-mist/40 hover:bg-cloud-mist'}`}
+                                        className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${offlineInZone ? 'border-red-300 bg-red-50 hover:bg-red-100/70' : isOpen ? 'border-action-blue/40 bg-blue-50/60' : 'border-platinum-tint bg-cloud-mist/40 hover:bg-cloud-mist'}`}
                                     >
                                         <span className="flex items-center gap-2 min-w-0">
-                                            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isOpen ? 'bg-action-blue text-white' : 'bg-white text-action-blue border border-platinum-tint'}`}>
+                                            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${offlineInZone ? 'bg-red-500 text-white' : isOpen ? 'bg-action-blue text-white' : 'bg-white text-action-blue border border-platinum-tint'}`}>
                                                 <MapPin className="w-4 h-4" />
                                             </span>
                                             <span className="min-w-0">
                                                 <span className="block text-sm font-bold text-midnight-indigo truncate">{z}</span>
                                                 <span className="block text-[11px] text-slate-blue">
-                                                    {items.length} camera · {onlineInZone} trực tuyến{offlineInZone ? ` · ${offlineInZone} mất kết nối` : ''}
+                                                    {items.length} camera · {onlineInZone} trực tuyến
+                                                    {offlineInZone > 0 && <span className="font-bold text-red-600"> · {offlineInZone} mất kết nối</span>}
                                                 </span>
                                             </span>
                                         </span>
@@ -531,7 +532,7 @@ const GuardLive = () => {
                                                         type="button"
                                                         onClick={() => { setSelected(c.name); setLayout('single'); }}
                                                         aria-current={selected === c.name && layout === 'single' ? 'true' : undefined}
-                                                        className={`w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${selected === c.name && layout === 'single' ? 'border-action-blue bg-blue-50/60' : 'border-platinum-tint hover:bg-cloud-mist'}`}
+                                                        className={`w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${selected === c.name && layout === 'single' ? 'border-action-blue bg-blue-50/60' : c.status !== 'online' ? 'border-red-200 bg-red-50/70 hover:bg-red-100/70' : 'border-platinum-tint hover:bg-cloud-mist'}`}
                                                     >
                                                         <span className="min-w-0">
                                                             <span className="block text-sm font-bold text-midnight-indigo truncate">{c.name}</span>

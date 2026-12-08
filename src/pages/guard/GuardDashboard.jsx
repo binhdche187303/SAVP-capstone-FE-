@@ -20,13 +20,10 @@ import { getDeviceErrorDetail } from '../../utils/deviceErrorDetail';
 const REFRESH_MS = 15000;
 
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const NO_ZONE = 'Chưa gán khu vực';
-
-// Tóm tắt camera HGVision: trực tuyến/tổng + khu vực có camera mất kết nối.
+// Tóm tắt camera HGVision: trực tuyến/tổng.
 export const summarizeCameras = (cams = []) => {
-    const offline = cams.filter(c => c.status !== 'online');
-    const zones = [...new Set(offline.map(c => c.zoneName || c.group || NO_ZONE))];
-    return { total: cams.length, online: cams.length - offline.length, offline: offline.length, zones };
+    const online = cams.filter(c => c.status === 'online').length;
+    return { total: cams.length, online, offline: cams.length - online };
 };
 
 const TONE_DOT = { red: 'bg-red-500', green: 'bg-emerald-500', blue: 'bg-action-blue', slate: 'bg-slate-400' };
@@ -225,15 +222,6 @@ const GuardDashboard = () => {
                     tone={camSummary && camSummary.offline === 0 ? 'green' : 'blue'}
                     to="/guard/live"
                 />
-                {camSummary?.offline > 0 && (
-                    <MiniChip
-                        label={`mất kết nối (${camSummary.zones.slice(0, 2).join(', ')}${camSummary.zones.length > 2 ? `, +${camSummary.zones.length - 2}` : ''})`}
-                        value={camSummary.offline}
-                        tone="red"
-                        to="/guard/live"
-                        title={camSummary.zones.join(', ')}
-                    />
-                )}
                 <MiniChip label="Khách tại cổng" value={visitorsOnSite} tone="slate" to="/guard/visitors/desk" />
             </div>
 
