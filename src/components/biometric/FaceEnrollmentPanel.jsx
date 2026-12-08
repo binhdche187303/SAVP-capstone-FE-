@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 /**
  * [2026-11-23] Đăng ký FaceID bằng quét webcam 5 góc (tự duyệt) — dùng chung cho hộp thoại nhắc,
  * trang Hồ sơ và trang /<role>/face-register. Không còn "ảnh đại diện" / "tải từ thiết bị".
@@ -199,11 +200,7 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
     };
 
     if (loading) {
-        return (
-            <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-blue">
-                <Loader2 className="h-5 w-5 animate-spin text-action-blue" /> Đang tải trạng thái FaceID...
-            </div>
-        );
+        return <LoadingState label="Đang tải trạng thái FaceID..." />;
     }
 
     const state = resolveState(status);

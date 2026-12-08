@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import { AlertTriangle, Calendar, Check, Clock, Download, Edit3, FileText, GripVertical, List, Loader2, MapPin, Pause, Play, Search, Sparkles, Trash2, Upload, Users, UserPlus, Video, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { RichTextView } from '../../components/common/RichTextEditor';
@@ -789,12 +790,7 @@ const ManagerMeetingDetail = () => {
     };
 
     if (loading) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-[450px]">
-                <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                <p className="mt-4 text-slate-blue text-sm font-semibold">Đang tải chi tiết cuộc họp...</p>
-            </div>
-        );
+        return <LoadingState label="Đang tải chi tiết cuộc họp..." />;
     }
 
     if (!meeting) {

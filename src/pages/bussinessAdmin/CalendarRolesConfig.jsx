@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -140,7 +141,7 @@ const CalendarRolesConfig = () => {
     const iconBtn = 'p-1.5 rounded-lg text-slate-400 hover:bg-cloud-mist';
 
     if (loading) {
-        return <div className="p-6 text-sm text-slate-blue">Đang tải cấu hình...</div>;
+        return <LoadingState label="Đang tải cấu hình..." />;
     }
 
     const renderModal = () => {

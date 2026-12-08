@@ -1,3 +1,4 @@
+import SchoolFooter from '../../../components/common/SchoolFooter';
 import { Calendar, ChevronDown, FileText, Home, PlusCircle, Menu, X, MapPin, Archive, Monitor, UserCheck, ClipboardCheck, Award, BarChart2, LayoutGrid } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
@@ -82,11 +83,6 @@ const STATIC_NAVIGATION_ITEMS = [
     }
 ];
 
-const footerLinks = [
-    { label: 'Hỗ trợ', to: 'legal?tab=support' },
-    { label: 'Tài liệu', to: 'legal?tab=docs-user' },
-    { label: 'Quyền riêng tư', to: 'legal?tab=privacy' },
-];
 
 const EmployeeLayout = () => {
     const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -482,35 +478,7 @@ const EmployeeLayout = () => {
             </main>
 
             {/* ========== FOOTER ========== */}
-            <footer className="w-full bg-white border-t border-platinum-tint">
-                <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 px-6 lg:px-12 py-5">
-                    <div className="flex items-center gap-4">
-                        <span className="text-sm font-bold text-midnight-indigo">
-                            VISMA IVA
-                        </span>
-                        <span className="text-xs text-slate-blue">
-                            © 2026 VISMA Intelligent Video Analytics (IVA). Trạng thái: Hoạt động.
-                        </span>
-                    </div>
-
-                    <div className="flex items-center gap-6">
-                        <span className="text-xs font-semibold text-action-blue">
-                            v2.0.0-beta
-                        </span>
-                        <nav aria-label="Footer links" className="flex items-center gap-4">
-                            {footerLinks.map((link) => (
-                                <a
-                                    key={link.label}
-                                    href={link.to}
-                                    className="text-xs font-medium text-slate-blue hover:text-action-blue transition-colors duration-200 no-underline"
-                                >
-                                    {link.label}
-                                </a>
-                            ))}
-                        </nav>
-                    </div>
-                </div>
-            </footer>
+            <SchoolFooter />
         </div>
     );
 };

@@ -1,9 +1,6 @@
 /* Giao diện đăng nhập theo mẫu cổng việc làm UEL */
-@font-face { font-family: 'Roboto'; src: url('../../../assets/fonts/roboto/Roboto-Regular_0.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Roboto'; src: url('../../../assets/fonts/roboto/Roboto-Medium_0.ttf') format('truetype'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Roboto'; src: url('../../../assets/fonts/roboto/Roboto-Bold_0.ttf') format('truetype'); font-weight: 600 700; font-display: swap; }
 
-.uel-login { font-family: 'Roboto', system-ui, sans-serif; }
+.uel-login { font-family: inherit; }
 
 @media (min-width: 1024px) {
   .uel-login .uel-clip { clip-path: ellipse(38% 105% at 73%); }
