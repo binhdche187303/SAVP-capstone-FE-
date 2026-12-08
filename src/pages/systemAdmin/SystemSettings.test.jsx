@@ -34,7 +34,7 @@ test('empty synchronized data shows an explanation instead of an unusable dropdo
     await openClassroom();
     expect(screen.getByRole('status')).toHaveTextContent('Chưa có lớp học đã đồng bộ');
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Đi đến đồng bộ dữ liệu UEL/ })).toHaveAttribute('href', '/system-admin/uel-sync');
+    expect(screen.getByText(/tự đồng bộ lúc 02:00 hằng ngày/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Lưu cấu hình lớp học', exact: true })).toBeDisabled();
     fireEvent.click(screen.getByRole('status'));
     fireEvent.click(screen.getByRole('button', { name: 'Quy tắc không gian', exact: true }));
