@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { countBy } from '../../hooks/useFilterCounts';
 import { matchesFilter } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -354,26 +355,7 @@ const EmployeeRecordings = () => {
 
             {/* Content */}
             {loading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                        <div key={i} className="bg-white rounded-2xl border border-platinum-tint shadow-sm p-5 animate-pulse space-y-4">
-                            <div className="flex justify-between">
-                                <div className="h-5 w-24 bg-slate-200 rounded-full" />
-                                <div className="h-5 w-16 bg-slate-100 rounded-full" />
-                            </div>
-                            <div className="h-4 w-full bg-slate-200 rounded" />
-                            <div className="h-4 w-3/4 bg-slate-200 rounded" />
-                            <div className="space-y-2 pt-3 border-t border-platinum-tint">
-                                <div className="h-3 w-36 bg-slate-100 rounded" />
-                                <div className="h-3 w-28 bg-slate-100 rounded" />
-                            </div>
-                            <div className="h-9 w-full bg-slate-200 rounded-xl" />
-                            <div className="grid grid-cols-3 gap-2">
-                                {[0,1,2].map(j => <div key={j} className="h-10 bg-slate-100 rounded-xl" />)}
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                <LoadingState compact />
             ) : filteredRecordings.length === 0 ? (
                 <div className="text-center py-20 bg-white rounded-2xl border border-platinum-tint shadow-sm space-y-3">
                     <FolderOpen className="w-12 h-12 mx-auto text-slate-300" />

@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import StatisticGrid from '../../components/common/StatisticGrid';
 import RefreshButton from '../../components/common/RefreshButton';
@@ -337,9 +338,7 @@ const EquipmentReport = () => {
                     </div>
 
                     {loadingRooms ? (
-                        <div className="bg-white rounded-xl border border-platinum-tint divide-y divide-platinum-tint">
-                            {Array(6).fill(0).map((_, idx) => <div key={idx} className="h-14 animate-pulse bg-cloud-mist/40" />)}
-                        </div>
+                        <LoadingState compact />
                     ) : recentRooms.length === 0 ? (
                         <div className="bg-white rounded-xl border border-platinum-tint p-12 text-center">
                             <MapPin className="w-12 h-12 mb-3 mx-auto text-slate-blue opacity-50" />
@@ -390,9 +389,7 @@ const EquipmentReport = () => {
                     {errorBox(equipmentError)}
 
                     {loadingEquipment ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                            {Array(6).fill(0).map((_, idx) => <div key={idx} className="h-20 rounded-xl bg-cloud-mist animate-pulse" />)}
-                        </div>
+                        <LoadingState compact />
                     ) : equipmentList.length === 0 ? (
                         <div className="bg-white rounded-xl border border-platinum-tint p-12 text-center">
                             <Package className="w-12 h-12 mb-3 mx-auto text-slate-blue opacity-50" />

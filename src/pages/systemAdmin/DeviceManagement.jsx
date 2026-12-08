@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { clientFacetCounts } from '../../hooks/useFilterCounts';
 import { matchesFilter } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -7,7 +8,7 @@ import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import './DeviceManagement.css';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { Activity, Cpu, Film, Loader2, PowerOff, Wifi, WifiOff, Wrench } from 'lucide-react';
+import { Activity, Cpu, Film,  PowerOff, Wifi, WifiOff, Wrench } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -880,10 +881,7 @@ const DeviceManagement = () => {
 
             {/* Device cards / loading */}
             {initialLoading ? (
-                <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-platinum-tint shadow-sm-1">
-                    <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                    <p className="text-slate-blue text-sm mt-4">Đang tải dữ liệu thiết bị và phòng họp...</p>
-                </div>
+                <LoadingState compact label="Đang tải dữ liệu thiết bị và phòng họp..." />
             ) : (
                 <>
                     {/* Filter bar */}

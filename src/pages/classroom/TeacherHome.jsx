@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, Clock, Users } from 'lucide-react';
@@ -103,9 +104,9 @@ const TeacherHome = () => {
                 </div>
                 <div className="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                     {sessions.length === 0 ? (
-                        <p className="col-span-full rounded-xl border border-dashed border-platinum-tint p-8 text-center text-sm text-slate-blue">
-                            {loading ? 'Đang tải...' : 'Ngày này không có buổi dạy.'}
-                        </p>
+                        <div className="col-span-full rounded-xl border border-dashed border-platinum-tint p-8 text-center text-sm text-slate-blue">
+                            {loading ? <LoadingState compact /> : 'Ngày này không có buổi dạy.'}
+                        </div>
                     ) : sessions.map(session => {
                         const summary = summaries[session.classId] || EMPTY_SUMMARY;
                         const cancelled = session.status === 'cancelled';

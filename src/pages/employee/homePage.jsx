@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PersonalAttendancePoints, { usePersonalAttendancePoints } from './PersonalAttendancePoints';
 import QuickShortcutCard from '../../components/common/QuickShortcutCard';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
@@ -524,13 +525,7 @@ const EmployeeHomePage = ({ view = 'overview' }) => {
                         </div>}
 
                         {analyticsRangeError ? null : analyticsLoading ? (
-                            <div className="space-y-5">
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                                    <div className="bg-white rounded-2xl border border-platinum-tint h-64 animate-pulse" />
-                                    <div className="bg-white rounded-2xl border border-platinum-tint h-64 animate-pulse" />
-                                </div>
-                                <div className="bg-white rounded-2xl border border-platinum-tint h-56 animate-pulse" />
-                            </div>
+                            <LoadingState compact />
                         ) : analyticsError ? (
                             <div className="flex flex-col items-center justify-center min-h-[360px] bg-white rounded-2xl border border-platinum-tint shadow-sm p-10 text-center">
                                 <AlertCircle className="w-10 h-10 text-red-400 mb-3" />

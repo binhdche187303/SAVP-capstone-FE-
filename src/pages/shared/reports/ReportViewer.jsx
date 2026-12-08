@@ -1,7 +1,8 @@
+import LoadingState from '../../../components/common/LoadingState';
 import PageHeading from '../../../components/common/PageHeading';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, FileBarChart, Loader2 } from 'lucide-react';
+import { ArrowLeft, CalendarClock, FileBarChart } from 'lucide-react';
 import { getReportDefinition } from '../../../config/reportDefinitions';
 import { getReportLookups, getReportPreview, exportReport } from '../../../service/reportCenterService';
 import { formatCell } from '../../../utils/reportFormat';
@@ -162,7 +163,7 @@ const ReportViewer = () => {
 
             {!error && !data && (
                 <div className="flex items-center justify-center h-64">
-                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
+                    <LoadingState compact />
                 </div>
             )}
 

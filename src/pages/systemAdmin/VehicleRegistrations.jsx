@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -6,7 +7,7 @@ import StatisticCard, { statisticTone } from '../../components/common/StatisticC
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { AlertTriangle, Briefcase, Car, CheckCircle2, Filter, Mail, Phone, Search, User, Users, X, XCircle, ChevronDown, Loader2, RefreshCw, ScanSearch } from 'lucide-react';
+import { AlertTriangle, Briefcase, Car, CheckCircle2, Filter, Mail, Phone, Search, User, Users, X, XCircle, ChevronDown,  RefreshCw, ScanSearch } from 'lucide-react';
 import { FaBicycle, FaCar, FaMotorcycle } from 'react-icons/fa';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -608,7 +609,7 @@ const VehicleRegistrations = () => {
                                         <div className="flex flex-col items-center mb-6">
                                             {ownerDetailLoading ? (
                                                 <div className="w-24 h-24 rounded-full border-4 border-cloud-mist bg-slate-100 flex items-center justify-center mb-4">
-                                                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
+                                                    <LoadingState compact />
                                                 </div>
                                             ) : (
                                                 <UserAvatar

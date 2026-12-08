@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useProbeCounts } from '../../hooks/useFilterCounts';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import CalendarRangePresets from '../../components/common/CalendarRangePresets';
@@ -7,7 +8,7 @@ import RefreshButton from '../../components/common/RefreshButton';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import './AuditLogsFilters.css';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
-import { Activity, Filter, Loader2 } from 'lucide-react';
+import { Activity, Filter } from 'lucide-react';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 import { createPortal } from 'react-dom';
@@ -563,10 +564,7 @@ const AuditLogs = () => {
             {/* Logs Data Table */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden">
                 {loading && logsList.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20">
-                        <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                        <p className="text-slate-blue text-sm mt-4">Đang tải lịch sử nhật ký hệ thống...</p>
-                    </div>
+                    <div className="flex flex-col items-center justify-center py-20"><LoadingState compact label="Đang tải lịch sử nhật ký hệ thống..." /></div>
                 ) : (
                     <div className="overflow-x-auto">
                         <ResponsiveTable className="w-full min-w-[1200px] text-left border-collapse">
@@ -810,10 +808,7 @@ const AuditLogs = () => {
                         </div>
 
                         {actorDetailLoading || !selectedActorUser ? (
-                            <div className="p-12 flex flex-col items-center justify-center">
-                                <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                                <p className="mt-4 text-slate-blue text-sm">Đang tải thông tin tài khoản...</p>
-                            </div>
+                            <div className="p-12 flex flex-col items-center justify-center"><LoadingState compact label="Đang tải thông tin tài khoản..." /></div>
                         ) : (
                             <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
                                 {/* Avatar header */}

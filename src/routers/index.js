@@ -1,3 +1,4 @@
+import LoadingState from '../components/common/LoadingState';
 import { Navigate } from 'react-router-dom';
 import React, { Suspense } from 'react';
 import Login from '../pages/auth/login/login';
@@ -543,7 +544,7 @@ export const router = [
             },
             {
                 path: 'minutes',
-                element: <Suspense fallback={<div className="flex items-center justify-center h-64"><div className="w-8 h-8 border-4 border-action-blue border-t-transparent rounded-full animate-spin"/></div>}><DocumentArchive scope="self" /></Suspense>
+                element: <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
             },
             {
                 path: 'user-journey',
@@ -708,7 +709,7 @@ export const router = [
             },
             {
                 path: 'minutes',
-                element: <Suspense fallback={<div className="flex items-center justify-center h-64"><div className="w-8 h-8 border-4 border-action-blue border-t-transparent rounded-full animate-spin"/></div>}><DocumentArchive scope="self" /></Suspense>
+                element: <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
             },
             {
                 path: 'meeting-approvals',
@@ -857,7 +858,7 @@ export const router = [
             },
             {
                 path: 'minutes',
-                element: <Suspense fallback={<div className="flex items-center justify-center h-64"><div className="w-8 h-8 border-4 border-action-blue border-t-transparent rounded-full animate-spin"/></div>}><DocumentArchive scope="self" /></Suspense>
+                element: <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
             },
             {
                 path: 'user-journey',

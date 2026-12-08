@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PageHeading from '../../components/common/PageHeading';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import './RoomUsageAnalytics.css';
@@ -299,11 +300,7 @@ const RoomUsageAnalytics = () => {
                             </thead>
                             <tbody className="divide-y divide-platinum-tint">
                                 {loading ? (
-                                    Array.from({ length: 5 }).map((_, i) => (
-                                        <tr key={i} className="animate-pulse">
-                                            <td colSpan={5} className="px-6 py-4 h-12 bg-slate-50/20" />
-                                        </tr>
-                                    ))
+                                    <tr><td colSpan={5}><LoadingState compact /></td></tr>
                                 ) : (data?.rooms?.length ? (
                                     camaiPageItems.map((camaiRecord, camaiIndex) => ((room) => {
                                         const rate = room.reservationUtilizationRate ?? room.utilizationRate;
@@ -363,7 +360,7 @@ const RoomUsageAnalytics = () => {
                         <h3 className="font-bold text-midnight-indigo text-sm">Xu hướng đặt phòng</h3>
                         <div className="room-usage-chart-body">
                             {loading ? (
-                                <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl" />
+                                <LoadingState compact />
                             ) : data?.trend?.length ? (
                                 <ResponsiveContainer width="100%" height="100%">
                                     <AreaChart data={data.trend}>
@@ -393,7 +390,7 @@ const RoomUsageAnalytics = () => {
                         <h3 className="font-bold text-midnight-indigo text-sm">Giờ đặt và sử dụng thực tế</h3>
                         <p className="text-xs text-slate-blue">Tổng số giờ trong khoảng thời gian đang lọc</p>
                         <div className="room-usage-chart-body">
-                            {loading ? <div className="w-full h-full bg-slate-50 animate-pulse rounded-xl" />
+                            {loading ? <LoadingState compact />
                                 : hoursComparison.length ? (
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={hoursComparison} margin={{ top: 28, right: 16, bottom: 8, left: 0 }}>
@@ -430,7 +427,7 @@ const RoomUsageAnalytics = () => {
                         )}
                     </div>
                     {loading ? (
-                        <div className="h-52 bg-slate-50 animate-pulse rounded-xl" />
+                        <LoadingState compact />
                     ) : noShowPieData.some(d => d.value > 0) ? (
                         <div className="h-52">
                             <ResponsiveContainer width="100%" height={208}>
@@ -480,7 +477,7 @@ const RoomUsageAnalytics = () => {
                 <div className="bg-white p-5 rounded-2xl border border-platinum-tint shadow-sm space-y-3">
                     <h3 className="font-bold text-midnight-indigo text-sm">Top 5 phòng có tỷ lệ no-show cao nhất</h3>
                     {loading ? (
-                        <div className="h-52 bg-slate-50 animate-pulse rounded-xl" />
+                        <LoadingState compact />
                     ) : noShowRanking.length ? (
                         <ol className="h-52 flex flex-col justify-around">
                             {noShowRanking.map((r, i) => {
@@ -575,11 +572,7 @@ const RoomUsageAnalytics = () => {
 
                         <div className="p-6 overflow-y-auto space-y-6">
                             {loadingDetail ? (
-                                <div className="space-y-4 animate-pulse">
-                                    <div className="h-20 bg-slate-100 rounded-xl" />
-                                    <div className="h-48 bg-slate-100 rounded-xl" />
-                                    <div className="h-40 bg-slate-100 rounded-xl" />
-                                </div>
+                                <LoadingState compact />
                             ) : roomDetail ? (
                                 <>
                                     {/* Room spec */}

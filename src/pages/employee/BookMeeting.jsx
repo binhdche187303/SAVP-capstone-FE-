@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import useConfirm from '../../hooks/useConfirm';
 import TableColumns from '../../components/common/TableColumns';
 import DateInput from '../../components/common/DateInput';
@@ -1406,10 +1407,7 @@ const BookMeeting = () => {
 
     if (loadingData) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[400px] text-slate-blue">
-                <Loader2 className="w-10 h-10 mb-4 text-action-blue animate-spin" />
-                <p className="font-semibold text-sm">Đang tải danh sách tài nguyên và thông tin cấu hình...</p>
-            </div>
+            <LoadingState label="Đang tải danh sách tài nguyên và thông tin cấu hình..." />
         );
     }
 
@@ -3224,10 +3222,7 @@ const BookMeeting = () => {
                             )}
 
                             {loadingDetail ? (
-                                <div className="flex flex-col items-center justify-center py-12">
-                                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                                    <p data-ui-text="secondary" className="mt-4 text-xs text-slate-blue font-medium">Đang tải thông tin chi tiết...</p>
-                                </div>
+                                <div className="flex flex-col items-center justify-center py-12"><LoadingState compact label="Đang tải thông tin chi tiết..." /></div>
                             ) : userDetail ? (
                                 <>
                                     {/* Top header summary */}

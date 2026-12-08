@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 import TableColumns from '../common/TableColumns';
 import ResponsiveTable from '../common/ResponsiveTable';
 import ReportExportAction from '../common/ReportExportAction';
@@ -179,10 +180,7 @@ const UserDetailModal = ({ user, meetingId, meetingStartTime, meetingEndTime, on
                 {/* Scrollable body */}
                 <div className="overflow-y-auto flex-1 p-6 space-y-5">
                     {loading ? (
-                        <div className="flex flex-col items-center justify-center py-16 gap-3">
-                            <Loader2 className="w-7 h-7 text-action-blue animate-spin" />
-                            <span data-ui-text="primary" className="text-xs text-slate-blue font-semibold">Đang tải dữ liệu tiến trình từ IVSS...</span>
-                        </div>
+                        <div className="flex flex-col items-center justify-center py-16 gap-3"><LoadingState compact label="Đang tải dữ liệu tiến trình từ IVSS..." /></div>
                     ) : error ? (
                         <div className="p-5 bg-red-50 text-red-700 rounded-xl border border-red-200 flex items-center gap-3">
                             <AlertTriangle className="w-5 h-5 flex-shrink-0" />

@@ -1,4 +1,5 @@
-import { Archive, Clock, Film, HardDrive, Info, Loader2, Search, Video } from 'lucide-react';
+import LoadingState from '../../components/common/LoadingState';
+import { Archive, Clock, Film, HardDrive, Info,  Search, Video } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -160,7 +161,7 @@ const CameraRecording = () => {
           </label>
         </div>
         {loading ? (
-          <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 text-action-blue animate-spin" /></div>
+          <div className="flex justify-center py-16"><LoadingState compact /></div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-12 text-slate-blue text-sm">
             {rows.length ? 'Không có camera khớp.' : 'Không có camera nào từ HGVision.'}

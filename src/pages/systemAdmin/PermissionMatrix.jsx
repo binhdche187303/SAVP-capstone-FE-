@@ -1,5 +1,6 @@
+import LoadingState from '../../components/common/LoadingState';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Layers, Loader2, Pencil, Search, Shield, Users } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Layers,  Pencil, Search, Shield, Users } from 'lucide-react';
 import { getRolePermissions } from '../../service/permissionServices';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import KpiTiles from '../../components/report/KpiTiles';
@@ -166,7 +167,7 @@ const PermissionMatrix = ({ roles, permissions, searchTerm = '', reloadKey = 0, 
 
             <div className="rounded-2xl border border-platinum-tint bg-white overflow-auto flex-1 min-h-[300px] max-h-[70vh]">
                 {loading ? (
-                    <div className="flex items-center justify-center gap-2 py-16 text-slate-blue"><Loader2 className="w-5 h-5 animate-spin" /> Đang tải ma trận phân quyền…</div>
+                    <div className="flex items-center justify-center gap-2 py-16 text-slate-blue"><LoadingState compact label="Đang tải ma trận phân quyền…" /></div>
                 ) : visibleRoles.length === 0 ? (
                     <p className="py-16 text-center text-sm text-slate-blue">Chưa chọn vai trò nào để hiển thị.</p>
                 ) : (

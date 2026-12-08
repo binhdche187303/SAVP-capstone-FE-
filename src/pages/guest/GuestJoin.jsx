@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -194,8 +195,7 @@ const GuestJoin = () => {
                     {loading && step === STEP.INFO && (
                         <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                             className="bg-white border border-platinum-tint rounded-3xl p-10 shadow-sm-2 flex flex-col items-center gap-4">
-                            <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                            <p className="text-sm text-slate-blue font-medium">Đang tải thông tin lời mời...</p>
+                            <LoadingState compact label="Đang tải thông tin lời mời..." />
                         </motion.div>
                     )}
 

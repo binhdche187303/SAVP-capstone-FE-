@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import './AttendanceViolationConfig.css';
@@ -231,7 +232,7 @@ const AttendanceViolationConfig = () => {
                         </thead>
                         <tbody>
                             {loading ? (
-                                <tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-slate-blue">Đang tải...</td></tr>
+                                <tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-slate-blue"><LoadingState compact label="Đang tải..." /></td></tr>
                             ) : camaiPageItems.map((camaiRecord, camaiIndex) => ((r, idx) => (
                                 <tr
                                     key={r.id}

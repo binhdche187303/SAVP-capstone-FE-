@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import CalendarRangePresets from '../../components/common/CalendarRangePresets';
 import QuickShortcutCard from '../../components/common/QuickShortcutCard';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
@@ -606,7 +607,7 @@ const ManagerHomePage = () => {
                         <div className="bg-white p-5 rounded-2xl border border-platinum-tint shadow-sm">
                             <h2 className="text-sm font-bold text-midnight-indigo mb-3">Hiện diện team hôm nay</h2>
                             {campusSummaryLoading ? (
-                                <p className="text-sm text-slate-blue">Đang tải...</p>
+                                <LoadingState compact label="Đang tải..." />
                             ) : campusSummary?.teamPresenceToday ? (
                                 <div className="flex items-center gap-4">
                                     <div className="flex-1 h-3 rounded-full bg-cloud-mist overflow-hidden">
@@ -699,7 +700,7 @@ const ManagerHomePage = () => {
 
                             <div className="overflow-x-auto">
                                 {loadingOverview ? (
-                                    <div className="p-8 text-center text-slate-blue">Đang tải yêu cầu phê duyệt...</div>
+                                    <div className="p-8 text-center text-slate-blue"><LoadingState compact label="Đang tải yêu cầu phê duyệt..." /></div>
                                 ) : pendingRequests.length === 0 ? (
                                     <div className="p-8 text-center text-slate-blue font-medium">Không có yêu cầu đặt phòng nào chờ phê duyệt.</div>
                                 ) : (
@@ -863,10 +864,7 @@ const ManagerHomePage = () => {
                         </FilterBar>
 
                         {loadingAnalytics ? (
-                            <div className="flex flex-col items-center justify-center min-h-[400px]">
-                                <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                                <p className="mt-3 text-slate-blue text-sm font-semibold">Đang tải phân tích phòng ban...</p>
-                            </div>
+                            <div className="flex flex-col items-center justify-center min-h-[400px]"><LoadingState compact label="Đang tải phân tích phòng ban..." /></div>
                         ) : (
                             <>
                                 {/* Stat Cards */}

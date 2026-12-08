@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 import { clientFacetCounts } from '../../hooks/useFilterCounts';
 import { matchesFilter } from '../../utils/filterSelection';
 import FilterMultiSelect from '../common/FilterMultiSelect';
@@ -123,7 +124,7 @@ const MeetingAccessLogTab = ({ meetingId }) => {
         setPage((currentPage) => Math.min(currentPage, totalPages));
     }, [totalPages]);
 
-    if (loading) return <div className="p-8 text-center text-sm text-slate-blue">Đang tải nhật ký phòng họp...</div>;
+    if (loading) return <div className="p-8 text-center text-sm text-slate-blue"><LoadingState compact label="Đang tải nhật ký phòng họp..." /></div>;
 
     return (
         <div className="space-y-5">

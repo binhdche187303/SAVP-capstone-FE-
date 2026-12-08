@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { countBy, useProbeCounts } from '../../hooks/useFilterCounts';
 import { matchesFilter, filterValues } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -6,7 +7,7 @@ import TimeRangeButtons from '../../components/common/TimeRangeButtons';
 import './PersonalCalendarFilters.css';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import StatisticGrid from '../../components/common/StatisticGrid';
-import { AlertTriangle, Award, Calendar as CalendarIcon, CheckCircle, Clock, Filter, Info, MapPin, PlusCircle, Radio, RefreshCw, User, UserCheck, XCircle, Loader2 } from 'lucide-react';
+import { AlertTriangle, Award, Calendar as CalendarIcon, CheckCircle, Clock, Filter, Info, MapPin, PlusCircle, Radio, RefreshCw, User, UserCheck, XCircle } from 'lucide-react';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -424,10 +425,7 @@ const PersonalCalendar = () => {
                     )}
 
                     {initialLoading ? (
-                        <div className="flex flex-col items-center justify-center p-20 min-h-[400px]">
-                            <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                            <p className="mt-3 text-slate-blue text-xs font-semibold">Đang tải lịch trình...</p>
-                        </div>
+                        <div className="flex flex-col items-center justify-center p-20 min-h-[400px]"><LoadingState compact label="Đang tải lịch trình..." /></div>
                     ) : viewMode === 'month' ? (
                         /* Month Grid View */
                         <div className="p-4 flex-1">

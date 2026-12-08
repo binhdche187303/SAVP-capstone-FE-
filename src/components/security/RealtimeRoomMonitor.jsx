@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 import TableColumns from '../common/TableColumns';
 import PaginationFooter from '../common/PaginationFooter';
 import ResponsiveTable from '../common/ResponsiveTable';
@@ -409,11 +410,7 @@ const RealtimeRoomMonitor = () => {
                             )}
                             {isNoShowsLoading && allNoShows.length === 0 && (
                                 <tr>
-                                    <td colSpan="6" className="px-4 py-6 text-center">
-                                        <div className="flex items-center justify-center gap-2 text-slate-blue text-xs">
-                                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang tải...
-                                        </div>
-                                    </td>
+                                    <td colSpan="6" className="px-4 py-6 text-center"><LoadingState compact label="Đang tải..." /></td>
                                 </tr>
                             )}
                             {allNoShows.map(caseItem => {

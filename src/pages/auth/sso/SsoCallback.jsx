@@ -1,3 +1,4 @@
+import LoadingState from '../../../components/common/LoadingState';
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AuthLayout from "../../../components/auth/AuthLayout";
@@ -62,32 +63,24 @@ const SsoCallback = () => {
             });
     }, [params, navigate]);
 
+    if (!error) {
+        return <LoadingState fullScreen label="Đang hoàn tất đăng nhập..." />;
+    }
+
     return (
         <AuthLayout variant="login">
             <div className="flex flex-col w-full items-start gap-6">
                 <h1 className="font-gilroy font-bold text-midnight-indigo text-3xl tracking-tight">
                     Đăng nhập bằng tài khoản UEL
                 </h1>
-                {error ? (
-                    <>
-                        <AuthAlert type="error" message={error} />
-                        <Link
-                            to="/login"
-                            replace
-                            className="w-full h-14 bg-gradient-to-r from-action-blue to-glacier-blue text-white rounded-full font-sans font-semibold text-base flex items-center justify-center hover:opacity-95"
-                        >
-                            Quay lại trang đăng nhập
-                        </Link>
-                    </>
-                ) : (
-                    <div className="flex items-center gap-4" role="status">
-                        <div className="relative w-10 h-10">
-                            <div className="absolute inset-0 rounded-full border-4 border-platinum-tint" />
-                            <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-action-blue animate-spin" />
-                        </div>
-                        <p className="font-sans text-slate-blue">Đang hoàn tất đăng nhập...</p>
-                    </div>
-                )}
+                <AuthAlert type="error" message={error} />
+                <Link
+                    to="/login"
+                    replace
+                    className="w-full h-14 bg-gradient-to-r from-action-blue to-glacier-blue text-white rounded-full font-sans font-semibold text-base flex items-center justify-center hover:opacity-95"
+                >
+                    Quay lại trang đăng nhập
+                </Link>
             </div>
         </AuthLayout>
     );

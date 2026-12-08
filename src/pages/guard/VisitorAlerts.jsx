@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { clientFacetCounts, countBy, totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
 import { filterValues, matchesFilter } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -360,7 +361,7 @@ const VisitorAlerts = () => {
                 <div className="overflow-x-auto">
                     <PaginatedCollection items={filteredAlerts} itemLabel="cảnh báo" loading={loading} resetKey={JSON.stringify({ status, ...criteria })}>
 {(camaiPageItems, camaiStartIndex) => (<>
-                    {loading && <p className="py-10 text-center text-sm text-slate-blue">Đang tải cảnh báo khách...</p>}
+                    {loading && <LoadingState compact label="Đang tải cảnh báo khách..." />}
                     {!loading && filteredAlerts.length === 0 && <p className="py-10 text-center text-sm text-slate-blue">Không có cảnh báo khách phù hợp với bộ lọc.</p>}
                     {!loading && filteredAlerts.length > 0 && <ResponsiveTable className="visitor-alerts-table w-full text-left">
 <colgroup>

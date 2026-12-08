@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 import ResponsiveTable from '../common/ResponsiveTable';
 import PaginationFooter from '../common/PaginationFooter';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
@@ -59,7 +60,7 @@ const ReportTable = ({ columns, rows = [], total = 0, page = 1, limit = 10, sort
                         {rows.length === 0 ? (
                             <tr>
                                 <td colSpan={columns.length} className="px-4 py-10 text-center text-xs text-slate-blue">
-                                    {loading ? 'Đang tải dữ liệu...' : 'Không có dữ liệu trong kỳ đã chọn'}
+                                    {loading ? <LoadingState compact /> : 'Không có dữ liệu trong kỳ đã chọn'}
                                 </td>
                             </tr>
                         ) : rows.map((row, i) => (

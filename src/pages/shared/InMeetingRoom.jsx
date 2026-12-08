@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import RefreshButton from '../../components/common/RefreshButton';
 import { AlertTriangle, Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardList, Clock, Cpu, Download, ExternalLink, Eye, FileText, Film, Loader, Mail, Mic, MicOff, MonitorUp, Play, Plus, RefreshCw, Shield, Smile, StickyNote, Timer, UserCheck, UserX, Users, Video as VideoIcon, VideoOff, VolumeX, X, Edit2, MessageSquare, List, Loader2 } from 'lucide-react';
@@ -1383,10 +1384,7 @@ const InMeetingRoom = ({ isPublic = false }) => {
 
     if (loading || !meetingState) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-screen bg-cloud-mist">
-                <Loader2 className="w-10 h-10 text-action-blue animate-spin" />
-                <p className="mt-4 text-slate-blue text-sm font-semibold">Đang nạp dữ liệu phòng họp...</p>
-            </div>
+            <LoadingState fullScreen label="Đang tải dữ liệu phòng họp..." />
         );
     }
 
@@ -2203,10 +2201,7 @@ const InMeetingRoom = ({ isPublic = false }) => {
                                         return (
                                             <div className="flex-1 overflow-hidden flex flex-col">
                                                 {agendaDocLoading ? (
-                                                    <div className="flex-1 flex flex-col items-center justify-center gap-3 text-white/50">
-                                                        <Loader className="w-8 h-8 animate-spin" />
-                                                        <p className="text-xs">Đang tải tài liệu...</p>
-                                                    </div>
+                                                    <div className="flex-1 flex flex-col items-center justify-center gap-3 text-white/50"><LoadingState compact label="Đang tải tài liệu..." /></div>
                                                 ) : agendaDocUrl ? (
                                                     isImage ? (
                                                         agendaImgError ? (

@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { filterValues } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import CalendarRangePresets, { calendarRange } from '../../components/common/CalendarRangePresets';
@@ -10,7 +11,7 @@ import ReportExportButton from '../../components/common/ReportExportButton';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { Car, Download, Search, X, Mail, Phone, Briefcase, Loader2, LogIn, LogOut, CheckCircle2, AlertTriangle, Filter, Repeat, ShieldAlert } from 'lucide-react';
+import { Car, Download, Search, X, Mail, Phone, Briefcase,  LogIn, LogOut, CheckCircle2, AlertTriangle, Filter, Repeat, ShieldAlert } from 'lucide-react';
 import toast from '../../utils/toast';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -665,7 +666,7 @@ const ANPRManagement = ({ guardMode = false }) => {
                             </thead>
                             <tbody className="divide-y divide-platinum-tint">
                                 {loading && visibleHistory.length === 0 ? (
-                                    <tr><td colSpan="8" className="py-10 text-center text-slate-blue text-sm">Đang tải...</td></tr>
+                                    <tr><td colSpan="8" className="py-10 text-center text-slate-blue text-sm"><LoadingState compact label="Đang tải..." /></td></tr>
                                 ) : visibleHistory.length === 0 ? (
                                     <tr><td colSpan="8" className="py-10 text-center text-slate-blue text-sm">Không có dữ liệu phù hợp.</td></tr>
                                 ) : (
@@ -889,7 +890,7 @@ const ANPRManagement = ({ guardMode = false }) => {
 
                     <div className="anpr-unknown-grid-wrap"><div className="anpr-unknown-grid">
                         {loading && visibleUnknown.length === 0 && !hasUnknownFilters ? (
-                            <div className="col-span-full py-8 text-center text-slate-blue">Đang tải...</div>
+                            <div className="col-span-full py-8 text-center text-slate-blue"><LoadingState compact label="Đang tải..." /></div>
                         ) : visibleUnknown.length === 0 ? (
                             <div className="col-span-full py-12 text-center text-slate-blue bg-cloud-mist rounded-xl border border-dashed border-outline-gray">
                                 {hasUnknownFilters ? 'Không có biển số lạ nào khớp bộ lọc.' : 'Không có cảnh báo biển lạ nào hiện tại.'}

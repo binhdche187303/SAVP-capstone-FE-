@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 import { useState, useEffect, useCallback } from 'react';
 import { getMeetingPresence } from '../../service/managerServices';
 import { Activity, Clock, ShieldAlert } from 'lucide-react';
@@ -46,10 +47,7 @@ const MeetingPresenceTimeline = ({ meetingId, meetingStartTime, meetingEndTime }
 
     if (loading) {
         return (
-            <div className="flex flex-col items-center justify-center p-6 min-h-[150px] bg-white rounded-2xl border border-platinum-tint shadow-sm-1">
-                <Activity className="w-6 h-6 text-action-blue animate-pulse mb-3" />
-                <p className="text-slate-blue text-xs font-semibold">Đang tải biểu đồ hiện diện IVSS...</p>
-            </div>
+            <div className="flex flex-col items-center justify-center p-6 min-h-[150px] bg-white rounded-2xl border border-platinum-tint shadow-sm-1"><LoadingState compact label="Đang tải biểu đồ hiện diện IVSS..." /></div>
         );
     }
 

@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, FileText, Film, Info, MapPin } from 'lucide-react';
 import { fetchClassSessions } from '../../service/classAttendanceService';
@@ -84,7 +85,7 @@ const TeacherRecordings = () => {
                     Chưa có buổi dạy nào trong {DAYS_BACK} ngày gần nhất.
                 </p>
             )}
-            {loading && <p className="text-sm text-slate-blue">Đang tải...</p>}
+            {loading && <LoadingState compact label="Đang tải..." />}
 
             <div className="flex flex-wrap gap-2">
                 {classes.map(c => (

@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
 import { filterValues } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -503,10 +504,7 @@ const RoomManagement = ({ readOnly = false }) => {
                     {/* Table */}
                     <div className={`bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden${refreshing ? ' camai-refreshing' : ''}`}>
                         {initialLoading ? (
-                            <div className="flex flex-col items-center justify-center p-12 min-h-[240px]">
-                                <Loader2 className="w-9 h-9 text-action-blue animate-spin" />
-                                <p className="mt-4 text-slate-blue text-sm">Đang tải danh sách phòng họp...</p>
-                            </div>
+                            <div className="flex flex-col items-center justify-center p-12 min-h-[240px]"><LoadingState compact label="Đang tải danh sách phòng họp..." /></div>
                         ) : roomsList.length === 0 ? (
                             <div className="flex flex-col items-center justify-center p-12 min-h-[240px] text-center">
                                 <Home className="w-10 h-10 text-platinum-tint mb-2" />
@@ -837,7 +835,7 @@ const RoomManagement = ({ readOnly = false }) => {
                         <div className="p-6 overflow-y-auto flex-1 space-y-5 relative min-h-[200px]">
                             {loadingDetail && (
                                 <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center z-10 animate-fade-in">
-                                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
+                                    <LoadingState compact />
                                 </div>
                             )}
 

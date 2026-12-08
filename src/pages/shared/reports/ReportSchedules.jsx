@@ -1,3 +1,4 @@
+import LoadingState from '../../../components/common/LoadingState';
 import PageHeading from '../../../components/common/PageHeading';
 import PaginatedCollection from '../../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../../components/common/ResponsiveTable';
@@ -113,7 +114,7 @@ const ReportSchedules = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {!schedules && <tr><td colSpan={9} className="px-4 py-10 text-center text-xs text-slate-blue">Đang tải dữ liệu...</td></tr>}
+                            {!schedules && <tr><td colSpan={9} className="px-4 py-10 text-center text-xs text-slate-blue"><LoadingState compact label="Đang tải dữ liệu..." /></td></tr>}
                             {schedules?.length === 0 && (
                                 <tr>
                                     <td colSpan={9} className="px-4 py-10 text-center text-xs text-slate-blue space-y-3">

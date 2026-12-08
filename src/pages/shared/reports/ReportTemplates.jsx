@@ -1,3 +1,4 @@
+import LoadingState from '../../../components/common/LoadingState';
 import PageHeading from '../../../components/common/PageHeading';
 import ResponsiveTable from '../../../components/common/ResponsiveTable';
 import { useCallback, useEffect, useState } from 'react';
@@ -99,7 +100,7 @@ const ReportTemplates = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {!templates && <tr><td colSpan={4} className="px-4 py-10 text-center text-xs text-slate-blue">Đang tải dữ liệu...</td></tr>}
+                            {!templates && <tr><td colSpan={4} className="px-4 py-10 text-center text-xs text-slate-blue"><LoadingState compact label="Đang tải dữ liệu..." /></td></tr>}
                             {templates?.length === 0 && !error && (
                                 <tr>
                                     <td colSpan={4} className="px-4 py-10 text-center text-xs text-slate-blue space-y-3">

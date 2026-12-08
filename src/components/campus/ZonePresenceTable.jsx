@@ -1,3 +1,4 @@
+import LoadingState from '../common/LoadingState';
 import TableColumns from '../common/TableColumns';
 import PaginatedCollection from '../common/PaginatedCollection';
 import ResponsiveTable from '../common/ResponsiveTable';
@@ -164,7 +165,7 @@ const PresentPeopleModal = ({ dept, onClose }) => {
         <SimpleModal isOpen={!!dept} onClose={onClose}
             title={dept ? `Đang có mặt · ${dept.departmentName || 'Chưa gán phòng ban'}` : ''}>
             {err ? <p className="text-sm text-red-600">{err}</p>
-                : !people ? <p className="text-sm text-slate-blue">Đang tải…</p>
+                : !people ? <LoadingState compact label="Đang tải…" />
                 : people.length === 0 ? <p className="text-sm text-slate-blue">Hiện không có ai.</p>
                 : (
                     <ul className="divide-y divide-platinum-tint">

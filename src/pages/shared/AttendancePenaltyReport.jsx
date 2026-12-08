@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import PageHeading from '../../components/common/PageHeading';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import { presetRange } from '../../components/report/ReportFilterBar';
@@ -668,7 +669,7 @@ const AttendancePenaltyReport = () => {
             )}
 
             {/* Đang tìm kiếm thì không chèn dòng này (tránh trang dài ra rồi co lại). */}
-            {loading && !search.trim() && <p className="text-center text-xs text-slate-blue">Đang tải...</p>}
+            {loading && !search.trim() && <LoadingState compact label="Đang tải..." />}
 
             {meetingDetail && createPortal(
                 <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" onClick={() => setMeetingDetail(null)}>
@@ -690,7 +691,7 @@ const AttendancePenaltyReport = () => {
                             </div>
                         </div>
                         {meetingDetail.loading ? (
-                            <p className="text-center text-xs text-slate-blue py-6">Đang tải...</p>
+                            <LoadingState compact label="Đang tải..." />
                         ) : (
                             <>
                                 <SummaryCards s={{ ...meetingDetail.data.summary, totalMeetings: meetingDetail.data.items.length }} label="Được mời" />
@@ -716,7 +717,7 @@ const AttendancePenaltyReport = () => {
                             </div>
                         </div>
                         {detail.loading ? (
-                            <p className="text-center text-xs text-slate-blue py-6">Đang tải...</p>
+                            <LoadingState compact label="Đang tải..." />
                         ) : (
                             <>
                                 <SummaryCards s={detail.data.summary} />

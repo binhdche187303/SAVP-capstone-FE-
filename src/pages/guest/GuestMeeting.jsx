@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -88,12 +89,7 @@ const GuestMeeting = () => {
     // ── Loading ──
     if (status === 'loading') {
         return (
-            <div className="min-h-screen bg-cloud-mist flex items-center justify-center">
-                <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-                    <p className="text-sm text-slate-blue font-medium">Đang tải nội dung cuộc họp...</p>
-                </div>
-            </div>
+            <LoadingState fullScreen label="Đang tải nội dung cuộc họp..." />
         );
     }
 

@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import useConfirm from '../../hooks/useConfirm';
 import {
   Activity,
@@ -12,7 +13,7 @@ import {
   Trash2,
   Wifi,
   WifiOff,
-  Loader2,
+
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -579,7 +580,7 @@ const CameraLayout = ({ readOnly = false }) => {
 
       {loading ? (
         <div className="flex justify-center py-20 bg-white rounded-2xl border border-platinum-tint shadow-sm">
-          <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
+          <LoadingState compact />
         </div>
       ) : floors.length === 0 ? (
         <div className="p-10 text-center bg-white rounded-2xl border border-platinum-tint text-sm text-steel-gray">

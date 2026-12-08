@@ -1,3 +1,4 @@
+import LoadingState from '../../components/common/LoadingState';
 import { clientFacetCounts } from '../../hooks/useFilterCounts';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import { matchesFilter, filterValues } from '../../utils/filterSelection';
@@ -8,7 +9,7 @@ import StatisticCard from '../../components/common/StatisticCard';
 import FilterBar from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { AlertTriangle, ArrowUpDown, Briefcase, Building, Calendar, Clock, DoorOpen, Eye, Filter, Camera, LogIn, LogOut, Mail, Phone, Route, Search, ShieldAlert, ShieldCheck, ShieldQuestion, Users, X, ChevronDown, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowUpDown, Briefcase, Building, Calendar, Clock, DoorOpen, Eye, Filter, Camera, LogIn, LogOut, Mail, Phone, Route, Search, ShieldAlert, ShieldCheck, ShieldQuestion, Users, X, ChevronDown } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -307,10 +308,7 @@ const RoomAccessLogs = () => {
     useHoldPageHeight(searchWaiting && !!searchInput.trim());
 
     if (roomsLoading) return (
-        <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
-            <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
-            <p className="text-slate-blue text-sm font-semibold">Đang tải danh sách phòng họp...</p>
-        </div>
+        <LoadingState label="Đang tải danh sách phòng họp..." />
     );
 
     const events        = logsData?.events || [];
@@ -1042,7 +1040,7 @@ const RoomAccessLogs = () => {
                                         <div className="flex flex-col items-center mb-6">
                                             {userDetailLoading ? (
                                                 <div className="w-24 h-24 rounded-full border-4 border-cloud-mist bg-slate-100 flex items-center justify-center mb-4">
-                                                    <Loader2 className="w-8 h-8 text-action-blue animate-spin" />
+                                                    <LoadingState compact />
                                                 </div>
                                             ) : (
                                                 <UserAvatar user={userDetail || selectedUser} name={name}
