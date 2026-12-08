@@ -34,7 +34,7 @@ const popupTone = {
     success: { background: '#059669', border: '#10b981', icon: Check },
     warning: { background: '#d97706', border: '#f59e0b', icon: AlertTriangle },
     error: { background: '#dc2626', border: '#ef4444', icon: X },
-    info: { background: '#003865', border: '#1d4ed8', icon: Info }
+    info: { background: '#144E8C', border: '#144E8C', icon: Info }
 };
 
 const ClassScanPopup = ({ notice, onClose }) => {
