@@ -210,10 +210,10 @@ const Login = () => {
                 <div className="flex flex-col items-center gap-6">
                     <div className="relative w-16 h-16">
                         <div className="absolute inset-0 rounded-full border-4 border-gray-200" />
-                        <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-[#033877] animate-spin" />
+                        <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-[#144e8c] animate-spin" />
                     </div>
                     <div className="text-center">
-                        <p className="text-xl font-bold text-[#033877]">Đăng nhập thành công!</p>
+                        <p className="text-xl font-bold text-[#144e8c]">Đăng nhập thành công!</p>
                         <p className="text-sm text-gray-500 mt-1">Đang chuyển hướng đến trang chủ...</p>
                     </div>
                 </div>
@@ -221,8 +221,8 @@ const Login = () => {
         );
     }
 
-    const inputCls = "h-12 w-full rounded-full border bg-white pl-11 text-[15px] outline-none transition-colors placeholder:text-gray-400 focus:border-[#033877] focus:ring-2 focus:ring-[#033877]/20 disabled:cursor-not-allowed disabled:opacity-50";
-    const iconWrapCls = "pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400 transition-colors duration-300 group-focus-within:text-[#033877]";
+    const inputCls = "h-12 w-full rounded-full border bg-white pl-11 text-[15px] outline-none transition-colors placeholder:text-gray-400 focus:border-[#144e8c] focus:ring-2 focus:ring-[#144e8c]/20 disabled:cursor-not-allowed disabled:opacity-50";
+    const iconWrapCls = "pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400 transition-colors duration-300 group-focus-within:text-[#144e8c]";
     const busy = loading || ssoStarting;
     const Spinner = ({ size = 14 }) => (
         <svg className="animate-spin" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
@@ -235,7 +235,7 @@ const Login = () => {
                 <div className="relative hidden lg:block lg:w-[53%] xl:w-[60%]" />
 
                 {/* Slideshow nền trái */}
-                <div aria-hidden="true" className="uel-animate-fade-rtl fixed left-0 top-0 hidden h-screen select-none overflow-hidden bg-[#033877] lg:block lg:w-[53vw] xl:w-[60vw]">
+                <div aria-hidden="true" className="uel-animate-fade-rtl fixed left-0 top-0 hidden h-screen select-none overflow-hidden bg-[#144e8c] lg:block lg:w-[53vw] xl:w-[60vw]">
                     {SLIDES.map((src, i) => (
                         <img
                             key={src}
@@ -245,12 +245,12 @@ const Login = () => {
                             className={`pointer-events-none absolute inset-0 h-screen w-full object-cover object-center ${i === slide.cur ? "uel-slide-enter" : i === slide.prev ? "uel-slide-exit" : "uel-slide-idle"}`}
                         />
                     ))}
-                    <div className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-[#033877]/85 via-[#033877]/20 via-30% to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-[#144e8c]/85 via-[#144e8c]/20 via-30% to-transparent" />
                 </div>
 
                 {/* Mảng xanh bên phải */}
                 <div className="pointer-events-none fixed right-0 flex h-screen w-full select-none items-center lg:w-[80%] xl:w-[65%]">
-                    <div className="uel-clip relative h-full min-h-[768px] w-full overflow-hidden" style={{ background: "#033877" }}>
+                    <div className="uel-clip relative h-full min-h-[768px] w-full overflow-hidden" style={{ background: "#144e8c" }}>
                         <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
                             <path d="M 58 0 C 80 8, 82 25, 77 42 C 72 58, 60 65, 63 80 C 65 90, 72 96, 68 100 L 100 100 L 100 0 Z" fill="#002462" />
                         </svg>
@@ -273,13 +273,13 @@ const Login = () => {
                                         <img src={logo} alt="VISMA IVA Logo" className="h-full w-full scale-[1.3] object-contain" />
                                     </div>
                                     <div className="min-w-0 leading-tight">
-                                        <p className="text-xl font-bold tracking-tight text-[#033877]">VISMA IVA</p>
+                                        <p className="text-xl font-bold tracking-tight text-[#144e8c]">VISMA IVA</p>
                                         <p className="text-xs font-medium text-gray-500">Intelligent Video Analytics</p>
                                     </div>
                                 </div>
 
                                 <div className="mb-6">
-                                    <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#033877] lg:text-[30px]">Chào mừng trở lại</h1>
+                                    <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#144e8c] lg:text-[30px]">Chào mừng trở lại</h1>
                                     <p className="mt-1.5 text-[15px] text-gray-500">Đăng nhập để quản lý khuôn viên của bạn</p>
                                 </div>
 
@@ -350,11 +350,11 @@ const Login = () => {
                                                 checked={rememberLogin}
                                                 onChange={(e) => setRememberLogin(e.target.checked)}
                                                 disabled={loading}
-                                                className="accent-[#033877]"
+                                                className="accent-[#144e8c]"
                                             />
                                             <label htmlFor={rememberId} className="cursor-pointer text-[13px] font-medium leading-4 text-gray-600">Ghi nhớ đăng nhập</label>
                                         </div>
-                                        <Link to="/forgot-password" className="text-[13px] font-medium text-[#033877] underline-offset-4 hover:underline">Quên mật khẩu?</Link>
+                                        <Link to="/forgot-password" className="text-[13px] font-medium text-[#144e8c] underline-offset-4 hover:underline">Quên mật khẩu?</Link>
                                     </div>
 
                                     {error && <p role="alert" className="mt-2 text-xs font-medium text-red-500">{error}</p>}
@@ -362,7 +362,7 @@ const Login = () => {
                                     <button
                                         type="submit"
                                         disabled={busy}
-                                        className="mt-[18px] flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#033877] text-[15px] shadow-md shadow-[#033877]/20 font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="mt-[18px] flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#144e8c] text-[15px] shadow-md shadow-[#144e8c]/20 font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         {loading ? <Spinner /> : (
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10 17 5-5-5-5" /><path d="M15 12H3" /><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /></svg>
@@ -383,13 +383,13 @@ const Login = () => {
                                             type="button"
                                             onClick={handleSsoLogin}
                                             disabled={busy}
-                                            className="mt-[12px] flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-gray-200 text-sm font-medium text-[#033877] shadow-sm transition-colors hover:opacity-90 active:opacity-80 disabled:opacity-60"
+                                            className="mt-[12px] flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-gray-200 text-sm font-medium text-[#144e8c] shadow-sm transition-colors hover:opacity-90 active:opacity-80 disabled:opacity-60"
                                             style={{ background: "linear-gradient(135deg, #ffffff 0%, #dbe8f8 100%)" }}
                                         >
                                             {ssoStarting ? <Spinner size={18} /> : (
                                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                                    <path d="M12 2L3 6v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V6L12 2z" fill="#033877" />
-                                                    <path d="M12 2L3 6v3l9-3 9 3V6L12 2z" fill="#f05a22" />
+                                                    <path d="M12 2L3 6v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V6L12 2z" fill="#144e8c" />
+                                                    <path d="M12 2L3 6v3l9-3 9 3V6L12 2z" fill="#f05a23" />
                                                 </svg>
                                             )}
                                             <span className="font-semibold tracking-wide">
@@ -403,14 +403,14 @@ const Login = () => {
                                 <div className="mt-[18px] space-y-2 border-t border-gray-200 pt-[16px]">
                                     <Link
                                         to="/visitor/register"
-                                        className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#033877]/30 text-sm font-semibold text-[#033877] transition-colors hover:bg-[#033877]/5"
+                                        className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#144e8c]/30 text-sm font-semibold text-[#144e8c] transition-colors hover:bg-[#144e8c]/5"
                                     >
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" x2="19" y1="8" y2="14" /><line x1="22" x2="16" y1="11" y2="11" /></svg>
                                         Đăng ký Khách vãng lai
                                     </Link>
                                     <p className="text-center text-[13px] text-gray-600">
                                         Đã đăng ký?{" "}
-                                        <Link to="/visitor/status" className="font-medium text-[#033877] underline-offset-4 hover:underline">Tra cứu đăng ký</Link>
+                                        <Link to="/visitor/status" className="font-medium text-[#144e8c] underline-offset-4 hover:underline">Tra cứu đăng ký</Link>
                                     </p>
                                 </div>
                             </div>
