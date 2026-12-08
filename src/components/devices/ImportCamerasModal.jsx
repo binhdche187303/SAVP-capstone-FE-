@@ -128,7 +128,7 @@ const ImportCamerasModal = ({ open, onClose, onDone }) => {
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-5xl max-h-[92vh] flex flex-col">
                 <div className="flex items-center justify-between px-5 py-4 border-b border-platinum-tint">
                     <h3 className="font-bold text-midnight-indigo flex items-center gap-2">
-                        <FileSpreadsheet className="w-5 h-5 text-emerald-600" /> Import camera từ Excel
+                        <FileSpreadsheet className="w-5 h-5 text-emerald-600" /> Nhập camera từ Excel
                     </h3>
                     <button onClick={close} className="p-1 rounded hover:bg-slate-100" aria-label="Đóng">
                         <X className="w-5 h-5" />

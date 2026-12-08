@@ -3,6 +3,7 @@ import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import CalendarRangePresets from '../../components/common/CalendarRangePresets';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import ReportExportAction from '../../components/common/ReportExportAction';
+import RefreshButton from '../../components/common/RefreshButton';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import './AuditLogsFilters.css';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
@@ -11,7 +12,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 import { createPortal } from 'react-dom';
 import UserAvatar from '../../components/common/UserAvatar';
-import { expandAuditActionSelection, formatAuditAction, groupAuditActionOptions } from '../../constants/auditActionLabels';
+import { expandAuditActionSelection, formatAuditAction, formatAuditActionOption, groupAuditActionOptions } from '../../constants/auditActionLabels';
 import { getAuditLogs, exportAuditLogs, getUserById, getAuditLogActionTypes } from '../../service/sysAdminServices';
 
 /**
@@ -233,8 +234,8 @@ const AuditLogs = () => {
         return {
             search: debouncedSearch,
             searchActionTypes: actionTypes
-                .map((at) => at.actionType)
-                .filter((code) => normalizeText(formatActionName(code)).includes(keyword)),
+                .filter((at) => normalizeText(formatAuditActionOption(at)).includes(keyword))
+                .map((at) => at.actionType),
             searchEntityTypes: Object.keys(ENTITY_TRANSLATIONS)
                 .filter((code) => normalizeText(ENTITY_TRANSLATIONS[code]).includes(keyword)),
         };
@@ -469,16 +470,27 @@ const AuditLogs = () => {
                         Theo dõi lịch sử vận hành, ghi nhận thao tác của quản trị viên và các cảnh báo khẩn cấp.
                     </p>
                 </div>
-                <ReportExportAction format="xlsx" label="Xuất nhật ký" busy={exporting}
-                    onClick={handleExport}
-                    disabled={exporting}
-                    legacyClassName="inline-flex items-center justify-center px-4 py-2.5 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-sm font-semibold shadow-sm transition-all duration-200"
-                >
-                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    {exporting ? 'Đang xuất...' : 'Xuất nhật ký'}
-                </ReportExportAction>
+                <RefreshButton
+                    busy={loading}
+                    onClick={async () => {
+                        await Promise.all([
+                            fetchLogs(meta.page, meta.limit),
+                            getAuditLogActionTypes()
+                                .then(res => { if (res?.success) setActionTypes(res.data || []); })
+                                .catch(() => {}),
+                        ]);
+                    }}
+                    before={<ReportExportAction format="xlsx" label="Xuất nhật ký" busy={exporting}
+                        onClick={handleExport}
+                        disabled={exporting}
+                        legacyClassName="inline-flex items-center justify-center px-4 py-2.5 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-sm font-semibold shadow-sm transition-all duration-200"
+                    >
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        {exporting ? 'Đang xuất...' : 'Xuất nhật ký'}
+                    </ReportExportAction>}
+                />
             </div>
 
             {/* Notification messages */}
@@ -635,7 +647,7 @@ const AuditLogs = () => {
 
                                             <td className="py-4 px-6 min-w-[280px]">
                                                 <span data-ui-text="primary" className={`inline-flex px-2 py-0.5 rounded-full text-sm font-medium border ${getActionBadge(log.actionType || log.action)}`}>
-                                                    {formatActionName(log.actionType || log.action)}
+                                                    {formatActionName(log.actionType || log.action, log.entityType)}
                                                 </span>
                                             </td>
                                             <td data-ui-text="primary" className="py-4 px-6 min-w-[210px] text-sm font-medium text-slate-blue">
@@ -699,7 +711,7 @@ const AuditLogs = () => {
                                     <h3 className="font-bold text-midnight-indigo text-base leading-tight">Chi tiết nhật ký hoạt động</h3>
                                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                                         <span data-ui-text="badge" className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${getActionBadge(selectedLog.actionType || selectedLog.action)}`}>
-                                            {formatActionName(selectedLog.actionType || selectedLog.action)}
+                                            {formatActionName(selectedLog.actionType || selectedLog.action, selectedLog.entityType)}
                                         </span>
                                         <span data-ui-text="badge" className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(selectedLog.severity || selectedLog.status)}`}>
                                             {getStatusLabel(selectedLog.severity || selectedLog.status)}

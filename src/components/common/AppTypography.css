@@ -2,7 +2,7 @@
    Small metadata, badges, chart labels, document content and monospace identifiers
    keep their own sizes. Teacher/Student and public routes do not enable this scope. */
 body[data-standard-typography] {
-    --app-ui-font: 'Montserrat', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --app-ui-font: 'Roboto', ui-sans-serif, system-ui, sans-serif;
 }
 
 body[data-standard-typography] :is(main, [role="dialog"], body > .fixed) {
@@ -12,6 +12,7 @@ body[data-standard-typography] :is(main, [role="dialog"], body > .fixed) {
 }
 
 body[data-standard-typography] :is(main, [role="dialog"], body > .fixed) :is(h1, [data-page-title]):not(:where([data-typography-preserve], [data-typography-preserve] *, [contenteditable="true"], [contenteditable="true"] *, .rich-text, .rich-text *, .docx-wrapper, .docx-wrapper *, .react-datepicker, .react-datepicker *)) {
+    color: #144E8C;
     font-size: 24px !important;
     font-weight: 700 !important;
     line-height: 32px !important;

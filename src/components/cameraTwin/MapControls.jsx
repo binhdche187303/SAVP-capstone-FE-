@@ -73,7 +73,7 @@ const Btn = ({ title, onClick, children }) => (
     title={title}
     aria-label={title}
     onClick={onClick}
-    className="flex h-9 w-9 items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-[#1e3a5f]"
+    className="flex h-9 w-9 items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-[#144E8C]"
   >
     {children}
   </button>

@@ -38,7 +38,7 @@ const Area = ({ value, onChange, rows = 4, max = LIMITS.longText, ...rest }) => 
 
 const Toggle = ({ checked, onChange, label }) => (
     <label className="flex items-center gap-2 text-xs text-midnight-indigo cursor-pointer">
-        <input type="checkbox" className="w-4 h-4 accent-[#006BFF]" checked={Boolean(checked)} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" className="w-4 h-4 accent-[#144E8C]" checked={Boolean(checked)} onChange={(e) => onChange(e.target.checked)} />
         {label}
     </label>
 );
@@ -206,7 +206,7 @@ const TemplateInspector = ({ layout, selected, onChange, onAsset }) => {
                     </select>
                 </Field>
                 <Field label={`Chiều rộng: ${L.logo.widthMm} mm`} hint={L.logo.position === 'margin' ? 'Đặt ở lề trái thì tối đa 24 mm để không lấn vào nội dung.' : undefined}>
-                    <input type="range" className="w-full accent-[#006BFF]" min={LIMITS.logoMm[0]} max={LIMITS.logoMm[1]} value={L.logo.widthMm} onChange={(e) => onChange(['logo', 'widthMm'], Number(e.target.value))} />
+                    <input type="range" className="w-full accent-[#144E8C]" min={LIMITS.logoMm[0]} max={LIMITS.logoMm[1]} value={L.logo.widthMm} onChange={(e) => onChange(['logo', 'widthMm'], Number(e.target.value))} />
                 </Field>
             </>
         );
@@ -216,10 +216,10 @@ const TemplateInspector = ({ layout, selected, onChange, onAsset }) => {
                 <Toggle checked={L.watermark.enabled} onChange={(v) => onChange(['watermark', 'enabled'], v)} label="In logo nền mờ giữa trang" />
                 <AssetUpload label="Logo nền" mediaFileId={L.watermark.mediaFileId} onUploaded={(id, url) => { onAsset(id, url); onChange(['watermark'], { ...L.watermark, enabled: true, mediaFileId: id }); }} />
                 <Field label={`Độ đậm: ${Math.round(L.watermark.opacity * 100)}%`}>
-                    <input type="range" className="w-full accent-[#006BFF]" min={LIMITS.watermarkOpacity[0] * 100} max={LIMITS.watermarkOpacity[1] * 100} value={Math.round(L.watermark.opacity * 100)} onChange={(e) => onChange(['watermark', 'opacity'], Number(e.target.value) / 100)} />
+                    <input type="range" className="w-full accent-[#144E8C]" min={LIMITS.watermarkOpacity[0] * 100} max={LIMITS.watermarkOpacity[1] * 100} value={Math.round(L.watermark.opacity * 100)} onChange={(e) => onChange(['watermark', 'opacity'], Number(e.target.value) / 100)} />
                 </Field>
                 <Field label={`Kích thước: ${L.watermark.widthPct}% bề rộng trang`}>
-                    <input type="range" className="w-full accent-[#006BFF]" min={LIMITS.watermarkWidthPct[0]} max={LIMITS.watermarkWidthPct[1]} value={L.watermark.widthPct} onChange={(e) => onChange(['watermark', 'widthPct'], Number(e.target.value))} />
+                    <input type="range" className="w-full accent-[#144E8C]" min={LIMITS.watermarkWidthPct[0]} max={LIMITS.watermarkWidthPct[1]} value={L.watermark.widthPct} onChange={(e) => onChange(['watermark', 'widthPct'], Number(e.target.value))} />
                 </Field>
                 <p data-ui-text="secondary" className="text-[11px] text-slate-blue">Văn bản trình ký nên để độ đậm thấp (5–10%) để không lấn chữ.</p>
             </>

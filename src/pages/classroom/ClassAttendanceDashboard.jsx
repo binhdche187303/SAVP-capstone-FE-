@@ -1,3 +1,4 @@
+import useClassAttendancePolling from '../../hooks/useClassAttendancePolling';
 import PaginationFooter from '../../components/common/PaginationFooter';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import StatisticGrid from '../../components/common/StatisticGrid';
@@ -33,7 +34,7 @@ const popupTone = {
     success: { background: '#059669', border: '#10b981', icon: Check },
     warning: { background: '#d97706', border: '#f59e0b', icon: AlertTriangle },
     error: { background: '#dc2626', border: '#ef4444', icon: X },
-    info: { background: '#003865', border: '#1d4ed8', icon: Info }
+    info: { background: '#144E8C', border: '#144E8C', icon: Info }
 };
 
 const ClassScanPopup = ({ notice, onClose }) => {
@@ -484,11 +485,11 @@ const ClassAttendanceDashboard = ({ mode = 'teacher' }) => {
         };
     }, [refresh]);
 
-    useEffect(() => {
-        if (!selectedClassId || selectedDate !== getTodayKey()) return undefined;
-        const timer = setInterval(() => refresh(), 5000);
-        return () => clearInterval(timer);
-    }, [refresh, selectedClassId, selectedDate]);
+    useClassAttendancePolling(
+        refresh,
+        Boolean(selectedClassId && selectedDate === getTodayKey()),
+        settings.autoScanIntervalSeconds,
+    );
 
     const openFaultReport = async () => {
         const roomId = selectedRawSession?.roomId;

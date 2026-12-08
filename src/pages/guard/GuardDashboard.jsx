@@ -33,7 +33,7 @@ const MiniChip = ({ label, value, tone = 'slate', to, title }) => {
     const body = (
         <>
             <span className={`w-1.5 h-1.5 rounded-full ${TONE_DOT[tone]}`} />
-            <span className="text-slate-600">{label}</span>
+            <span className="text-slate-blue">{label}</span>
             <span className="font-bold text-midnight-indigo">{value ?? '—'}</span>
         </>
     );
@@ -215,7 +215,7 @@ const GuardDashboard = () => {
             </StatisticGrid>
 
             <div className="flex flex-wrap items-center gap-2 -mt-2" aria-label="Chỉ số khác">
-                <span className="text-xs font-semibold text-slate-500">Khác:</span>
+                <span className="text-xs font-semibold text-slate-blue">Khác:</span>
                 <MiniChip
                     label="Camera trực tuyến"
                     value={camSummary ? `${camSummary.online}/${camSummary.total}` : null}

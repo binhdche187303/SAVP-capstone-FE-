@@ -13,7 +13,7 @@
     padding: 4px 12px;
     border-radius: 999px;
     background: #eff6ff;
-    color: #006bff;
+    color: #144E8C;
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
@@ -28,6 +28,7 @@
 }
 .camai-page-heading > [data-page-title] {
     display: block !important;
+    color: #144E8C;
     max-width: 100%;
     margin: 0;
 }

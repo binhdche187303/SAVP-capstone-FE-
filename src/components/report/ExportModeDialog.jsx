@@ -171,14 +171,14 @@ const ExportModeDialog = ({ isOpen, format, formats, reportType, onClose, onConf
                 {!standardSupported && <p className="text-xs text-slate-blue">{selectedFormat === 'csv' ? 'CSV chỉ hỗ trợ bản thường.' : 'Loại dữ liệu này chưa hỗ trợ bản quy chuẩn.'}</p>}
                 <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Kiểu bản xuất">
                     <label className={optionCls(mode === 'normal', pending)}>
-                        <input type="radio" name="export-mode" className="mt-1 accent-[#006BFF]" checked={mode === 'normal'} disabled={pending} onChange={() => { setMode('normal'); setError(null); }} />
+                        <input type="radio" name="export-mode" className="mt-1 accent-[#144E8C]" checked={mode === 'normal'} disabled={pending} onChange={() => { setMode('normal'); setError(null); }} />
                         <span>
                             <span className="flex items-center gap-1.5 text-sm font-bold text-midnight-indigo"><FileText className="w-4 h-4 text-action-blue" /> Bản thường</span>
                             <span data-ui-text="secondary" className="block text-[11px] text-slate-blue mt-1">Số liệu và bảng như đang xem trên màn hình. Dùng để tra cứu, đối chiếu nhanh.</span>
                         </span>
                     </label>
                     <label className={optionCls(mode === 'standard', !hasTemplates || !standardSupported || pending)}>
-                        <input type="radio" name="export-mode" className="mt-1 accent-[#006BFF]" checked={mode === 'standard'} disabled={!hasTemplates || !standardSupported || pending} onChange={() => setMode('standard')} />
+                        <input type="radio" name="export-mode" className="mt-1 accent-[#144E8C]" checked={mode === 'standard'} disabled={!hasTemplates || !standardSupported || pending} onChange={() => setMode('standard')} />
                         <span>
                             <span className="flex items-center gap-1.5 text-sm font-bold text-midnight-indigo"><Stamp className="w-4 h-4 text-action-blue" /> Bản quy chuẩn</span>
                             <span data-ui-text="secondary" className="block text-[11px] text-slate-blue mt-1">Theo thể thức Nghị định 30/2020: quốc hiệu, số ký hiệu, kính gửi, khối ký, nơi nhận, phụ lục.</span>
@@ -225,7 +225,7 @@ const ExportModeDialog = ({ isOpen, format, formats, reportType, onClose, onConf
                                             </div>
                                             {!required && (
                                                 <label className="inline-flex items-center gap-1.5 text-[11px] text-midnight-indigo cursor-pointer">
-                                                    <input type="checkbox" className="accent-[#006BFF]" checked={pick.included} onChange={(e) => setSigner(slot.id, { included: e.target.checked })} />
+                                                    <input type="checkbox" className="accent-[#144E8C]" checked={pick.included} onChange={(e) => setSigner(slot.id, { included: e.target.checked })} />
                                                     In ô ký này
                                                 </label>
                                             )}

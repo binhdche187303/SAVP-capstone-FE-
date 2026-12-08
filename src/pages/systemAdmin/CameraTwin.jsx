@@ -229,12 +229,12 @@ const CameraTwin = () => {
       {/* Tiêu đề + đường dẫn */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <span data-ui-text="badge" className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#1e3a5f]/10 px-3 py-1 text-[11px] font-bold text-[#1e3a5f]">
+          <span data-ui-text="badge" className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#144E8C]/10 px-3 py-1 text-[11px] font-bold text-[#144E8C]">
             <Box className="h-3.5 w-3.5" /> Bản sao số khuôn viên
           </span>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sơ đồ camera 3D</h1>
           <nav className="mt-1 flex items-center gap-1 text-sm text-slate-500" aria-label="breadcrumb">
-            <button onClick={backToCampus} className={view === "floor" ? "text-[#1e3a5f] hover:underline" : "font-semibold text-slate-700"}>
+            <button onClick={backToCampus} className={view === "floor" ? "text-[#144E8C] hover:underline" : "font-semibold text-slate-700"}>
               Tổng quan khuôn viên
             </button>
             {view === "floor" && building && (
@@ -253,7 +253,7 @@ const CameraTwin = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm mã camera, phòng, tòa nhà…"
               aria-label="Tìm kiếm"
-              className="w-72 max-w-full rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-3 text-sm outline-none focus:border-[#1e3a5f]"
+              className="w-72 max-w-full rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-3 text-sm outline-none focus:border-[#144E8C]"
             />
             {query.trim().length >= 2 && (
               <ul className="absolute right-0 z-30 mt-1 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
@@ -293,7 +293,7 @@ const CameraTwin = () => {
 
       {stats && (
         <StatisticGrid columns={4} className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="twin-stats">
-          <StatCard icon={Camera} label={view === "floor" ? "Camera trên tầng" : "Tổng camera"} value={stats.total} tone="bg-[#1e3a5f]/10 text-[#1e3a5f]" />
+          <StatCard icon={Camera} label={view === "floor" ? "Camera trên tầng" : "Tổng camera"} value={stats.total} tone="bg-[#144E8C]/10 text-[#144E8C]" />
           <StatCard icon={Cpu} label="Camera AI" value={stats.ai} tone="bg-red-50 text-red-600" />
           <StatCard icon={WifiOff} label="Mất tín hiệu" value={stats.offline} tone="bg-slate-100 text-slate-600" />
           <StatCard icon={AlertTriangle} label="Đang có cảnh báo" value={stats.alert} tone="bg-orange-50 text-orange-600" />
@@ -302,7 +302,7 @@ const CameraTwin = () => {
 
       {loading && !twin ? (
         <div className="flex h-[560px] items-center justify-center rounded-2xl border border-slate-200 bg-white">
-          <Loader2 className="h-8 w-8 text-[#1e3a5f] animate-spin" />
+          <Loader2 className="h-8 w-8 text-[#144E8C] animate-spin" />
         </div>
       ) : !twin ? (
         <div className="flex h-[300px] items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm text-slate-500">
@@ -419,7 +419,7 @@ const CameraTwin = () => {
             ) : (
               <>
                 {block && (
-                  <section className="rounded-xl border border-[#1e3a5f]/20 bg-[#1e3a5f]/[0.04] p-3">
+                  <section className="rounded-xl border border-[#144E8C]/20 bg-[#144E8C]/[0.04] p-3">
                     <p data-ui-text="label" className="text-[10px] font-bold uppercase text-slate-500">{block.kind === "room" ? "Phòng" : "Khu vực"}</p>
                     <h3 className="text-sm font-bold text-slate-900">{block.label}</h3>
                     {(block.sub || block.capacity) && <p data-ui-text="code" className="font-mono text-[11px] text-slate-500">{[block.sub, block.capacity ? `${block.capacity} chỗ` : null].filter(Boolean).join(" · ")}</p>}
@@ -443,7 +443,7 @@ const CameraTwin = () => {
                         <li key={p.device.id}>
                           <button
                             onClick={() => setCameraId(p.device.id)}
-                            className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${cameraId === p.device.id ? "bg-[#1e3a5f]/10 font-bold text-[#1e3a5f]" : "text-slate-700 hover:bg-slate-50"}`}
+                            className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${cameraId === p.device.id ? "bg-[#144E8C]/10 font-bold text-[#144E8C]" : "text-slate-700 hover:bg-slate-50"}`}
                           >
                             <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: KIND[cameraKind(p.device)].color }} />
                             <span className="truncate font-mono">{p.device.device_code}</span>

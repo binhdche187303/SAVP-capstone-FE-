@@ -317,7 +317,7 @@ const Login = () => {
                         </div>
                         <Link
                             to="/forgot-password"
-                            className="font-sans font-semibold text-action-blue text-sm hover:text-[#0054cc] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-blue focus-visible:ring-offset-2 rounded-sm"
+                            className="font-sans font-semibold text-action-blue text-sm hover:text-[#0F3D70] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-blue focus-visible:ring-offset-2 rounded-sm"
                         >
                             Quên mật khẩu?
                         </Link>

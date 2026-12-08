@@ -114,6 +114,9 @@ const ReportViewer = () => {
     };
     // `extra` rỗng = bản thường; bản quy chuẩn kèm { mode, templateId, signers… } từ hộp thoại.
     const handleExport = async (format, extra = {}) => {
+        if (loading || error || !data?.total) {
+            return { success: false, message: 'Chưa có dữ liệu để xuất báo cáo. Vui lòng kiểm tra bộ lọc.' };
+        }
         setBusyFormat(format);
         const res = await exportReport(type, { ...toParams(applied), format, ...extra }, { autoDownload: false });
         if (res?.success) toast.success(res.data?.fileName ? `Đã xuất ${res.data.fileName}` : 'Đã tạo yêu cầu xuất, file sẽ có trong mục File xuất gần đây');
@@ -148,7 +151,7 @@ const ReportViewer = () => {
                             <CalendarClock aria-hidden="true" /> Đặt lịch gửi
                         </button>
                     )}
-                    <ExportMenu onExport={handleExport} reportType={type} initialRange={{ from: applied.from, to: applied.to }} filterSummary={exportFilterSummary} disabled={loading || Boolean(error)} busyFormat={busyFormat} />
+                    <ExportMenu onExport={handleExport} reportType={type} initialRange={{ from: applied.from, to: applied.to }} filterSummary={exportFilterSummary} disabled={loading || Boolean(error) || !data || !data.total} disabledReason={loading ? 'Đang tải dữ liệu. Vui lòng chờ.' : error ? 'Không tải được dữ liệu. Vui lòng làm mới rồi thử lại.' : undefined} busyFormat={busyFormat} />
                 </div>
             </div>
 

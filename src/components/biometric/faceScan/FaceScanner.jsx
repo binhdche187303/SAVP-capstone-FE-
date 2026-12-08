@@ -469,7 +469,7 @@ export default function FaceScanner({ poses, initialBaseline = null, debug = fal
         </div>
       ) : (
         <div className="mt-5 max-w-sm text-center">
-          <p className="text-xl font-bold text-[#0b1b3f]">{instruction}</p>
+          <p className="text-xl font-bold text-uel-blue">{instruction}</p>
           <p className="mt-1.5 min-h-6 text-sm font-medium text-blue-700">
             {status === "scanning" && view.hint !== instruction ? view.hint : ""}
           </p>

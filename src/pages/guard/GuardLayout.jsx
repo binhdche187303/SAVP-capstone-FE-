@@ -59,7 +59,7 @@ const NavDropdown = ({ item }) => {
                     <div className="min-w-[200px] rounded-xl border border-outline-gray bg-white shadow-sm-2 py-1 animate-fade-in">
                         {item.children.map(({ to, label, icon: Icon }) => (
                             <NavLink key={to} to={to} role="menuitem"
-                                className={({ isActive }) => `flex items-center gap-2.5 px-4 py-2.5 text-sm no-underline ${isActive ? 'bg-blue-50 text-action-blue font-semibold' : 'text-midnight-indigo hover:bg-cloud-mist'}`}>
+                                className={({ isActive }) => `flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold no-underline ${isActive ? 'bg-blue-50 text-action-blue' : 'text-midnight-indigo hover:bg-cloud-mist'}`}>
                                 <Icon className="w-4 h-4" /> {label}
                             </NavLink>
                         ))}

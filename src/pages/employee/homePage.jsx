@@ -568,7 +568,7 @@ const EmployeeHomePage = ({ view = 'overview' }) => {
                                                 <Pie isAnimationActive={false} data={analyticsPieData} cx="50%" cy="50%" innerRadius={60} outerRadius={85}
                                                     paddingAngle={analyticsPieData.filter(item => item.value > 0).length > 1 ? 2 : 0} dataKey="value" stroke="none">
                                                     {analyticsPieData.map(item => <Cell key={item.name} fill={item.color} />)}
-                                                    <Label position="center" value={`${analyticsData.totalRequired} lượt họp`} style={{ fill: '#0B3558', fontSize: 16, fontWeight: 600 }} />
+                                                    <Label position="center" value={`${analyticsData.totalRequired} lượt họp`} style={{ fill: '#144E8C', fontSize: 16, fontWeight: 600 }} />
                                                 </Pie>
                                                 <Tooltip formatter={(value, name) => [`${value} lượt`, name]} contentStyle={{ fontSize: 14, borderRadius: 8 }} />
                                             </PieChart>

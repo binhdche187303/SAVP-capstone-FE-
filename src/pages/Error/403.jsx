@@ -19,23 +19,23 @@ export const Error403 = () => {
                         <svg className="w-12 h-12 text-[#ffa600] mb-2 animate-[pulse_2s_infinite]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
-                        <span className="text-5xl font-bold [font-family:'Montserrat-Bold',Helvetica] tracking-tighter bg-gradient-to-r from-[#ffa600] via-[#8247f5] to-[#e55cff] bg-clip-text text-transparent select-none">
+                        <span className="text-5xl font-bold font-sans tracking-tighter bg-gradient-to-r from-[#ffa600] via-[#8247f5] to-[#e55cff] bg-clip-text text-transparent select-none">
                             403
                         </span>
                     </div>
                 </div>
 
-                <h1 className="[font-family:'Montserrat-SemiBold',Helvetica] font-semibold text-[#0B3558] text-2xl md:text-3xl tracking-tight mb-3">
+                <h1 className="font-sans font-semibold text-[#144E8C] text-2xl md:text-3xl tracking-tight mb-3">
                     Không có quyền truy cập
                 </h1>
 
-                <p className="[font-family:'Montserrat-Regular',Helvetica] font-normal text-[#476788] text-sm md:text-base leading-relaxed mb-8">
+                <p className="font-sans font-normal text-[#144E8C] text-sm md:text-base leading-relaxed mb-8">
                     Tài khoản của bạn không có quyền truy cập vào tài nguyên này. Vui lòng đăng nhập lại bằng tài khoản được ủy quyền.
                 </p>
 
                 <Link
                     to="/login"
-                    className="flex items-center justify-center gap-2 px-6 py-3.5 w-full bg-[#006BFF] hover:bg-[#0054cc] active:scale-[0.98] text-white rounded-lg [font-family:'Montserrat-SemiBold',Helvetica] font-semibold text-sm transition-all shadow-[0px_4px_12px_rgba(0,107,255,0.15)] focus:outline-none focus:ring-2 focus:ring-[#006BFF] focus:ring-offset-2"
+                    className="flex items-center justify-center gap-2 px-6 py-3.5 w-full bg-[#144E8C] hover:bg-[#0F3D70] active:scale-[0.98] text-white rounded-lg font-sans font-semibold text-sm transition-all shadow-[0px_4px_12px_rgba(0,107,255,0.15)] focus:outline-none focus:ring-2 focus:ring-[#144E8C] focus:ring-offset-2"
                 >
                     <svg className="w-4 h-4 text-white fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>

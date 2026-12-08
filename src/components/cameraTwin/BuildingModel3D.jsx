@@ -332,7 +332,7 @@ const BuildingModel3D = ({
             </div>
           )}
           <div
-            className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold shadow ${selected ? "bg-[#c2410c] text-white" : "bg-[#1e3a5f] text-white"}`}
+            className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold shadow ${selected ? "bg-[#c2410c] text-white" : "bg-[#144E8C] text-white"}`}
           >
             {building.name}
           </div>

@@ -82,7 +82,7 @@ const SystemAdminSidebar = ({
             <aside
                 className={`
                     fixed lg:sticky top-0 inset-y-0 left-0 flex flex-col shrink-0 h-screen
-                    bg-midnight-indigo border-r border-white/[0.08]
+                    bg-uel-blue border-r border-white/[0.08]
                     transition-all duration-300 ease-in-out z-50
                     ${isMini ? 'lg:w-[72px]' : 'lg:w-[280px]'}
                     w-[280px]
@@ -105,7 +105,7 @@ const SystemAdminSidebar = ({
                         <img
                             src={logo}
                             alt="VISMA IVA"
-                            className={`w-11 h-11 object-contain transition-opacity duration-150 ${isLogoHovered ? 'opacity-20' : 'opacity-100'}`}
+                            className={`w-11 h-11 rounded-full bg-white p-0.5 object-contain transition-opacity duration-150 ${isLogoHovered ? 'opacity-20' : 'opacity-100'}`}
                         />
                         <RiMenuUnfoldLine
                             className={`absolute w-6 h-6 text-white transition-opacity duration-150 ${isLogoHovered ? 'opacity-100' : 'opacity-0'}`}
@@ -118,7 +118,7 @@ const SystemAdminSidebar = ({
                         end
                         className="flex items-center gap-3 shrink-0 no-underline hover:opacity-80 transition-opacity"
                     >
-                        <img src={logo} alt="VISMA IVA" className="w-11 h-11 object-contain shrink-0" />
+                        <img src={logo} alt="VISMA IVA" className="w-11 h-11 rounded-full bg-white p-0.5 object-contain shrink-0" />
                     </NavLink>
                 )}
 

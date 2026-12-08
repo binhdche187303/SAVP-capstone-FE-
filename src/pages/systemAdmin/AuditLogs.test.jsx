@@ -48,7 +48,7 @@ test('shows Vietnamese action labels while sending the original action code to t
     getAuditLogActionTypes.mockResolvedValue({
         success: true,
         data: [
-            { actionType: 'expire', count: 3 },
+            { actionType: 'expire', count: 3, entityTypes: ['meeting_request'] },
             { actionType: 'assign_room', count: 2 },
         ],
     });
@@ -56,10 +56,22 @@ test('shows Vietnamese action labels while sending the original action code to t
 
     const actionFilter = screen.getByLabelText('Loại hành động');
     fireEvent.click(actionFilter);
-    expect(await screen.findByRole('option', { name: 'Hết hạn (3)' })).toHaveValue('expire');
+    expect(await screen.findByRole('option', { name: 'Hết hạn yêu cầu đặt phòng họp (3)' })).toHaveValue('expire');
     expect(screen.getByRole('option', { name: 'Gán phòng (2)' })).toHaveValue('assign_room');
     fireEvent.keyDown(document, { key: 'Escape' });
 
     changeFilter(actionFilter, { target: { value: 'expire' } });
     await waitFor(() => expect(getAuditLogs).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'expire' })));
+});
+
+test('translates the actual admin vehicle-registration action in the table and action options', async () => {
+    const actionType = 'anpr_admin_vehicle_registrations_create';
+    getAuditLogs.mockResolvedValue({ success: true, data: [{ id: 'registration-log', ipAddress: '192.168.1.15', actionType, entityType: 'anpr', severity: 'info', createdAt: '2026-12-08T03:13:12Z' }], meta: { page: 1, total: 1, totalPages: 1 } });
+    getAuditLogActionTypes.mockResolvedValue({ success: true, data: [{ actionType, count: 1 }] });
+    renderPage();
+    expect(await screen.findByText('Thêm đăng ký phương tiện')).toBeInTheDocument();
+    expect(screen.queryByText(/admin vehicle registrations/i)).not.toBeInTheDocument();
+    expect(screen.getByText('192.168.1.15')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Loại hành động'));
+    expect(await screen.findByRole('option', { name: 'Thêm đăng ký phương tiện (1)' })).toBeInTheDocument();
 });

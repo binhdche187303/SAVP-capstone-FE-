@@ -1,4 +1,4 @@
-const COLORS = ['#006BFF', '#8247f5', '#0099ff', '#22c55e', '#f59e0b', '#BB32D5', '#476788'];
+const COLORS = ['#144E8C', '#8247f5', '#00AEEF', '#22c55e', '#f59e0b', '#BB32D5', '#476788'];
 
 const colorOf = (name) => {
     let h = 0;

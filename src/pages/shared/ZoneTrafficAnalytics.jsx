@@ -298,7 +298,7 @@ const ZoneTrafficAnalytics = () => {
     const handleExport = async (format, extra = {}) => {
         if (!zones.length) {
             toast.error('Chưa có dữ liệu để xuất.');
-            return;
+            return { success: false, message: 'Chưa có dữ liệu để xuất báo cáo.' };
         }
         setBusyFormat(format);
         try {
@@ -457,7 +457,7 @@ const ZoneTrafficAnalytics = () => {
                     </p>
                 </div>
                 <ReportActions>
-                    <ExportMenu compact askMode initialRange={short ? undefined : { from, to }} filterSummary={[short ? `${SHORT_PRESETS[preset]} phút gần nhất` : `Từ ${from} đến ${to}`, building ? `Tòa nhà: ${building}` : 'Tất cả tòa nhà', floor ? `Tầng: ${floor}` : 'Tất cả tầng', groupId ? `Nhóm camera: ${groups.find(group => group.id === groupId)?.group_name || groupId}` : 'Tất cả nhóm camera']} onExport={handleExport} busyFormat={busyFormat} disabled={loading || !zones.length} />
+                    <ExportMenu compact askMode initialRange={short ? undefined : { from, to }} filterSummary={[short ? `${SHORT_PRESETS[preset]} phút gần nhất` : `Từ ${from} đến ${to}`, building ? `Tòa nhà: ${building}` : 'Tất cả tòa nhà', floor ? `Tầng: ${floor}` : 'Tất cả tầng', groupId ? `Nhóm camera: ${groups.find(group => group.id === groupId)?.group_name || groupId}` : 'Tất cả nhóm camera']} onExport={handleExport} busyFormat={busyFormat} disabled={loading || !zones.length} disabledReason={loading ? 'Đang tải dữ liệu. Vui lòng chờ.' : undefined} />
                     <RefreshButton
                         type="button"
                         onClick={() => fetchData(false)}
@@ -483,7 +483,7 @@ const ZoneTrafficAnalytics = () => {
                     {short && (
                         <label className="zone-traffic-auto-refresh flex flex-wrap items-center gap-2 text-xs font-semibold text-midnight-indigo">
                             <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} />
-                            Tự làm mới {AUTO_REFRESH_MS / 1000}s
+                            Tự làm mới mỗi {AUTO_REFRESH_MS / 1000} giây
                             {lastUpdated && <span className="font-normal text-slate-400">· cập nhật {lastUpdated.toLocaleTimeString('vi-VN')}</span>}
                         </label>
                     )}

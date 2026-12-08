@@ -1,9 +1,15 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { getCameraGroups } from '../../service/cameraGroupServices';
+import ToastContainer from '../../components/common/ToastContainer';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import DeviceManagement from './DeviceManagement';
 import { createHgCamera } from '../../service/hgvisionService';
 jest.mock('../../service/hgvisionService', () => ({ createHgCamera: jest.fn() }));
-import { getAnprStats, getDevices, getDeviceStatusSummary, getRooms } from '../../service/sysAdminServices';
+jest.mock('../../service/cameraGroupServices', () => ({
+    getCameraGroups: jest.fn().mockResolvedValue({ success: true, data: [] }),
+    addCameraGroupDevices: jest.fn(),
+}));
+import { getAnprStats, getDevices, getDeviceStatusSummary, getRooms, checkDeviceAvailability } from '../../service/sysAdminServices';
 import { subscribeToDeviceStatusChanges, subscribeToNotificationUpdates, subscribeToSecurityAlerts } from '../../utils/socket';
 
 jest.mock('../../service/sysAdminServices', () => ({
@@ -30,6 +36,7 @@ jest.mock('../../utils/socket', () => ({
 
 beforeEach(() => {
     jest.clearAllMocks();
+    getCameraGroups.mockResolvedValue({ success: true, data: [] });
     getRooms.mockResolvedValue({ success: true, data: [] });
     getDevices.mockResolvedValue({ success: true, data: [] });
     getAnprStats.mockResolvedValue({ success: true, data: [] });
@@ -80,4 +87,44 @@ test('hiện tối đa 4 card và chip Bảo trì vẫn lọc trạng thái thi�
     fireEvent.click(within(stats).getByRole('button', { name: /Tổng thiết bị/ }));
     await waitFor(() => expect(screen.getByLabelText('Trạng thái')).toHaveTextContent('Tất cả trạng thái'));
     view.unmount();
+});
+
+
+test.each([
+    ['kết nối được', { success: true, data: { availability: { is_available: true } } }, 'Kiểm tra kết nối thành công'],
+    ['không kết nối được', { success: true, data: { availability: { is_available: false, reason_code: 'RTSP_UNREACHABLE' } } }, 'Không thể kết nối'],
+    ['thiếu cấu hình', { success: true, data: { availability: { is_available: false, reason_code: 'RTSP_CONFIG_MISSING' } } }, 'chưa được cấu hình luồng hình ảnh'],
+    ['API thất bại', { success: false, message: 'Máy chủ không phản hồi' }, 'Máy chủ không phản hồi'],
+    ['kết quả không hợp lệ', { success: true, data: {} }, 'Chưa nhận được kết quả kiểm tra'],
+])('Ping lại hiện thông báo chung khi %s', async (_case, response, message) => {
+    getDevices.mockResolvedValue({ success: true, data: [{ id: 'ping-device', device_code: 'CAM-PING', device_name: 'Camera cổng chính', device_type: 'ip_camera', status: 'offline' }] });
+    checkDeviceAvailability.mockResolvedValue(response);
+    render(<MemoryRouter initialEntries={['/system-admin/devices']}><DeviceManagement /><ToastContainer /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ping lại' }));
+    expect(await screen.findByText(new RegExp(message))).toHaveTextContent(/Camera cổng chính/);
+    expect(checkDeviceAvailability).toHaveBeenCalledWith('ping-device');
+});
+
+test('Ping lại hiện thông báo chung khi lỗi mạng', async () => {
+    getDevices.mockResolvedValue({ success: true, data: [{ id: 'ping-device', device_name: 'Camera thử', device_type: 'ip_camera', status: 'offline' }] });
+    checkDeviceAvailability.mockRejectedValue(new Error('Mất kết nối máy chủ'));
+    render(<MemoryRouter><DeviceManagement /><ToastContainer /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ping lại' }));
+    expect(await screen.findByText(/Không thể kiểm tra kết nối thiết bị Camera thử/)).toHaveTextContent('Mất kết nối máy chủ');
+});
+
+
+test('Ping lại khóa thao tác lặp trong lúc đang kiểm tra', async () => {
+    getDevices.mockResolvedValue({ success: true, data: [{ id: 'ping-device', device_name: 'Camera thử', device_type: 'ip_camera', status: 'offline' }] });
+    let finishCheck;
+    checkDeviceAvailability.mockImplementation(() => new Promise(resolve => { finishCheck = resolve; }));
+    render(<MemoryRouter><DeviceManagement /><ToastContainer /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ping lại' }));
+    const pending = screen.getByRole('button', { name: 'Đang kiểm tra…' });
+    expect(pending).toBeDisabled();
+    fireEvent.click(pending);
+    expect(checkDeviceAvailability).toHaveBeenCalledTimes(1);
+    await act(async () => finishCheck({ success: true, data: { availability: { is_available: true } } }));
+    expect(await screen.findByRole('button', { name: 'Ping lại' })).toBeEnabled();
+    expect(screen.getByText(/Kiểm tra kết nối thành công/)).toBeInTheDocument();
 });
