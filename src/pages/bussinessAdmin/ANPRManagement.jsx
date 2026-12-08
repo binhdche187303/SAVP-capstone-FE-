@@ -29,7 +29,7 @@ import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import CameraMapModal from '../../components/anpr/CameraMapModal';
 import EventPlaybackModal from '../../components/anpr/EventPlaybackModal';
 import { getHgCameras } from '../../service/hgvisionService';
-import { MapPin, Play, ScanSearch } from 'lucide-react';
+import { MapPin, Play, ScanSearch, Video } from 'lucide-react';
 import ExportModeDialog from '../../components/report/ExportModeDialog';
 import { exportAnprHistoryReport } from '../../utils/anprReportExport';
 import ThumbnailImage from '../../components/common/ThumbnailImage';
@@ -348,6 +348,8 @@ const ANPRManagement = ({ guardMode = false }) => {
     const [unknownList, setUnknownList] = useState([]);
     const [unknownTotal, setUnknownTotal] = useState(0);
     const [unknownPage, setUnknownPage] = useState(1);
+    // Lưới thẻ 2/3/4 cột: 12 chia hết mọi số cột nên không có hàng lẻ.
+    const unknownPageSize = 12;
     // Bộ lọc + thẻ số liệu của tab "Biển số lạ"
     const [unknownSearch, setUnknownSearch] = useState('');
     const debouncedUnknownSearch = useDebouncedValue(unknownSearch);
@@ -384,7 +386,7 @@ const ANPRManagement = ({ guardMode = false }) => {
         try {
             const res = await getUnknownVehicles({
                 page: unknownPage,
-                limit: itemsPerPage,
+                limit: unknownPageSize,
                 q: debouncedUnknownSearch.trim() || undefined,
                 direction: unknownDirection || undefined,
                 flag: unknownFlag || undefined,
@@ -418,7 +420,7 @@ const ANPRManagement = ({ guardMode = false }) => {
 
     useEffect(() => {
         if (!guardMode && activeTab === 'unknown') fetchUnknown();
-    }, [guardMode, activeTab, unknownPage, itemsPerPage, debouncedUnknownSearch, unknownDirection, unknownFlag, unknownView, unknownFrom, unknownTo]);
+    }, [guardMode, activeTab, unknownPage, debouncedUnknownSearch, unknownDirection, unknownFlag, unknownView, unknownFrom, unknownTo]);
 
     // Lọc ngay khi gõ biển số, trong lúc chờ BE trả kết quả.
     const visibleUnknown = useInstantFilter(unknownList, unknownSearch, unknownSearch !== debouncedUnknownSearch || loading);
@@ -885,7 +887,7 @@ const ANPRManagement = ({ guardMode = false }) => {
                         </div>
                     </FilterBar>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="anpr-unknown-grid-wrap"><div className="anpr-unknown-grid">
                         {loading && visibleUnknown.length === 0 && !hasUnknownFilters ? (
                             <div className="col-span-full py-8 text-center text-slate-blue">Đang tải...</div>
                         ) : visibleUnknown.length === 0 ? (
@@ -894,54 +896,59 @@ const ANPRManagement = ({ guardMode = false }) => {
                             </div>
                         ) : (
                             visibleUnknown.map((item, idx) => (
-                                <div key={item.id || idx} className="p-4 rounded-xl border border-orange-200 bg-orange-50 flex items-start gap-4 shadow-sm">
-                                    <div className="w-12 h-12 rounded-full bg-white border border-orange-200 flex items-center justify-center flex-shrink-0 text-xl shadow-sm">
-                                        ⚠️
-                                    </div>
-                                    <div>
-                                        <div className="flex items-center flex-wrap gap-2">
-                                            <span className="font-bold text-midnight-indigo border border-steel-gray px-2 py-0.5 rounded bg-white font-mono text-sm shadow-sm">{item.plateNumber}</span>
-                                            {item.sightingCount > 1 && (
-                                                <span data-ui-text="badge" className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                                    <Repeat className="w-3 h-3" /> {item.sightingCount} lần
-                                                </span>
-                                            )}
-                                            {item.isBlacklisted && (
-                                                <span data-ui-text="badge" className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 border border-red-200" title="Chỉ hiện cho lượt đầu tiên trong 5 phút">
-                                                    ⚠️ Danh sách đen
-                                                </span>
-                                            )}
+                                <div key={item.id || idx} className="min-w-0 rounded-xl border border-orange-200 bg-orange-50 shadow-sm overflow-hidden flex flex-col">
+                                    <ThumbnailImage
+                                        eventId={item.id}
+                                        blurFill
+                                        className="w-full aspect-[4/3] !rounded-none !border-0"
+                                        onClick={() => {
+                                            setSnapshotItem(item);
+                                            setSnapshotEventId(item.id);
+                                            setIsSnapshotOpen(true);
+                                        }}
+                                    />
+                                    <div className="p-3 flex items-center justify-between gap-3 min-w-0">
+                                        <div className="space-y-1.5 min-w-0">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" aria-label="Biển lạ" />
+                                                <span className="font-bold text-midnight-indigo border border-steel-gray px-2 py-0.5 rounded bg-white font-mono text-sm shadow-sm">{item.plateNumber}</span>
+                                                {item.sightingCount > 1 && (
+                                                    <span data-ui-text="badge" className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                                        <Repeat className="w-3 h-3" /> {item.sightingCount} lần
+                                                    </span>
+                                                )}
+                                                {item.isBlacklisted && (
+                                                    <span data-ui-text="badge" className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 border border-red-200" title="Chỉ hiện cho lượt đầu tiên trong 5 phút">
+                                                        Danh sách đen
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-sm font-bold text-midnight-indigo whitespace-nowrap" title="Phát hiện lúc">{new Date(item.eventTime).toLocaleString('vi-VN')}</p>
                                         </div>
-                                        <p data-ui-text="primary" className="text-xs font-semibold text-slate-blue mt-2">Phát hiện lúc:</p>
-                                        <p className="text-sm font-bold text-midnight-indigo">{new Date(item.eventTime).toLocaleString('vi-VN')}</p>
-                                        <div className="mt-1 space-y-0.5 text-xs text-slate-blue">
-                                            <p><span className="font-semibold">Khu vực/cổng:</span> {item.zoneName || 'Chưa xác định'}</p>
-                                            <p><span className="font-semibold">Camera:</span> {item.cameraName || 'Chưa xác định'}</p>
+                                        <div className="text-xs text-slate-blue space-y-1 min-w-0 flex-1 flex flex-col items-end text-right">
+                                            <p className="flex items-center gap-1 min-w-0 max-w-full" title={`Khu vực/cổng: ${item.zoneName || 'Chưa xác định'}`}>
+                                                <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
+                                                <span className="truncate">{item.zoneName || 'Chưa xác định'}</span>
+                                            </p>
+                                            <p className="flex items-center gap-1 min-w-0 max-w-full" title={`Camera: ${item.cameraName || 'Chưa xác định'}`}>
+                                                <Video className="w-3.5 h-3.5 flex-shrink-0" />
+                                                <span className="truncate">{item.cameraName || 'Chưa xác định'}</span>
+                                            </p>
                                         </div>
-                                        <ThumbnailImage
-                                            eventId={item.id}
-                                            className="w-full h-24 mt-3 object-cover shadow-sm border border-orange-200 rounded-lg hover:border-action-blue"
-                                            onClick={() => {
-                                                setSnapshotItem(item);
-                                                setSnapshotEventId(item.id);
-                                                setIsSnapshotOpen(true);
-                                            }}
-                                        />
                                     </div>
                                 </div>
                             ))
                         )}
-                    </div>
+                    </div></div>
 
                     {/* Pagination Unknown */}
-                    {<PaginationRegion legacyVisible={!loading && Math.ceil(unknownTotal / itemsPerPage) > 1}><PaginationFooter
+                    {<PaginationRegion legacyVisible={!loading && Math.ceil(unknownTotal / unknownPageSize) > 1}><PaginationFooter
                             currentPage={unknownPage}
-                            totalPages={Math.ceil(unknownTotal / itemsPerPage)}
+                            totalPages={Math.ceil(unknownTotal / unknownPageSize)}
                             totalItems={unknownTotal}
-                            pageSize={itemsPerPage}
+                            pageSize={unknownPageSize}
                             onPageChange={setUnknownPage}
-                            itemLabel={unknownView ? 'biển số' : 'lượt biển lạ'}
-                         onPageSizeChange={size => { setItemsPerPage(size); setHistoryPage(1); setUnknownPage(1); }} /></PaginationRegion>}
+                            itemLabel={unknownView ? 'biển số' : 'lượt biển lạ'} /></PaginationRegion>}
                 </div>
             )}
 

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Image as ImageIcon, Loader2 } from 'lucide-react';
 import useAuthImage from '../../hooks/useAuthImage';
 
-const ThumbnailImage = ({ eventId, onClick, alt = "Snapshot", className = "w-32 md:w-40 aspect-video", hideOnError = false }) => {
+// blurFill: lấp khoảng trống hai bên bằng chính ảnh làm mờ, ảnh chính vẫn hiện trọn (xe máy ảnh dọc).
+const ThumbnailImage = ({ eventId, onClick, alt = "Snapshot", className = "w-32 md:w-40 aspect-video", hideOnError = false, blurFill = false }) => {
     const [imgError, setImgError] = useState(false);
     // Tải ảnh bằng header Authorization (không nhét token vào URL).
     const { src, loading, error: fetchError } = useAuthImage(eventId ? `/ivss/device-events/${eventId}/snapshot` : null);
@@ -21,6 +22,14 @@ const ThumbnailImage = ({ eventId, onClick, alt = "Snapshot", className = "w-32 
         >
             {loading ? (
                 <Loader2 className="w-4 h-4 text-slate-400 animate-spin" />
+            ) : !error && src && blurFill ? (
+                <span className="relative block w-full h-full">
+                    <img src={src} alt="" aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover scale-110 blur-md opacity-60" />
+                    <img src={src} alt={alt}
+                        className="relative w-full h-full object-contain"
+                        onError={() => setImgError(true)} />
+                </span>
             ) : !error && src ? (
                 <img
                     src={src}

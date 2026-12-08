@@ -35,3 +35,21 @@
 }
 
 .anpr-history-reset { align-self: end; justify-self: end; white-space: nowrap; }
+
+/* Tab "Biển số lạ": lưới thẻ theo bề rộng vùng nội dung (không theo viewport).
+   1 → 2 → 3 → 4 cột; trang 12 thẻ chia hết mọi mức nên không còn hàng lẻ. */
+.anpr-unknown-grid-wrap { container-type: inline-size; }
+.anpr-unknown-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+@container (min-width: 480px) {
+    .anpr-unknown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 760px) {
+    .anpr-unknown-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (min-width: 1040px) {
+    .anpr-unknown-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
