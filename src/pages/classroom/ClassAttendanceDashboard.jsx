@@ -952,7 +952,7 @@ const ClassAttendanceDashboard = ({ mode = 'teacher' }) => {
                                         </span>
                                     </td>
                                     <td className="px-4 py-2">
-                                        {row.evidenceImage ? (
+                                        {/^data:image\/(png|jpe?g|webp);base64,/i.test(row.evidenceImage || '') ? (
                                             <a href={row.evidenceImage} target="_blank" rel="noreferrer" title="Mở ảnh bằng chứng">
                                                 <img src={row.evidenceImage} alt="Bằng chứng điểm danh" className="w-16 h-10 object-cover rounded-md border border-platinum-tint hover:ring-2 hover:ring-action-blue/40" />
                                             </a>
