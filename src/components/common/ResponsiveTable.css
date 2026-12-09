@@ -55,9 +55,13 @@
     width: 100%;
 }
 
-/* Keep column headers in the accessibility tree while field labels are shown per record. */
+/* Keep column headers in the accessibility tree while field labels are shown per record.
+   Khung bảng phải là mốc định vị: nếu không, thead ẩn thoát khỏi vùng cuộn (main) và kéo dài cả trang → khoảng trắng ở cuối. */
+.camai-table-container[data-table-layout="cards"] { position: relative; }
 .camai-table-container[data-table-layout="cards"] > table > thead {
     position: absolute;
+    top: 0;
+    left: 0;
     width: 1px;
     height: 1px;
     padding: 0;
@@ -131,6 +135,8 @@
         padding: 14px 16px;
     }
     .camai-table-container[data-table-layout="cards"] > table > :is(tbody, tfoot) > tr > [data-table-wide] { grid-column: 1 / -1; }
+    .camai-table-container[data-table-layout="cards"] > table > :is(tbody, tfoot) > tr[data-table-dense] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+    .camai-table-container[data-table-layout="cards"] > table > :is(tbody, tfoot) > tr[data-table-dense="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
     .camai-table-container[data-table-layout="cards"] > table > :is(tbody, tfoot) > tr > [data-table-actions] {
         grid-column: 1 / -1;
         display: flex !important;
@@ -149,3 +155,19 @@
         opacity: .85;
     }
 }
+
+/* Thẻ điện thoại: nội dung căn phải kiểu bảng (items-end, justify-end, ml-auto) trôi ra giữa thẻ 2 cột → căn trái theo nhãn.
+   Ô thao tác giữ nguyên căn phải. */
+.camai-table-container[data-table-layout="cards"] > table > :is(tbody, tfoot) > tr > td:not([data-table-actions]):is(.text-right, .text-center),
+.camai-table-container[data-table-layout="cards"] > table > tbody > tr > td:not([data-table-actions]) :is(.items-end, .justify-end, .text-right, .text-center, .flex-col.items-center, .justify-center:not(.rounded-full):not([class*="w-"])) {
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left !important;
+}
+.camai-table-container[data-table-layout="cards"] > table > tbody > tr > td:not([data-table-actions]) .ml-auto { margin-left: 0; }
+.camai-table-container[data-table-layout="cards"] > table > tbody > tr:has(> [data-table-chevron]) { position: relative; padding-right: 40px; }
+.camai-table-container[data-table-layout="cards"] > table > tbody > tr > [data-table-chevron] {
+    position: absolute; top: 50%; right: 12px; transform: translateY(-50%);
+    padding: 0 !important; border: 0 !important; width: auto; color: #6B8AAD;
+}
+.camai-table-container[data-table-layout="cards"] > table > tbody > tr > [data-table-chevron]::before { display: none !important; }
