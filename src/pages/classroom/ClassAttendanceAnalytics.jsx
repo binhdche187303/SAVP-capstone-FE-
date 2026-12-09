@@ -548,7 +548,7 @@ const ClassAttendanceAnalytics = ({ mode = 'admin' }) => {
             </div>
 
             {showWarnings && (
-                <div className="flex items-center gap-1 bg-cloud-mist/70 rounded-xl p-1 w-fit">
+                <div className="flex items-center gap-1 bg-cloud-mist/70 rounded-xl p-1 w-fit max-w-full overflow-x-auto">
                     {[
                         { value: 'overview', label: 'Tổng quan theo lớp', icon: BarChart3 },
                         { value: 'warnings', label: 'SV cảnh báo', icon: AlertTriangle }
@@ -557,7 +557,7 @@ const ClassAttendanceAnalytics = ({ mode = 'admin' }) => {
                             key={item.value}
                             type="button"
                             onClick={() => setTab(item.value)}
-                            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${tab === item.value ? 'bg-white text-action-blue shadow-sm' : 'text-slate-blue hover:text-midnight-indigo'}`}
+                            className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${tab === item.value ? 'bg-white text-action-blue shadow-sm' : 'text-slate-blue hover:text-midnight-indigo'}`}
                         >
                             <item.icon className="w-4 h-4" />
                             {item.label}

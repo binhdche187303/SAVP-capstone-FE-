@@ -126,6 +126,8 @@ const Profile = () => {
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
     const [profile, setProfile] = useState(null);
+    // Ảnh lỗi (vd máy chủ chưa chuyển /uploads sang backend) → hiện chữ cái đầu thay vì chữ thay thế.
+    const [failedAvatar, setFailedAvatar] = useState("");
     const [formData, setFormData] = useState({
         fullName: "",
         phone: "",
@@ -364,8 +366,10 @@ const Profile = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="md:col-span-1 bg-white p-6 rounded-2xl border border-platinum-tint shadow-sm-2 flex flex-col items-center text-center">
                     <div className="relative group w-32 h-32 rounded-full overflow-hidden ring-4 ring-action-blue/10 bg-gradient-to-tr from-action-blue to-glacier-blue flex items-center justify-center text-white text-4xl font-extrabold select-none mb-4">
-                        {formData.avatarPreview ? (
-                            <img src={formData.avatarPreview} alt="Profile Avatar" className="w-full h-full object-cover" />
+                        {formData.avatarPreview && failedAvatar !== formData.avatarPreview ? (
+                            <img src={formData.avatarPreview} alt={`Ảnh đại diện của ${profile?.fullName || 'bạn'}`}
+                                onError={() => setFailedAvatar(formData.avatarPreview)}
+                                className="w-full h-full object-cover" />
                         ) : (
                             (profile?.fullName?.charAt(0)?.toUpperCase() || "?")
                         )}

@@ -550,7 +550,7 @@ const ManagerHomePage = () => {
                 <div className="grid grid-cols-2 w-full sm:flex sm:w-auto gap-1 bg-white p-1.5 rounded-xl border border-platinum-tint/80 shadow-sm">
                     <button
                         onClick={() => setActiveTab('overview')}
-                        className={`flex items-center justify-center gap-2 px-5 max-sm:px-2 py-2.5 rounded-lg text-sm max-sm:text-xs font-bold max-sm:leading-tight transition-all duration-200 ${
+                        className={`flex items-center justify-center gap-2 whitespace-nowrap px-5 max-sm:px-1.5 py-2.5 rounded-lg text-sm max-sm:text-xs font-bold transition-all duration-200 ${
                             activeTab === 'overview'
                                 ? 'bg-action-blue text-white shadow-sm'
                                 : 'text-slate-blue hover:text-midnight-indigo hover:bg-cloud-mist/50'
@@ -561,7 +561,7 @@ const ManagerHomePage = () => {
                     </button>
                     <button
                         onClick={() => setActiveTab('analytics')}
-                        className={`flex items-center justify-center gap-2 px-5 max-sm:px-2 py-2.5 rounded-lg text-sm max-sm:text-xs font-bold max-sm:leading-tight transition-all duration-200 ${
+                        className={`flex items-center justify-center gap-2 whitespace-nowrap px-5 max-sm:px-1.5 py-2.5 rounded-lg text-sm max-sm:text-xs font-bold transition-all duration-200 ${
                             activeTab === 'analytics'
                                 ? 'bg-action-blue text-white shadow-sm'
                                 : 'text-slate-blue hover:text-midnight-indigo hover:bg-cloud-mist/50'

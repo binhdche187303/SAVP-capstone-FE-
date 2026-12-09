@@ -499,7 +499,7 @@ const ANPRManagement = ({ guardMode = false }) => {
                     className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all ${activeTab === 'history' ? 'bg-cloud-mist text-action-blue shadow-sm border border-outline-gray' : 'text-slate-blue hover:bg-cloud-mist/50 hover:text-midnight-indigo'
                         }`}
                 >
-                    📊 Lịch sử quét (Dashboard)
+                    📊 Lịch sử quét<span className="hidden sm:inline"> (Dashboard)</span>
                 </button>
                 <button
                     onClick={() => setActiveTab('unknown')}
@@ -513,7 +513,7 @@ const ANPRManagement = ({ guardMode = false }) => {
                     className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all ${activeTab === 'register' ? 'bg-cloud-mist text-action-blue shadow-sm border border-outline-gray' : 'text-slate-blue hover:bg-cloud-mist/50 hover:text-midnight-indigo'
                         }`}
                 >
-                    📝 Đăng ký xe nhân viên
+                    📝 Đăng ký xe<span className="hidden sm:inline"> nhân viên</span>
                 </button>
             </div>
             )}

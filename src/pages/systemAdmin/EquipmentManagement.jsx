@@ -490,10 +490,10 @@ const EquipmentManagement = () => {
                     <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Quản lý trang thiết bị</h1>
                     <p className="text-sm text-slate-blue mt-1">Quản lý danh sách, điều phối phòng và theo dõi tình trạng thiết bị.</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     <button
                         onClick={() => setIsGapPanelOpen(true)}
-                        className={`relative inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all shadow-sm hover:shadow hover:-translate-y-0.5 ${
+                        className={`relative inline-flex items-center whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all shadow-sm hover:shadow hover:-translate-y-0.5 ${
                             gapRooms.length > 0
                                 ? 'bg-orange-50 border-orange-200 text-orange-600 hover:bg-orange-100'
                                 : 'bg-white border-platinum-tint text-slate-blue hover:bg-cloud-mist'
@@ -510,7 +510,7 @@ const EquipmentManagement = () => {
                     </button>
                     <button
                         onClick={() => setIsCreateModalOpen(true)}
-                        className="inline-flex items-center px-4 py-2.5 bg-action-blue text-white rounded-xl text-sm font-semibold hover:bg-glacier-blue transition-all shadow-sm hover:shadow hover:-translate-y-0.5"
+                        className="inline-flex items-center whitespace-nowrap px-4 py-2.5 bg-action-blue text-white rounded-xl text-sm font-semibold hover:bg-glacier-blue transition-all shadow-sm hover:shadow hover:-translate-y-0.5"
                     >
                         <Plus className="w-4 h-4 mr-2" />
                         Thêm thiết bị

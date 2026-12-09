@@ -385,7 +385,7 @@ const DocumentArchive = ({ scope = 'all' }) => {
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-all -mb-px ${
+                            className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-3 sm:px-5 py-3 text-sm font-bold border-b-2 transition-all -mb-px ${
                                 activeTab === tab.id
                                     ? 'border-action-blue text-action-blue'
                                     : 'border-transparent text-slate-blue hover:text-midnight-indigo'

@@ -350,9 +350,9 @@ const CameraGroups = () => {
                                     <button onClick={() => setModal('delete')} aria-label="Xóa nhóm" className="p-2 border border-red-200 text-red-600 rounded-lg"><Trash2 className="w-4 h-4" /></button>
                                 </div>
                             </div>
-                            <div className="mt-5 flex items-center justify-between">
-                                <h3 className="text-sm font-bold text-slate-blue uppercase">Camera trong nhóm ({detail.devices.length})</h3>
-                                <button onClick={() => setModal('add')} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-action-blue text-white"><Plus className="w-3.5 h-3.5" />Thêm camera</button>
+                            <div className="mt-5 flex items-center justify-between gap-3">
+                                <h3 className="min-w-0 text-sm font-bold text-slate-blue uppercase">Camera trong nhóm ({detail.devices.length})</h3>
+                                <button onClick={() => setModal('add')} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-action-blue text-white"><Plus className="w-3.5 h-3.5" />Thêm camera</button>
                             </div>
                             {detail.devices.length === 0 ? (
                                 <p className="mt-3 text-sm text-slate-500">Nhóm chưa có camera.</p>

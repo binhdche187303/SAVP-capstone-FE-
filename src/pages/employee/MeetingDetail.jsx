@@ -1533,23 +1533,23 @@ const EmployeeMeetingDetail = () => {
                 {/* Bottom: Media & Recording & Transcript */}
                 <div className="w-full space-y-4 mt-6">
                     {/* Tabs cho Right Panel */}
-                    <div className="flex border-b border-platinum-tint bg-white rounded-t-2xl px-2 pt-2">
+                    <div className="flex border-b border-platinum-tint bg-white rounded-t-2xl px-2 pt-2 overflow-x-auto [scrollbar-width:none]">
                         <button
                             onClick={() => setActiveRightTab('transcript')}
-                            className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors ${activeRightTab === 'transcript' ? 'border-action-blue text-action-blue' : 'border-transparent text-slate-blue hover:text-midnight-indigo'}`}
+                            className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 transition-colors ${activeRightTab === 'transcript' ? 'border-action-blue text-action-blue' : 'border-transparent text-slate-blue hover:text-midnight-indigo'}`}
                         >
                             Bản ghi chữ (STT)
                         </button>
                         <button
                             onClick={() => setActiveRightTab('minutes')}
-                            className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors ${activeRightTab === 'minutes' ? 'border-action-blue text-action-blue' : 'border-transparent text-slate-blue hover:text-midnight-indigo'}`}
+                            className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 transition-colors ${activeRightTab === 'minutes' ? 'border-action-blue text-action-blue' : 'border-transparent text-slate-blue hover:text-midnight-indigo'}`}
                         >
                             Biên bản (AI)
                         </button>
                         {isCompleted && (
                             <button
                                 onClick={handleOpenPresenceTab}
-                                className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors ${activeRightTab === 'presence' ? 'border-action-blue text-action-blue' : 'border-transparent text-slate-blue hover:text-midnight-indigo'}`}
+                                className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 transition-colors ${activeRightTab === 'presence' ? 'border-action-blue text-action-blue' : 'border-transparent text-slate-blue hover:text-midnight-indigo'}`}
                             >
                                 {isHost ? 'Thời lượng tham dự (Host)' : 'Thời lượng tham dự'}
                             </button>
@@ -1557,7 +1557,7 @@ const EmployeeMeetingDetail = () => {
                         {isCompleted && (
                             <button
                                 onClick={() => setActiveRightTab('attendance')}
-                                className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors ${activeRightTab === 'attendance' ? 'border-action-blue text-action-blue' : 'border-transparent text-slate-blue hover:text-midnight-indigo'}`}
+                                className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 transition-colors ${activeRightTab === 'attendance' ? 'border-action-blue text-action-blue' : 'border-transparent text-slate-blue hover:text-midnight-indigo'}`}
                             >
                                 Tình trạng điểm danh
                             </button>
