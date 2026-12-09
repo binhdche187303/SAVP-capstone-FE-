@@ -1,7 +1,7 @@
 import SchoolFooter from '../../components/common/SchoolFooter';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BellRing, Car, ChevronDown, History, KeyRound, Map as MapIcon, LogOut, Menu, Shield, ShieldAlert, User, UserCheck, UserRound, Video, X } from 'lucide-react';
+import { AlertTriangle, Bell, BellRing, LayoutGrid, Monitor, Search, Car, ChevronDown, History, KeyRound, Map as MapIcon, LogOut, Menu, Shield, ShieldAlert, User, UserCheck, UserRound, Video, X } from 'lucide-react';
 import logo from '../../assets/images/logo.png';
 import UserAvatar from '../../components/common/UserAvatar';
 import NotificationBell from '../../components/common/NotificationBell';
@@ -13,6 +13,7 @@ import { filterStaticNavigation } from '../../utils/buildDynamicNavigation';
 import Tr from '../../i18n/Tr';
 import LanguageSwitcher from '../../i18n/LanguageSwitcher';
 
+import { BRAND_SHORT, BRAND_TAGLINE } from '../../constants/brand';
 // Gom nhóm để thanh menu không tràn sang khu chuông/tài khoản (5 mục cấp 1 thay vì 8).
 const NAV_ITEMS = [
     { to: '/guard', label: 'Trực cổng', icon: Shield, end: true },
@@ -31,8 +32,21 @@ const NAV_ITEMS = [
             { to: '/guard/visitor-alerts', label: 'Cảnh báo khách', icon: UserRound },
         ],
     },
-    { to: '/guard/anpr', label: 'Xe vào ra', icon: Car },
-    { to: '/guard/visitors/desk', label: 'Khách tại cổng', icon: UserCheck },
+    {
+        isDropdown: true, label: 'Ra vào', icon: Car,
+        children: [
+            { to: '/guard/anpr', label: 'Xe vào ra', icon: Car },
+            { to: '/guard/unknown-vehicles', label: 'Xe lạ', icon: AlertTriangle },
+            { to: '/guard/visitors/desk', label: 'Khách tại cổng', icon: UserCheck },
+        ],
+    },
+    {
+        isDropdown: true, label: 'Tiện ích', icon: LayoutGrid,
+        children: [
+            { to: '/guard/user-journey', label: 'Tra cứu người', icon: Search },
+            { to: '/guard/equipments', label: 'Báo hỏng thiết bị', icon: Monitor },
+        ],
+    },
 ];
 
 const topLinkCls = (active) => `h-9 px-3.5 rounded-xl text-sm font-semibold no-underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${active ? 'bg-blue-50 text-action-blue' : 'text-slate-blue hover:bg-cloud-mist hover:text-midnight-indigo'}`;
@@ -125,7 +139,7 @@ const GuardLayout = () => {
                             <div className="w-12 h-12 bg-white flex items-center justify-center shrink-0">
                                 <img src={logo} alt="VISMA IVA" className="w-full h-full object-contain scale-[1.3]" />
                             </div>
-                            <span className="text-midnight-indigo font-bold text-lg tracking-tight hidden xl:block">VISMA IVA</span>
+                            <span className="text-midnight-indigo font-bold text-lg tracking-tight whitespace-nowrap hidden xl:block leading-tight">{BRAND_SHORT}<span className="block text-[11px] font-semibold text-slate-500 tracking-normal leading-tight">{BRAND_TAGLINE}</span></span>
                         </NavLink>
                     </div>
                     <nav aria-label="Điều hướng chính" className="hidden xl:flex flex-1 justify-center items-center gap-1 flex-nowrap min-w-0">

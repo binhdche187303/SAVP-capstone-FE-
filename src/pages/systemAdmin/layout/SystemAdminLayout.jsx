@@ -5,12 +5,13 @@ import {
     RiSettings3Line, RiShieldLine, RiSettings2Line,
     RiCpuLine, RiHardDriveLine, RiMapLine, RiUserUnfollowLine,
     RiLoginBoxLine, RiCameraLine, RiCarLine, RiMapPinLine, RiRouteLine,
-    RiAlertLine, RiMapPin2Line, RiEqualizerLine, RiShieldUserLine,
+    RiAlertLine, RiEqualizerLine, RiShieldUserLine,
     RiFileTextLine, RiMenuLine, RiFileListLine, RiFireLine, RiLayoutMasonryLine, RiFilmLine,
     RiBarChartBoxLine, RiFileChartLine,
     RiUserReceivedLine, RiContactsBookLine,
     RiCalendarScheduleLine, RiMailSendLine, RiHistoryLine, RiPieChartLine, RiTimeLine, RiGroupLine, RiBuilding2Line,
-    RiLayout4Line
+    RiLayout4Line, RiOrganizationChart, RiVideoChatLine, RiComputerLine, RiBriefcaseLine,
+    RiFingerprintLine, RiLineChartLine, RiUserFollowLine, RiTeamLine, RiAwardLine, RiGraduationCapLine
 } from 'react-icons/ri';
 
 import { logout, getCurrentUser } from '../../../service/authService';
@@ -20,6 +21,7 @@ import ChangePasswordModal from '../../../components/auth/ChangePasswordModal';
 import { buildDynamicNavigation, filterStaticNavigation } from '../../../utils/buildDynamicNavigation';
 import SystemAdminSidebar from './SystemAdminSidebar';
 
+import { BRAND_SHORT, BRAND_TAGLINE } from '../../../constants/brand';
 const STATIC_NAVIGATION_ITEMS = [
     {
         label: 'Bảng điều khiển',
@@ -44,11 +46,22 @@ const STATIC_NAVIGATION_ITEMS = [
         icon: RiCpuLine,
         children: [
             { label: 'Thiết bị IoT',                  to: '/system-admin/devices',              icon: RiHardDriveLine },
+            { label: 'Khu vực giám sát',              to: '/system-admin/zones',                icon: RiMapLine },
+            { label: 'Nhóm camera',                   to: '/system-admin/camera-groups',        icon: RiGroupLine, requiredPermission: 'iot.camera_group.read' },
             { label: 'Sơ đồ lắp đặt camera',          to: '/system-admin/camera-layout',        icon: RiLayoutMasonryLine },
             { label: 'Sơ đồ camera 3D',               to: '/system-admin/camera-map-3d',        icon: RiBuilding2Line },
-            { label: 'Nhóm camera',                  to: '/system-admin/camera-groups',        icon: RiGroupLine, requiredPermission: 'iot.camera_group.read' },
             { label: 'Ghi hình & lưu trữ',            to: '/system-admin/camera-recording',     icon: RiFilmLine },
-            { label: 'Khu vực giám sát',              to: '/system-admin/zones',                icon: RiMapLine },
+        ],
+    },
+    {
+        label: 'Tổ chức',
+        isDropdown: true,
+        icon: RiOrganizationChart,
+        children: [
+            { label: 'Phòng họp',                     to: '/system-admin/rooms',                icon: RiVideoChatLine },
+            { label: 'Trang thiết bị',                to: '/system-admin/equipments',           icon: RiComputerLine },
+            { label: 'Phòng ban',                     to: '/system-admin/departments',          icon: RiBriefcaseLine },
+            { label: 'Danh sách định danh',           to: '/system-admin/biometric-submissions', icon: RiFingerprintLine },
         ],
     },
     {
@@ -60,6 +73,9 @@ const STATIC_NAVIGATION_ITEMS = [
             { label: 'Nhật ký ra/vào phòng',          to: '/system-admin/room-access-logs',     icon: RiLoginBoxLine },
             { label: 'Đăng ký phương tiện',           to: '/system-admin/vehicle-registrations',icon: RiFileTextLine },
             { label: 'Danh sách biển số giám sát',    to: '/system-admin/vehicle-control-list', icon: RiCarLine },
+            { label: 'Quản lý khách',                 to: '/system-admin/visitors', end: true,  icon: RiContactsBookLine },
+            { label: 'Lịch sử khách',                 to: '/system-admin/visitors/history',     icon: RiHistoryLine },
+            { label: 'Thống kê khách',                to: '/system-admin/visitors/stats',       icon: RiPieChartLine },
         ],
     },
     {
@@ -71,27 +87,30 @@ const STATIC_NAVIGATION_ITEMS = [
             { label: 'Quy tắc cảnh báo',              to: '/system-admin/alert-rules',          icon: RiEqualizerLine },
             { label: 'Người lạ',                      to: '/system-admin/strangers',            icon: RiUserUnfollowLine },
             { label: 'Danh sách người giám sát',      to: '/system-admin/person-control-list',  icon: RiShieldUserLine },
-        ],
-    },
-    {
-        label: 'Giám sát khuôn viên',
-        isDropdown: true,
-        icon: RiMapPin2Line,
-        children: [
             { label: 'Hiện diện khuôn viên',          to: '/system-admin/gate-presence',        icon: RiTimeLine },
             { label: 'Lịch sử di chuyển',             to: '/system-admin/user-journey',         icon: RiMapPinLine },
             { label: 'Truy vết theo camera / khu vực', to: '/system-admin/camera-trace',        icon: RiRouteLine, requiredPermission: 'zones.gate_log.read' },
+        ],
+    },
+    {
+        label: 'Phân tích',
+        isDropdown: true,
+        icon: RiLineChartLine,
+        children: [
+            { label: 'Hiệu suất phòng họp',           to: '/system-admin/room-analytics',       icon: RiPieChartLine },
             { label: 'Lưu lượng & Heatmap',           to: '/system-admin/zone-traffic',         icon: RiFireLine },
         ],
     },
     {
-        label: 'Khách',
+        label: 'Chuyên cần',
         isDropdown: true,
-        icon: RiUserReceivedLine,
+        icon: RiUserFollowLine,
         children: [
-            { label: 'Quản lý khách',                 to: '/system-admin/visitors', end: true,  icon: RiContactsBookLine },
-            { label: 'Lịch sử khách',                 to: '/system-admin/visitors/history',     icon: RiHistoryLine },
-            { label: 'Thống kê khách',                to: '/system-admin/visitors/stats',       icon: RiPieChartLine },
+            { label: 'Tỷ lệ đúng giờ',                to: '/system-admin/attendance-analytics', icon: RiTimeLine },
+            { label: 'Chuyên cần phòng ban',          to: '/system-admin/meeting-attendance',   icon: RiTeamLine },
+            { label: 'Điểm chuyên cần cuộc họp',      to: '/system-admin/attendance-points',    icon: RiAwardLine },
+            { label: 'Chuyên cần lớp học',            to: '/system-admin/class-attendance',     icon: RiGraduationCapLine },
+            { label: 'Cấu hình điểm danh',            to: '/system-admin/attendance-config',    icon: RiEqualizerLine },
         ],
     },
     {
@@ -179,7 +198,7 @@ const SystemAdminLayout = () => {
                 <header className="lg:hidden flex items-center justify-between bg-white border-b border-platinum-tint px-4 py-3 shrink-0">
                     <div className="flex items-center gap-2">
                         <img src={logo} alt="Logo" className="w-8 h-8 object-contain" />
-                        <span className="font-bold text-midnight-indigo tracking-tight">VISMA IVA</span>
+                        <span className="font-bold text-midnight-indigo tracking-tight whitespace-nowrap leading-tight">{BRAND_SHORT}<span className="block text-[11px] font-semibold text-slate-500 tracking-normal leading-tight">{BRAND_TAGLINE}</span></span>
                     </div>
                     <button 
                         onClick={() => setIsMobileSidebarOpen(true)} 

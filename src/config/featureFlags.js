@@ -29,6 +29,13 @@ export const MEETING_CALENDAR_MOCK_ENABLED = process.env.NODE_ENV !== 'productio
  * route và trang BookMeeting luôn giữ nguyên.
  */
 export const MEETING_BOOKING_ENABLED = true;
+
+/** Chỉ ẩn UI/điều hướng tính năng họp của giảng viên; giữ nguyên toàn bộ code phía sau. */
+export const TEACHER_MEETING_FEATURES_ENABLED = false;
+/** Ẩn các mục đăng ký họp, tài liệu, biên bản và media ở các role người dùng. */
+export const MEETING_FEATURES_ENABLED = false;
+/** Ẩn chức năng duyệt lịch họp khỏi giao diện và điều hướng. */
+export const MEETING_APPROVALS_ENABLED = false;
 /**
  * Hộp thoại nhắc đăng ký FaceID khi vào hệ thống (BiometricReminderModal).
  * [2026-11-23] BẬT mặc định: ai chưa đăng ký / bị gỡ đều thấy khi vào, đóng được để làm sau

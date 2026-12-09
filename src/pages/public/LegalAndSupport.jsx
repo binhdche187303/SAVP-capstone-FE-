@@ -75,7 +75,7 @@ const LegalAndSupport = () => {
             case 'overview':
                 return (
                     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        <h1 className="text-4xl md:text-5xl font-extrabold text-midnight-indigo tracking-tight mb-4">Chào mừng đến với VISMA IVA!</h1>
+                        <h1 className="text-4xl md:text-5xl font-extrabold text-midnight-indigo tracking-tight mb-4">Chào mừng đến với Hệ thống nhận diện thông minh - VISMA IVA!</h1>
                         <p className="text-slate-blue text-sm mb-10">Ngày hiệu lực: 01 Tháng 08, 2026</p>
                         
                         <div className="prose prose-slate max-w-none prose-headings:text-midnight-indigo prose-a:text-action-blue hover:prose-a:text-blue-700">

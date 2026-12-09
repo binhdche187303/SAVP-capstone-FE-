@@ -253,7 +253,7 @@ const Login = () => {
                 </div>
 
                 {/* Logo góc trái */}
-                <div className="max-lg:justify-center absolute left-0 top-0 z-10 flex w-full select-none items-center gap-2 px-12 py-4 lg:fixed lg:p-3 lg:pt-1">
+                <div className="pointer-events-none max-lg:justify-center absolute left-0 top-0 z-10 flex w-full select-none items-center gap-2 px-12 py-4 lg:fixed lg:p-3 lg:pt-1">
                     <img src="/images/login/UEL_LogoWhite.png" width="1739" height="473" decoding="async" className="h-full w-full max-w-72 object-cover md:max-w-xs lg:max-w-[350px]" alt="UEL logo" />
                 </div>
 
@@ -269,7 +269,7 @@ const Login = () => {
                                     </div>
                                     <div className="min-w-0 leading-tight">
                                         <p className="text-xl font-bold tracking-tight text-[#144e8c]">VISMA IVA</p>
-                                        <p className="text-xs font-medium text-gray-500">Intelligent Video Analytics</p>
+                                        <p className="text-xs font-medium text-gray-500">Hệ thống nhận diện thông minh</p>
                                     </div>
                                     <LanguageSwitcher className="ml-auto" />
                                 </div>

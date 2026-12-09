@@ -1,32 +1,23 @@
 import LoadingState from '../../components/common/LoadingState';
 import PersonalAttendancePoints, { usePersonalAttendancePoints } from './PersonalAttendancePoints';
-import QuickShortcutCard from '../../components/common/QuickShortcutCard';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import CalendarRangePresets, { calendarRange } from '../../components/common/CalendarRangePresets';
 import './PersonalStatistics.css';
-import PaginatedCollection from '../../components/common/PaginatedCollection';
 import StatisticGrid from '../../components/common/StatisticGrid';
 import StatisticCard from '../../components/common/StatisticCard';
-import { AlertCircle, BarChart2, Award, Calendar, CheckCircle, ClipboardCheck, Clock, PlusCircle, ShieldAlert, TrendingUp, User, Video } from 'lucide-react';
+import { AlertCircle, BarChart2, Award, Calendar, CheckCircle, Clock, TrendingUp, User, Video } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend, Label } from 'recharts';
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import DashboardBanner from '../../components/common/DashboardBanner';
-import { getEmployeeSummary } from '../../service/campusService';
+import EmployeeTodayOverview from './EmployeeTodayOverview';
 import { getPendingMeetingRequests } from '../../service/managerServices';
 import { getCurrentUser } from '../../service/authService';
-import { getMySchedule, getMyAttendanceStats } from '../../service/employeeServices';
-import { MEETING_BOOKING_ENABLED } from '../../config/featureFlags';
+import { getMyAttendanceStats } from '../../service/employeeServices';
 
 const PIE_COLORS = ['#22c55e', '#f59e0b', '#ef4444'];
-
-const toVNTime = (iso) => {
-    if (!iso) return '—';
-    try { return new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }); }
-    catch { return '—'; }
-};
 
 const containerVariants = {
     hidden: { opacity: 0 },
@@ -64,10 +55,6 @@ const EmployeeHomePage = ({ view = 'overview' }) => {
 
     const activeTab = view;
 
-    // Overview states
-    const [upcomingMeetings, setUpcomingMeetings] = useState([]);
-    const [upcomingCount, setUpcomingCount] = useState(null);
-    const [scheduleLoading, setScheduleLoading] = useState(true);
     // Văn thư đơn vị (quyền meeting_request.read cấp theo cờ is_unit_clerk): đếm lịch đơn vị đang chờ duyệt.
     const [pendingApprovals, setPendingApprovals] = useState(null); // null = không phải văn thư
     useEffect(() => {
@@ -84,11 +71,6 @@ const EmployeeHomePage = ({ view = 'overview' }) => {
         })();
         return () => { alive = false; };
     }, []);
-    const [scheduleError, setScheduleError] = useState(false);
-
-    // Campus summary (CDB-RS-001: GET /campus-dashboard/employee-summary)
-    const [campusSummary, setCampusSummary] = useState(null);
-    const [campusSummaryLoading, setCampusSummaryLoading] = useState(true);
 
     // Analytics tab state
     const [analyticsRange, setAnalyticsRange] = useState(() => calendarRange('month'));
@@ -103,112 +85,6 @@ const EmployeeHomePage = ({ view = 'overview' }) => {
 
 
 
-    // Load the number of meetings today.
-    // Chỉ tab overview hiển thị thẻ "Họp trong ngày"; tab analytics (vd. /teacher/personal-statistics)
-    // không gọi API này — GV không có campus_dashboard.employee_summary.read nên sẽ bị toast 403.
-    useEffect(() => {
-        if (activeTab !== 'overview') return undefined;
-        let isMounted = true;
-        setCampusSummaryLoading(true);
-        getEmployeeSummary()
-            .then((res) => {
-                if (isMounted && res?.success) {
-                    setCampusSummary(res.data);
-                }
-            })
-            .catch(() => {
-                // Giữ campusSummary = null, UI tự hiện fallback/empty-state bên dưới
-            })
-            .finally(() => {
-                if (isMounted) setCampusSummaryLoading(false);
-            });
-        return () => { isMounted = false; };
-    }, [activeTab]);
-
-    // Load Overview Data
-    useEffect(() => {
-        let isMounted = true;
-        const now = new Date();
-
-        // Tính ngày 7 ngày sau (dùng setDate chuẩn hơn cộng ms)
-        const nextWeek = new Date(now);
-        nextWeek.setDate(now.getDate() + 7);
-
-        // Hàm format thành ISO 8601 Full Timestamp (Local Timezone)
-        const formatFullTimestamp = (d, setEndOfDay = false) => {
-            const targetDate = new Date(d);
-
-            if (setEndOfDay) {
-                targetDate.setHours(23, 59, 59, 0);
-            } else {
-                targetDate.setHours(0, 0, 0, 0);
-            }
-
-            const pad = (n) => String(n).padStart(2, '0');
-
-            const year = targetDate.getFullYear();
-            const month = pad(targetDate.getMonth() + 1);
-            const day = pad(targetDate.getDate());
-            const hours = pad(targetDate.getHours());
-            const minutes = pad(targetDate.getMinutes());
-            const seconds = pad(targetDate.getSeconds());
-
-            // Lấy offset múi giờ thiết bị (ví dụ: UTC+7 sẽ ra '+07:00')
-            const tzo = -targetDate.getTimezoneOffset();
-            const diffSign = tzo >= 0 ? '+' : '-';
-            const tzHours = pad(Math.floor(Math.abs(tzo) / 60));
-            const tzMinutes = pad(Math.abs(tzo) % 60);
-            const timezone = `${diffSign}${tzHours}:${tzMinutes}`;
-
-            return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${timezone}`;
-        };
-
-        // Gọi hàm getMySchedule
-        getMySchedule({
-            from: formatFullTimestamp(now, false),      // "2026-08-03T00:00:00+07:00"
-            to: formatFullTimestamp(nextWeek, true),     // "2026-08-10T23:59:59+07:00"
-            view: 'month',
-            status: ['scheduled', 'in_progress']
-        })
-            .then(res => {
-                if (isMounted && res?.success && res.data) {
-                    const dataList = Array.isArray(res.data) ? res.data : (res.data.items || []);
-                    const mapped = dataList.map(m => {
-                        const hostName = m.host?.fullName || m.host?.full_name || m.hostName || m.host_name || 'Người tổ chức';
-                        return {
-                            id: m.meetingId || m.id || m._id,
-                            title: m.title || m.meetingTitle || 'Không có tiêu đề',
-                            room: m.room?.roomName || m.room?.name || 'Phòng trực tuyến',
-                            host: hostName,
-                            startTime: m.startTime || m.start_time,
-                            endTime: m.endTime || m.end_time,
-                            recordingEnabled: m.recordingEnabled || m.is_recording_enabled || false,
-                            consentStatus: m.myConsentStatus || m.consentStatus || null,
-                            status: m.status?.toLowerCase() || 'scheduled'
-                        };
-                    });
-
-                    const now = new Date();
-                    const upcoming = mapped
-                        .filter(m => new Date(m.startTime) >= now && new Date(m.startTime) <= nextWeek)
-                        .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
-
-                    setUpcomingCount(upcoming.length);
-                    setUpcomingMeetings(upcoming.slice(0, 5));
-                } else if (isMounted) {
-                    setScheduleError(true);
-                }
-            })
-            .catch(err => {
-                console.error("Failed to fetch upcoming meetings", err);
-                if (isMounted) setScheduleError(true);
-            })
-            .finally(() => {
-                if (isMounted) setScheduleLoading(false);
-            });
-
-        return () => { isMounted = false; };
-    }, []);
 
     // Lazy-load analytics khi chuyển sang tab analytics
     useEffect(() => {
@@ -268,7 +144,7 @@ const EmployeeHomePage = ({ view = 'overview' }) => {
             variants={containerVariants}
             initial="hidden"
             animate="show"
-            className="space-y-8"
+            className="space-y-6"
         >
             {/* Success Toast */}
             <AnimatePresence>
@@ -303,188 +179,7 @@ const EmployeeHomePage = ({ view = 'overview' }) => {
                         transition={{ duration: 0.2 }}
                         className="space-y-8"
                     >
-                        {/* Quick Status Bar */}
-                        <StatisticGrid columns={pendingApprovals === null ? 3 : 4} className={`grid grid-cols-1 gap-4 ${pendingApprovals === null ? 'md:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-4'}`}>
-                            {/* Card: Lịch chờ duyệt — chỉ văn thư đơn vị */}
-                            {pendingApprovals !== null && (
-                                <StatisticCard label="Lịch chờ duyệt" value={pendingApprovals} icon={ClipboardCheck}
-                                    helper={pendingApprovals > 0 ? 'lịch họp đơn vị đang chờ bạn duyệt' : 'Không có lịch nào đang chờ'}
-                                    to="/employee/meeting-approvals" />
-                            )}
-                            {/* Card: Họp trong ngày */}
-                            <StatisticCard label="Họp trong ngày" value={campusSummaryLoading ? '—' : (campusSummary?.meetingsToday ?? 0)} icon={Clock} helper="cuộc họp" />
-
-                            <StatisticCard
-                                label="Họp trong 7 ngày tới"
-                                value={scheduleError ? '—' : upcomingCount}
-                                loading={scheduleLoading}
-                                icon={Calendar}
-                                helper={scheduleError ? 'Chưa tải được lịch họp' : 'cuộc họp sắp bắt đầu'}
-                                to="/employee/schedule"
-                            />
-                            <StatisticCard
-                                label="Cuộc họp kế tiếp"
-                                compactValue
-                                loading={scheduleLoading}
-                                icon={Clock}
-                                value={scheduleError ? 'Chưa tải được lịch họp' : upcomingMeetings[0]?.title || 'Chưa có lịch họp'}
-                                helper={upcomingMeetings[0]
-                                    ? `${new Date(upcomingMeetings[0].startTime).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} · ${toVNTime(upcomingMeetings[0].startTime)} · ${upcomingMeetings[0].room}`
-                                    : 'Trong 7 ngày tới'}
-                                to={upcomingMeetings[0]?.id ? `/employee/meeting/${upcomingMeetings[0].id}` : '/employee/schedule'}
-                            />
-                        </StatisticGrid>
-
-                        {/* Quick Shortcuts */}
-                        <div className="space-y-4">
-                            <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2">
-                                Lối tắt chức năng nhanh
-                            </h2>
-                            <div className={`grid grid-cols-1 sm:grid-cols-2 ${MEETING_BOOKING_ENABLED ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
-                                {MEETING_BOOKING_ENABLED && (
-                                <QuickShortcutCard
-                                    onClick={() => navigate('/employee/book')}
-                                    icon={PlusCircle}
-                                    tone="blue"
-                                    title="Đăng ký họp"
-                                    description="Lên lịch cuộc họp mới và đặt phòng họp theo kế hoạch."
-                                    action="Tạo lịch họp ngay"
-                                />
-                                )}
-
-                                <QuickShortcutCard
-                                    onClick={() => navigate('/employee/schedule')}
-                                    icon={Calendar}
-                                    tone="indigo"
-                                    title="Lịch họp cá nhân"
-                                    description="Theo dõi và quản lý lịch trình các cuộc họp cá nhân của bạn."
-                                    action="Xem lịch trình"
-                                />
-
-                                <QuickShortcutCard
-                                    onClick={() => navigate('/employee/face-register')}
-                                    icon={User}
-                                    tone="emerald"
-                                    title="Đăng ký khuôn mặt"
-                                    description="Cập nhật dữ liệu khuôn mặt phục vụ điểm danh thông minh bằng Camera AI."
-                                    action="Đăng ký ngay"
-                                />
-
-                                <QuickShortcutCard
-                                    onClick={() => navigate('/employee/recordings')}
-                                    icon={Video}
-                                    tone="amber"
-                                    title="Bản ghi & Tài liệu"
-                                    description="Tra cứu video ghi âm, ghi hình và tài liệu tóm tắt cuộc họp."
-                                    action="Xem bản ghi"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Upcoming Meetings & Consents */}
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                            <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-platinum-tint shadow-sm">
-                                <div className="flex justify-between items-center mb-6">
-                                    <div>
-                                        <h2 className="text-base font-bold text-midnight-indigo">Cuộc họp sắp tới</h2>
-                                        <p className="text-xs text-slate-blue">Các lịch họp được lên lịch sắp tới của bạn</p>
-                                    </div>
-                                    <span data-ui-text="primary"
-                                        onClick={() => navigate('/employee/schedule')}
-                                        className="text-xs font-bold text-action-blue hover:underline cursor-pointer"
-                                    >
-                                        Xem tất cả
-                                    </span>
-                                </div>
-
-                                <PaginatedCollection items={upcomingMeetings} itemLabel="cuộc họp">
-{(camaiPageItems, camaiStartIndex) => (
-<div className="space-y-4">
-                                    {upcomingMeetings.length > 0 ? (
-                                        camaiPageItems.map((camaiRecord, camaiIndex) => (meet => (
-                                            <div
-                                                key={meet.id}
-                                                onClick={() => navigate(`/employee/meeting/${meet.id}`)}
-                                                className="p-4 rounded-xl border border-platinum-tint/60 hover:bg-cloud-mist/10 transition-colors flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 cursor-pointer hover:border-action-blue/30"
-                                            >
-                                                <div className="space-y-1.5">
-                                                    <div className="flex items-center gap-2">
-                                                        <span data-ui-text="badge" className="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-action-blue">
-                                                            {meet.room}
-                                                        </span>
-                                                        {meet.status === 'pending_approval' && (
-                                                            <span data-ui-text="badge" className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200">
-                                                                Chờ duyệt
-                                                            </span>
-                                                        )}
-                                                        {meet.status === 'draft' && (
-                                                            <span data-ui-text="badge" className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-50 text-slate-600 border border-slate-200">
-                                                                Bản nháp
-                                                            </span>
-                                                        )}
-                                                        {meet.status === 'in_progress' && (
-                                                            <span data-ui-text="badge" className="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
-                                                                Đang diễn ra
-                                                            </span>
-                                                        )}
-                                                        {meet.recordingEnabled && (
-                                                            <span data-ui-text="badge" className="text-[11px] font-bold px-2 py-0.5 rounded bg-red-50 text-red-600 flex items-center gap-1">
-                                                                <Video className="w-3 h-3" /> Ghi hình
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <h4 data-ui-text="primary" className="font-bold text-midnight-indigo text-sm sm:text-base">
-                                                        {meet.title}
-                                                    </h4>
-                                                    <div className="flex items-center gap-4 text-xs text-slate-blue font-medium">
-                                                        <span className="flex items-center gap-1">
-                                                            <Clock className="w-3.5 h-3.5" />
-                                                            {new Date(meet.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} - {new Date(meet.endTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ({new Date(meet.startTime).toLocaleDateString('vi-VN')})
-                                                        </span>
-                                                        <span>Chủ trì: <strong>{meet.host}</strong></span>
-                                                    </div>
-                                                </div>
-                                                {/* Nút Consent ghi hình đã ẩn tạm: FE chưa có API/bảng lưu trạng thái
-                                                    consent theo participant ở BE, bấm chỉ set local state rồi mất khi
-                                                    reload. Bật lại khi có endpoint thật. */}
-                                            </div>
-                                        ))(camaiRecord, camaiStartIndex + camaiIndex, (upcomingMeetings)))
-                                    ) : (
-                                        <div className="py-12 flex flex-col items-center justify-center text-center bg-cloud-mist/30 rounded-xl border border-dashed border-outline-gray/60">
-                                            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-4">
-                                                <Calendar className="w-8 h-8 text-action-blue/50" />
-                                            </div>
-                                            <h4 className="text-sm font-extrabold text-midnight-indigo mb-1">Không có cuộc họp nào</h4>
-                                            <p className="text-xs text-slate-blue max-w-xs leading-relaxed">
-                                                Tuyệt vời! Bạn không có lịch họp nào sắp tới. Hãy dành thời gian này để tập trung hoàn thành các công việc quan trọng nhé.
-                                            </p>
-                                        </div>
-                                    )}
-                                </div>
-)}
-</PaginatedCollection>
-                            </div>
-
-                            <div className="self-start bg-gradient-to-br from-indigo-900 to-purple-950 p-5 rounded-2xl text-white shadow-sm flex flex-col">
-                                <div>
-                                    <h3 className="font-bold text-base mb-2 flex items-center gap-2">
-                                        <ShieldAlert className="w-5 h-5 text-amber-400" />
-                                        Chính sách quyền riêng tư (PDPA)
-                                    </h3>
-                                    <p className="text-xs text-indigo-200 leading-relaxed mb-4">
-                                        Hệ thống VISMA IVA cam kết bảo mật thông tin cá nhân của người dùng. Mọi video cuộc họp (Recording) sẽ chỉ được kích hoạt ghi hình khi có sự đồng ý (Consent) của tất cả thành viên bắt buộc tham dự.
-                                    </p>
-                                    <ul className="text-xs text-indigo-200 space-y-2 list-disc list-inside">
-                                        <li>Face data gốc KHÔNG được lưu trên hệ thống backend VISMA IVA.</li>
-                                        <li>Lịch sử điểm danh được mã hóa và lưu trữ vì mục đích thống kê.</li>
-                                        <li>Bản ghi hình cuộc họp được tự động xóa sau 90 ngày.</li>
-                                    </ul>
-                                </div>
-                                <div data-ui-text="secondary" className="pt-3 border-t border-white/10 mt-4 text-[10px] text-indigo-300 font-mono">
-                                    Quy định bảo vệ dữ liệu cá nhân VN áp dụng
-                                </div>
-                            </div>
-                        </div>
+                        <EmployeeTodayOverview pendingApprovals={pendingApprovals} />
                     </motion.div>
                 ) : (
                     <motion.div

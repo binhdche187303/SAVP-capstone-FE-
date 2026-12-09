@@ -87,7 +87,7 @@ import LegalAndSupport from '../pages/public/LegalAndSupport';
 import GuestJoin from '../pages/guest/GuestJoin';
 import GuestMeeting from '../pages/guest/GuestMeeting';
 import VisitorGate from '../pages/public/VisitorGate';
-import { VISITOR_MOCK_ENABLED } from '../config/featureFlags';
+import { VISITOR_MOCK_ENABLED, TEACHER_MEETING_FEATURES_ENABLED, MEETING_FEATURES_ENABLED, MEETING_APPROVALS_ENABLED } from '../config/featureFlags';
 import VisitorStatus from '../pages/public/VisitorStatus';
 import VisitorStats from '../pages/shared/visitors/VisitorStats';
 import VisitorHistory from '../pages/shared/visitors/VisitorHistory';
@@ -205,6 +205,18 @@ export const router = [
                 path: 'zone-traffic',
                 element: <ZoneTrafficAnalytics />
             },
+            // SysAdmin có đủ tính năng nghiệp vụ — dùng lại màn của BizAdmin.
+            { path: 'rooms', element: <BusinessRoomManagement /> },
+            { path: 'equipments', element: <EquipmentManagement /> },
+            { path: 'departments', element: <BusinessDepartmentManagement /> },
+            { path: 'calendar-roles', element: <CalendarRolesConfig /> },
+            { path: 'biometric-submissions', element: <BiometricSubmissionsReview /> },
+            { path: 'room-analytics', element: <RoomUsageAnalytics /> },
+            { path: 'attendance-analytics', element: <EmployeeOnTimeAnalytics /> },
+            { path: 'meeting-attendance', element: <MeetingAttendanceAdmin /> },
+            { path: 'attendance-points', element: <AttendancePenaltyReport /> },
+            { path: 'class-attendance', element: <ClassAttendanceAnalytics /> },
+            { path: 'attendance-config', element: <AttendanceViolationConfig /> },
             {
                 // Gộp vào sơ đồ camera 3D — giữ đường dẫn cũ cho bookmark.
                 path: 'campus-map',
@@ -385,12 +397,12 @@ export const router = [
                 element: <Notifications />
             },
             {
-                path: 'meeting/:id',
-                element: <MeetingDetailRoute />
-            },
-            {
                 path: 'in-meeting/:id',
                 element: <InMeetingRoom />
+            },
+            {
+                path: 'meeting/:id',
+                element: <MeetingDetailRoute />
             },
             {
                 path: 'room-analytics',
@@ -486,12 +498,16 @@ export const router = [
                 element: <AttendancePenaltyReport />
             },
             {
+                path: 'personal-statistics',
+                element: <EmployeeHomePage view="analytics" />
+            },
+            {
                 index: true,
                 element: <ManagerHomePage />
             },
             {
                 path: 'book',
-                element: <BookMeeting />
+                element: MEETING_FEATURES_ENABLED ? <BookMeeting /> : <Navigate to="/manager" replace />
             },
             {
                 path: 'schedule',
@@ -519,7 +535,7 @@ export const router = [
             },
             {
                 path: 'meeting-approvals',
-                element: <ManagerMeetingApprovals />
+                element: <Navigate to="/manager" replace />
             },
             {
                 path: 'meeting-attendance',
@@ -531,7 +547,7 @@ export const router = [
             },
             {
                 path: 'recordings',
-                element: <EmployeeRecordings />
+                element: MEETING_FEATURES_ENABLED ? <EmployeeRecordings /> : <Navigate to="/manager" replace />
             },
             {
                 path: 'rooms',
@@ -543,7 +559,9 @@ export const router = [
             },
             {
                 path: 'minutes',
-                element: <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
+                element: MEETING_FEATURES_ENABLED
+                    ? <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
+                    : <Navigate to="/manager" replace />
             },
             {
                 path: 'user-journey',
@@ -618,6 +636,18 @@ export const router = [
                 element: <ANPRManagement guardMode />
             },
             {
+                path: 'unknown-vehicles',
+                element: <ANPRManagement guardMode guardView="unknown" key="guard-unknown" />
+            },
+            {
+                path: 'user-journey',
+                element: <UserJourney />
+            },
+            {
+                path: 'equipments',
+                element: <EmployeeEquipmentReport />
+            },
+            {
                 path: 'visitors/desk',
                 element: <VisitorDesk />
             },
@@ -689,7 +719,7 @@ export const router = [
             // Giảng viên dùng chung các trang cuộc họp / báo hỏng / khách với Nhân viên
             {
                 path: 'book',
-                element: <BookMeeting />
+                element: TEACHER_MEETING_FEATURES_ENABLED ? <BookMeeting /> : <Navigate to="/teacher" replace />
             },
             {
                 path: 'my-schedule',
@@ -700,20 +730,22 @@ export const router = [
                 )
             },
             {
-                path: 'meeting/:id',
-                element: <MeetingDetailRoute />
-            },
-            {
                 path: 'in-meeting/:id',
                 element: <InMeetingRoom />
             },
             {
+                path: 'meeting/:id',
+                element: <MeetingDetailRoute />
+            },
+            {
                 path: 'minutes',
-                element: <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
+                element: TEACHER_MEETING_FEATURES_ENABLED
+                    ? <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
+                    : <Navigate to="/teacher" replace />
             },
             {
                 path: 'meeting-approvals',
-                element: <ProtectedRoute requiredPermission="meeting_request.approve"><ManagerMeetingApprovals /></ProtectedRoute>
+                element: <Navigate to="/teacher" replace />
             },
             {
                 path: 'attendance-points',
@@ -729,7 +761,7 @@ export const router = [
             },
             {
                 path: 'meeting-documents',
-                element: <EmployeeRecordings />
+                element: TEACHER_MEETING_FEATURES_ENABLED ? <EmployeeRecordings /> : <Navigate to="/teacher" replace />
             },
             {
                 path: 'equipments',
@@ -805,16 +837,12 @@ export const router = [
             },
             {
                 path: 'book',
-                element: <BookMeeting />
+                element: MEETING_FEATURES_ENABLED ? <BookMeeting /> : <Navigate to="/employee" replace />
             },
             {
                 // Văn thư đơn vị duyệt lịch (quyền cấp theo cờ is_unit_clerk)
                 path: 'meeting-approvals',
-                element: (
-                    <ProtectedRoute requiredPermission="meeting_request.approve">
-                        <ManagerMeetingApprovals />
-                    </ProtectedRoute>
-                )
+                element: <Navigate to="/employee" replace />
             },
             {
                 path: 'schedule',
@@ -846,7 +874,7 @@ export const router = [
             },
             {
                 path: 'recordings',
-                element: <EmployeeRecordings />
+                element: MEETING_FEATURES_ENABLED ? <EmployeeRecordings /> : <Navigate to="/employee" replace />
             },
             {
                 path: 'rooms',
@@ -858,7 +886,9 @@ export const router = [
             },
             {
                 path: 'minutes',
-                element: <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
+                element: MEETING_FEATURES_ENABLED
+                    ? <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
+                    : <Navigate to="/employee" replace />
             },
             {
                 path: 'user-journey',

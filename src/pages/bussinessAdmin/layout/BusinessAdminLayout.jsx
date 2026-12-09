@@ -23,7 +23,6 @@ import {
     Flame,
     Route,
     GraduationCap,
-    Map as MapIcon,
     FileBarChart,
     UserCheck,
     ClipboardList,
@@ -31,10 +30,10 @@ import {
     History,
     BarChart3,
     SlidersHorizontal,
-    CalendarCog,
     Award
 } from 'lucide-react';
 
+import { BRAND_SHORT, BRAND_TAGLINE } from '../../../constants/brand';
 const STATIC_NAVIGATION_ITEMS = [
     {
         label: 'Tổng quan',
@@ -58,7 +57,6 @@ const STATIC_NAVIGATION_ITEMS = [
         children: [
             { label: 'Người dùng', to: '/business-admin/users', icon: Users },
             { label: 'Phòng ban', to: '/business-admin/departments', icon: Briefcase },
-            { label: 'Vai trò lịch họp', to: '/business-admin/calendar-roles', icon: CalendarCog },
             { label: 'Danh sách định danh', to: '/business-admin/biometric-submissions', icon: Fingerprint },
         ],
     },
@@ -80,7 +78,6 @@ const STATIC_NAVIGATION_ITEMS = [
             { label: 'Hiệu suất phòng họp', to: '/business-admin/room-analytics', icon: PieChart },
             { label: 'Lưu lượng & Heatmap', to: '/business-admin/zone-traffic', icon: Flame },
             { label: 'Truy vết theo camera / khu vực', to: '/business-admin/camera-trace', icon: Route },
-            { label: 'Sơ đồ camera 3D', to: '/business-admin/camera-map-3d', icon: MapIcon },
         ],
     },
     {
@@ -176,7 +173,7 @@ const BusinessAdminLayout = () => {
                 <header className="lg:hidden flex items-center justify-between bg-white border-b border-platinum-tint px-4 py-3 shrink-0">
                     <div className="flex items-center gap-2">
                         <img src={logo} alt="Logo" className="w-8 h-8 object-contain" />
-                        <span className="font-bold text-midnight-indigo tracking-tight">VISMA IVA</span>
+                        <span className="font-bold text-midnight-indigo tracking-tight whitespace-nowrap leading-tight">{BRAND_SHORT}<span className="block text-[11px] font-semibold text-slate-500 tracking-normal leading-tight">{BRAND_TAGLINE}</span></span>
                     </div>
                     <button 
                         onClick={() => setIsMobileSidebarOpen(true)} 

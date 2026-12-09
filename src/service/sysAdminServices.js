@@ -471,9 +471,9 @@ export const markAllNotificationsRead = async () => {
 /**
  * Lấy lịch sử ra vào thô (Raw logs)
  */
-export const getAdminGateAccessLogs = async (params = {}) => {
+export const getAdminGateAccessLogs = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/admin/gate-access-logs${query}`);
+    return await get(`/admin/gate-access-logs${query}`, options);
 };
 
 /**

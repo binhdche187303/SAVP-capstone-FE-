@@ -10,12 +10,13 @@ import UserAvatar from '../../../components/common/UserAvatar';
 import ChangePasswordModal from '../../../components/auth/ChangePasswordModal';
 import NotificationBell from '../../../components/common/NotificationBell';
 import { buildDynamicNavigation, filterStaticNavigation } from '../../../utils/buildDynamicNavigation';
-import { MEETING_BOOKING_ENABLED } from '../../../config/featureFlags';
+import { MEETING_BOOKING_ENABLED, MEETING_FEATURES_ENABLED, MEETING_APPROVALS_ENABLED } from '../../../config/featureFlags';
 import { getLeaderRoleLabel, isSchoolLeader } from '../../../utils/calendarRoleLabel';
 import Tr from '../../../i18n/Tr';
 import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
 
 
+import { BRAND_SHORT, BRAND_TAGLINE } from '../../../constants/brand';
 const chunkArray = (arr, size) => {
     const chunks = [];
     for (let i = 0; i < arr.length; i += size) {
@@ -32,6 +33,17 @@ const STATIC_NAVIGATION_ITEMS = [
         icon: Home,
     },
     {
+        label: 'Báo cáo',
+        isDropdown: true,
+        icon: BarChart2,
+        children: [
+            { label: 'Trung tâm báo cáo', to: '/manager/reports', icon: FileBarChart },
+            { label: 'Chuyên cần phòng ban', to: '/manager/meeting-attendance', icon: Activity },
+            { label: 'Tỷ lệ đúng giờ', to: '/manager/attendance-analytics', icon: Clock },
+            { label: 'Lưu lượng & Heatmap', to: '/manager/zone-traffic', icon: Flame },
+        ],
+    },
+    {
         label: 'Cuộc họp',
         isDropdown: true,
         icon: Calendar,
@@ -43,75 +55,41 @@ const STATIC_NAVIGATION_ITEMS = [
                 requiredPermission: 'schedule.read.self',
             },
             // Ẩn khi MEETING_BOOKING_ENABLED=false — lịch họp đăng ký trên VPĐT, SAVP chỉ hiển thị + điểm danh.
-            ...(MEETING_BOOKING_ENABLED ? [{
+            ...(MEETING_BOOKING_ENABLED && MEETING_FEATURES_ENABLED ? [{
                 label: 'Đăng ký họp',
                 to: '/manager/book',
                 icon: PlusCircle,
             }] : []),
-            {
+            ...(MEETING_APPROVALS_ENABLED ? [{
                 // Cùng nhãn + cùng quyền (meeting_request.approve, khai ở screenRegistry) với Cán bộ / Giảng viên.
                 label: 'Duyệt lịch họp',
                 to: '/manager/meeting-approvals',
                 icon: ClipboardCheck,
-            },
-            {
+            }] : []),
+            ...(MEETING_FEATURES_ENABLED ? [{
                 label: 'Kho biên bản',
                 to: '/manager/minutes',
                 icon: Archive,
-            },
-            {
+            }, {
                 label: 'Tài liệu họp',
                 to: '/manager/recordings',
                 icon: FileText,
-            },
+            }] : []),,
+            { label: 'Điểm chuyên cần cuộc họp', to: '/manager/attendance-points', icon: Award }
         ],
-    },
-    {
-        label: 'Khách của tôi',
-        to: '/manager/my-visitors',
-        icon: UserCheck,
     },
     {
         label: 'Tiện ích',
         isDropdown: true,
         icon: LayoutGrid,
         children: [
+            { label: 'Thống kê cá nhân', to: '/manager/personal-statistics', icon: BarChart2 },
             { label: 'Lịch sử di chuyển', to: '/manager/user-journey', icon: MapPin },
+            { label: 'Khách của tôi', to: '/manager/my-visitors', icon: UserCheck },
             { label: 'Báo hỏng thiết bị', to: '/manager/equipments', icon: Monitor },
         ],
     },
-    {
-        label: 'Báo cáo',
-        isDropdown: true,
-        icon: BarChart2,
-        children: [
-            {
-                label: 'Trung tâm báo cáo',
-                to: '/manager/reports',
-                icon: FileBarChart,
-            },
-            {
-                label: 'Tỷ lệ đúng giờ',
-                to: '/manager/attendance-analytics',
-                icon: Clock,
-            },
-            {
-                label: 'Chuyên cần phòng ban',
-                to: '/manager/meeting-attendance',
-                icon: Activity,
-            },
-            {
-                label: 'Điểm chuyên cần cuộc họp',
-                to: '/manager/attendance-points',
-                icon: Award,
-            },
-            {
-                label: 'Lưu lượng & Heatmap',
-                to: '/manager/zone-traffic',
-                icon: Flame,
-            },
-        ],
-    },
+
 ];
 
 const ManagerLayout = () => {
@@ -232,8 +210,9 @@ const ManagerLayout = () => {
                             <div className="w-12 h-12 bg-white flex items-center justify-center shrink-0">
                                 <img src={logo} alt="VISMA IVA Logo" className="w-full h-full object-contain scale-[1.3]" />
                             </div>
-                            <span className="text-midnight-indigo font-bold text-xl tracking-tight hidden sm:block">
-                                VISMA IVA
+                            <span className="text-midnight-indigo font-bold text-xl tracking-tight whitespace-nowrap hidden sm:block leading-tight">
+                                {BRAND_SHORT}
+                                <span className="hidden lg:block text-[11px] font-semibold text-slate-500 tracking-normal leading-tight">{BRAND_TAGLINE}</span>
                             </span>
                         </NavLink>
 

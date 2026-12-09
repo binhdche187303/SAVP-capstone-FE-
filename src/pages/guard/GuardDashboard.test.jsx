@@ -92,3 +92,30 @@ test('Tiếp nhận mở modal (ghi chú không bắt buộc), gửi kèm ghi ch
     expect(await screen.findByRole('status')).toHaveTextContent('Đã tiếp nhận cảnh báo: Xe lạ · 51A12345');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
+
+test('hiển thị thống kê camera, khách tại cổng và chuyển tab phân bổ theo cổng & mức độ', async () => {
+    getHgCameras.mockResolvedValue({
+        success: true,
+        data: [
+            { id: 'c1', status: 'online', health: { level: 'good' } },
+            { id: 'c2', status: 'online', health: { level: 'weak' } },
+            { id: 'c3', status: 'offline', health: { level: 'offline' } },
+        ],
+    });
+    getDesk.mockResolvedValue({
+        success: true,
+        data: { kpis: { expected: 12, arrived: 8, onSite: 5, overstay: 1 } },
+    });
+
+    render(<MemoryRouter initialEntries={['/guard']}><GuardDashboard /></MemoryRouter>);
+
+    expect(await screen.findByText('67% Online')).toBeInTheDocument();
+    expect(screen.getByText(/Camera trực tuyến: 2\/3/)).toBeInTheDocument();
+    expect(screen.getByText('1 quá giờ')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Theo cổng & mức độ' }));
+    const analytics = within(screen.getByRole('region', { name: 'Thống kê lưu lượng và cảnh báo hôm nay' }));
+    expect(await analytics.findByText('Cổng chính')).toBeInTheDocument();
+    expect(analytics.getByText('Cảnh báo mở theo mức độ')).toBeInTheDocument();
+    expect(analytics.getByText('Nghiêm trọng')).toBeInTheDocument();
+});

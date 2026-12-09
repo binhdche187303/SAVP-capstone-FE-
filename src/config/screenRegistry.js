@@ -50,10 +50,10 @@ export const SCREENS = [
         'anpr.vehicle.admin_register', 'account.role.read'] },
     { key: 'roles', label: 'Vai trò & Phân quyền', paths: { 'system-admin': '/system-admin/roles-permissions' }, permission: 'account.role.read',
         covers: ['account.role.create', 'account.role.update', 'account.role.delete', 'admin.manage_permissions', 'permission.read'] },
-    { key: 'departments', label: 'Phòng ban', paths: { 'business-admin': '/business-admin/departments' }, permission: 'department.read',
+    { key: 'departments', label: 'Phòng ban', paths: { 'business-admin': '/business-admin/departments', 'system-admin': '/system-admin/departments' }, permission: 'department.read',
         covers: ['department.create', 'department.update', 'department.deactivate'] },
-    { key: 'biometric-review', label: 'Danh sách định danh', paths: { 'business-admin': '/business-admin/biometric-submissions' }, permission: 'account.biometric.review', covers: ['account.biometric.download'] },
-    { key: 'calendar-roles', label: 'Vai trò lịch họp', paths: { 'business-admin': '/business-admin/calendar-roles' }, permission: 'meeting.calendar_role.manage' },
+    { key: 'biometric-review', label: 'Danh sách định danh', paths: { 'business-admin': '/business-admin/biometric-submissions', 'system-admin': '/system-admin/biometric-submissions' }, permission: 'account.biometric.review', covers: ['account.biometric.download'] },
+    { key: 'calendar-roles', label: 'Vai trò lịch họp', paths: { 'business-admin': '/business-admin/calendar-roles', 'system-admin': '/system-admin/calendar-roles' }, permission: 'meeting.calendar_role.manage' },
 
     // ---------- Hệ thống ----------
     { key: 'settings', label: 'Cấu hình hệ thống', paths: { 'system-admin': '/system-admin/settings' }, permission: 'admin.manage_config',
@@ -75,6 +75,7 @@ export const SCREENS = [
     // ---------- Ra vào ----------
     { key: 'anpr', label: 'Kiểm soát ra vào cổng', paths: { 'system-admin': '/system-admin/anpr-management', guard: '/guard/anpr' }, permission: ['anpr.vehicle.history_view', 'gate.access.read'],
         covers: ['anpr.vehicle.unknown_view', 'vehicle_alert.read', 'gate.access.read'] },
+    { key: 'anpr.unknown.guard', label: 'Xe lạ', paths: { guard: '/guard/unknown-vehicles' }, permission: ['anpr.vehicle.unknown_view', 'vehicle_alert.read'] },
     { key: 'room-access-logs', label: 'Nhật ký ra/vào phòng', paths: { 'system-admin': '/system-admin/room-access-logs' }, permission: 'ivss.access_log.read', covers: ['room.booking.read'] },
     { key: 'vehicle-registrations', label: 'Đăng ký phương tiện', paths: { 'system-admin': '/system-admin/vehicle-registrations' }, permission: 'anpr.vehicle.admin_read',
         covers: ['anpr.vehicle.admin_register', 'anpr.vehicle.admin_delete'] },
@@ -95,7 +96,7 @@ export const SCREENS = [
         covers: ['person_control_list.create', 'person_control_list.update', 'person_control_list.delete'] },
 
     // ---------- Giám sát khuôn viên ----------
-    { key: 'user-journey.all', label: 'Lịch sử di chuyển', paths: { 'system-admin': '/system-admin/user-journey', manager: '/manager/user-journey' }, permission: 'zones.gate_log.read' },
+    { key: 'user-journey.all', label: 'Lịch sử di chuyển', paths: { 'system-admin': '/system-admin/user-journey', manager: '/manager/user-journey', guard: '/guard/user-journey' }, permission: 'zones.gate_log.read' },
     { key: 'user-journey.me', label: 'Lịch sử di chuyển của tôi', paths: { employee: '/employee/user-journey', teacher: '/teacher/user-journey' }, permission: null },
     { key: 'camera-trace', label: 'Truy vết theo camera / khu vực', paths: { 'system-admin': '/system-admin/camera-trace', 'business-admin': '/business-admin/camera-trace' }, permission: 'zones.gate_log.read' },
     { key: 'zone-traffic', label: 'Lưu lượng & Heatmap', paths: { 'system-admin': '/system-admin/zone-traffic', 'business-admin': '/business-admin/zone-traffic', manager: '/manager/zone-traffic' }, permission: 'campus_dashboard.traffic.read', covers: ['zones.zone.read', 'iot.camera_group.read'] },
@@ -108,12 +109,12 @@ export const SCREENS = [
     { key: 'my-visitors', label: 'Khách của tôi', paths: { manager: '/manager/my-visitors', employee: '/employee/my-visitors', teacher: '/teacher/my-visitors' }, permission: 'visitor.host.self' },
 
     // ---------- Cơ sở vật chất ----------
-    { key: 'rooms', label: 'Phòng họp', paths: { 'business-admin': '/business-admin/rooms' }, permission: ['room.create', 'room.update', 'room.detail.read'],
+    { key: 'rooms', label: 'Phòng họp', paths: { 'business-admin': '/business-admin/rooms', 'system-admin': '/system-admin/rooms' }, permission: ['room.create', 'room.update', 'room.detail.read'],
         covers: ['room.create', 'room.update', 'room.delete', 'room.detail.read'] },
-    { key: 'equipment.manage', label: 'Trang thiết bị', paths: { 'business-admin': '/business-admin/equipments' }, permission: 'equipment.read',
+    { key: 'equipment.manage', label: 'Trang thiết bị', paths: { 'business-admin': '/business-admin/equipments', 'system-admin': '/system-admin/equipments' }, permission: 'equipment.read',
         covers: ['equipment.create', 'equipment.delete', 'equipment.assign', 'equipment.confirm_fault', 'equipment.resolve_fault', 'equipment.report_fault'] },
-    { key: 'equipment.report', label: 'Báo hỏng thiết bị', paths: { manager: '/manager/equipments', employee: '/employee/equipments', teacher: '/teacher/equipments' }, permission: 'equipment.report_fault', covers: ['equipment.read'] },
-    { key: 'room-analytics', label: 'Hiệu suất phòng họp', paths: { 'business-admin': '/business-admin/room-analytics' }, permission: 'analytics.room.read',
+    { key: 'equipment.report', label: 'Báo hỏng thiết bị', paths: { manager: '/manager/equipments', employee: '/employee/equipments', teacher: '/teacher/equipments', guard: '/guard/equipments' }, permission: 'equipment.report_fault', covers: ['equipment.read'] },
+    { key: 'room-analytics', label: 'Hiệu suất phòng họp', paths: { 'business-admin': '/business-admin/room-analytics', 'system-admin': '/system-admin/room-analytics' }, permission: 'analytics.room.read',
         covers: ['room.utilization.read', 'room.noshow.read', 'room.noshow.release', 'room.noshow.update', 'room.booking.read'] },
 
     // ---------- Cuộc họp ----------
@@ -141,12 +142,12 @@ export const SCREENS = [
             'meeting.minutes.read', 'meeting.minutes.export', 'meeting.minutes.share.read', 'recording.config.create', 'recording.files.read', 'schedule.read.self'] },
 
     // ---------- Chuyên cần ----------
-    { key: 'attendance-analytics', label: 'Tỷ lệ đúng giờ', paths: { 'business-admin': '/business-admin/attendance-analytics', manager: '/manager/attendance-analytics' }, permission: 'analytics.attendance.read' },
-    { key: 'meeting-attendance', label: 'Chuyên cần phòng ban', paths: { 'business-admin': '/business-admin/meeting-attendance', manager: '/manager/meeting-attendance' }, permission: null },
-    { key: 'attendance-points', label: 'Điểm chuyên cần cuộc họp', paths: { 'business-admin': '/business-admin/attendance-points', manager: '/manager/attendance-points', employee: '/employee/attendance-points', teacher: '/teacher/attendance-points' }, permission: null },
-    { key: 'personal-statistics', label: 'Thống kê cá nhân', paths: { employee: '/employee/personal-statistics', teacher: '/teacher/personal-statistics' }, permission: null },
-    { key: 'attendance-config', label: 'Cấu hình điểm danh', paths: { 'business-admin': '/business-admin/attendance-config' }, permission: 'attendance.violation_rule.manage' },
-    { key: 'class-attendance.admin', label: 'Chuyên cần lớp học', paths: { 'business-admin': '/business-admin/class-attendance' }, permission: 'class.attendance.stats.read',
+    { key: 'attendance-analytics', label: 'Tỷ lệ đúng giờ', paths: { 'business-admin': '/business-admin/attendance-analytics', 'system-admin': '/system-admin/attendance-analytics', manager: '/manager/attendance-analytics' }, permission: 'analytics.attendance.read' },
+    { key: 'meeting-attendance', label: 'Chuyên cần phòng ban', paths: { 'business-admin': '/business-admin/meeting-attendance', 'system-admin': '/system-admin/meeting-attendance', manager: '/manager/meeting-attendance' }, permission: null },
+    { key: 'attendance-points', label: 'Điểm chuyên cần cuộc họp', paths: { 'business-admin': '/business-admin/attendance-points', 'system-admin': '/system-admin/attendance-points', manager: '/manager/attendance-points', employee: '/employee/attendance-points', teacher: '/teacher/attendance-points' }, permission: null },
+    { key: 'personal-statistics', label: 'Thống kê cá nhân', paths: { employee: '/employee/personal-statistics', manager: '/manager/personal-statistics', teacher: '/teacher/personal-statistics' }, permission: null },
+    { key: 'attendance-config', label: 'Cấu hình điểm danh', paths: { 'business-admin': '/business-admin/attendance-config', 'system-admin': '/system-admin/attendance-config' }, permission: 'attendance.violation_rule.manage' },
+    { key: 'class-attendance.admin', label: 'Chuyên cần lớp học', paths: { 'business-admin': '/business-admin/class-attendance', 'system-admin': '/system-admin/class-attendance' }, permission: 'class.attendance.stats.read',
         covers: ['class.attendance.export', 'class.attendance.read.all'] },
     { key: 'class-attendance.teacher', label: 'Điểm danh lớp', paths: { teacher: '/teacher/attendance' }, permission: 'class.attendance.manage' },
     { key: 'class-attendance.report', label: 'Bảng chuyên cần', paths: { teacher: '/teacher/attendance-report' }, permission: 'class.attendance.export' },

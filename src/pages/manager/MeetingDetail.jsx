@@ -27,6 +27,7 @@ import { createTranscriptionJob } from '../../service/transcriptionServices';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import toast from '../../utils/toast';
 import { hasPermission } from '../../utils/permissionUtils';
+import { MEETING_FEATURES_ENABLED } from '../../config/featureFlags';
 
 // BE MeetingStatus enum (meeting.entity.ts) có đủ 6 giá trị — trước đây thiếu draft/pending_approval
 // khiến 2 trạng thái này rơi vào nhánh else và bị hiển thị nhầm thành "Đã hủy".
@@ -1317,7 +1318,7 @@ const ManagerMeetingDetail = () => {
                 </div>
 
                 {/* Bottom: Media & Recording & Transcript */}
-                <div className="w-full space-y-4 mt-6">
+                {MEETING_FEATURES_ENABLED && <div className="w-full space-y-4 mt-6">
                     {/* Tabs cho Right Panel */}
                     <div className="flex border-b border-platinum-tint bg-white rounded-t-2xl px-2 pt-2">
                         <button
@@ -1459,7 +1460,7 @@ const ManagerMeetingDetail = () => {
                             transcriptStatus={isCompleted ? 'ready' : 'empty'} 
                         />
                     )}
-                </div>
+                </div>}
 
                 {/* Attendance Board Section */}
                 {meeting && (effectiveStatus !== 'cancelled') && (

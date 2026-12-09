@@ -31,15 +31,15 @@ export const FACE_STATE = {
 // [2026-11-23] Nội dung cam kết PDPA (NĐ 13/2023/NĐ-CP) — giữ nguyên văn bản pháp lý của trang đăng ký cũ.
 const PDPA_COPY = {
     student: {
-        purpose: 'VISMA IVA thu thập hình ảnh khuôn mặt của sinh viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh lớp học tự động, theo dõi chuyên cần và xác thực danh tính khi ra/vào khu vực học tập.',
+        purpose: 'Hệ thống nhận diện thông minh - VISMA IVA thu thập hình ảnh khuôn mặt của sinh viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh lớp học tự động, theo dõi chuyên cần và xác thực danh tính khi ra/vào khu vực học tập.',
         revoke: 'Bất cứ lúc nào, sinh viên có quyền yêu cầu xóa dữ liệu khuôn mặt và hủy liên kết FaceID thông qua bộ phận quản trị hệ thống hoặc đơn vị phụ trách học vụ.',
     },
     teacher: {
-        purpose: 'VISMA IVA thu thập hình ảnh khuôn mặt của giảng viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh lớp học tự động, xác thực giảng viên phụ trách buổi học và kiểm soát ra/vào khu vực học tập.',
+        purpose: 'Hệ thống nhận diện thông minh - VISMA IVA thu thập hình ảnh khuôn mặt của giảng viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh lớp học tự động, xác thực giảng viên phụ trách buổi học và kiểm soát ra/vào khu vực học tập.',
         revoke: 'Bất cứ lúc nào, giảng viên có quyền yêu cầu xóa dữ liệu khuôn mặt và hủy liên kết FaceID thông qua bộ phận quản trị hệ thống hoặc đơn vị phụ trách đào tạo.',
     },
     employee: {
-        purpose: 'VISMA IVA thu thập hình ảnh khuôn mặt của nhân viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh tự động tại cửa phòng họp, kiểm soát ra vào bảo mật và chống giả mạo chấm công.',
+        purpose: 'Hệ thống nhận diện thông minh - VISMA IVA thu thập hình ảnh khuôn mặt của nhân viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh tự động tại cửa phòng họp, kiểm soát ra vào bảo mật và chống giả mạo chấm công.',
         revoke: 'Bất cứ lúc nào, nhân viên có quyền yêu cầu xóa dữ liệu khuôn mặt và hủy liên kết FaceID thông qua bộ phận Quản lý tài nguyên hệ thống hoặc Phòng Nhân sự.',
     },
 };
@@ -290,7 +290,7 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
                         className="mt-1 h-4 w-4 rounded border-platinum-tint text-action-blue focus:ring-action-blue"
                     />
                     <span data-ui-text="secondary" className="text-xs font-medium leading-relaxed text-midnight-indigo">
-                        Tôi đã đọc, hiểu rõ và đồng ý cho phép hệ thống VISMA IVA thu thập, xử lý và lưu trữ dữ liệu sinh trắc học khuôn mặt của tôi cho các mục đích quản lý nêu trên.
+                        Tôi đã đọc, hiểu rõ và đồng ý cho phép Hệ thống nhận diện thông minh - VISMA IVA thu thập, xử lý và lưu trữ dữ liệu sinh trắc học khuôn mặt của tôi cho các mục đích quản lý nêu trên.
                     </span>
                 </label>
                 </div>

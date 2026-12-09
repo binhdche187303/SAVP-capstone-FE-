@@ -116,27 +116,27 @@ export const addInternalParticipant = async (meetingId, data) => {
  * GET /analytics/attendance/on-time-rate/me
  * @param {object} params - { preset: 'week'|'month'|'quarter', from?, to? }
  */
-export const getMyAttendanceStats = async (params = {}) => {
+export const getMyAttendanceStats = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/analytics/attendance/on-time-rate/me${query}`);
+    return await get(`/analytics/attendance/on-time-rate/me${query}`, options);
 };
 
 /**
  * UC-22: Tra cứu lịch trình cá nhân
  * @param {object} params - { from, to, view, status }
  */
-export const getMySchedule = async (params = {}) => {
+export const getMySchedule = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/me/schedule${query}`);
+    return await get(`/me/schedule${query}`, options);
 };
 
 /**
  * Lấy lịch sử cuộc họp cá nhân (hỗ trợ phân trang, phục vụ trang Bản ghi)
  * @param {object} params - { status, page, limit, from, to, q }
  */
-export const getMyMeetingHistory = async (params = {}) => {
+export const getMyMeetingHistory = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/me/meetings/history${query}`);
+    return await get(`/me/meetings/history${query}`, options);
 };
 
 /**

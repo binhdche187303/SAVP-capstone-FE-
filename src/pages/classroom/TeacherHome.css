@@ -1,0 +1,256 @@
+/* Redesigned Teacher Home Dashboard — UEL academic palette,
+   crisp typographic contrast, teaching KPI cards, and class analytics. */
+
+.tch-home-root {
+    --th-ink: #0f172a;
+    --th-body: #334155;
+    --th-muted: #64748b;
+    --th-border: #dce6f2;
+    --th-surface: #ffffff;
+    --th-blue: #144e8c;
+    --th-cyan: #00aeef;
+    --th-emerald: #059669;
+    --th-violet: #7c3aed;
+    --th-amber: #d97706;
+    --th-rose: #dc2626;
+    --th-orange: #f05a23;
+}
+
+.tch-ink { color: var(--th-ink); }
+.tch-body { color: var(--th-body); }
+.tch-muted { color: var(--th-muted); }
+.tch-brand-link { color: var(--th-blue); }
+.tch-brand-link:hover { color: #0f3d70; }
+
+/* Context status strip */
+.tch-context-bar {
+    background: linear-gradient(135deg, #ffffff 0%, #f4f8ff 100%);
+    border: 1px solid var(--th-border);
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(20, 78, 140, 0.05);
+}
+
+/* Color-coded KPI cards */
+.tch-kpi-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--kpi-bg, var(--th-surface));
+    border: 1px solid var(--kpi-border, var(--th-border));
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: var(--kpi-shadow, 0 4px 14px rgba(15, 23, 42, 0.04));
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.tch-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--kpi-shadow-hover, 0 10px 24px rgba(20, 78, 140, 0.09));
+    border-color: var(--kpi-border-hover, #b8cde3);
+}
+
+.tch-kpi-card[data-tone="blue"] {
+    --kpi-bg: linear-gradient(135deg, #f3f8ff 0%, #e6f0ff 100%);
+    --kpi-border: #bfdbfe;
+    --kpi-border-hover: #93c5fd;
+    --kpi-shadow: 0 4px 14px rgba(20, 78, 140, 0.06);
+    --kpi-shadow-hover: 0 10px 24px rgba(20, 78, 140, 0.12);
+    --kpi-icon-bg: linear-gradient(135deg, #144e8c 0%, #0284c7 100%);
+}
+
+.tch-kpi-card[data-tone="violet"] {
+    --kpi-bg: linear-gradient(135deg, #f7f5ff 0%, #ede9fe 100%);
+    --kpi-border: #ddd6fe;
+    --kpi-border-hover: #c4b5fd;
+    --kpi-shadow: 0 4px 14px rgba(124, 58, 237, 0.06);
+    --kpi-shadow-hover: 0 10px 24px rgba(124, 58, 237, 0.12);
+    --kpi-icon-bg: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+}
+
+.tch-kpi-card[data-tone="emerald"] {
+    --kpi-bg: linear-gradient(135deg, #f2fdf7 0%, #e4faee 100%);
+    --kpi-border: #a7f3d0;
+    --kpi-border-hover: #6ee7b7;
+    --kpi-shadow: 0 4px 14px rgba(5, 150, 105, 0.06);
+    --kpi-shadow-hover: 0 10px 24px rgba(5, 150, 105, 0.12);
+    --kpi-icon-bg: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+}
+
+.tch-kpi-card[data-tone="amber"] {
+    --kpi-bg: linear-gradient(135deg, #fffdf2 0%, #fef6d8 100%);
+    --kpi-border: #fde68a;
+    --kpi-border-hover: #fcd34d;
+    --kpi-shadow: 0 4px 14px rgba(217, 119, 6, 0.06);
+    --kpi-shadow-hover: 0 10px 24px rgba(217, 119, 6, 0.12);
+    --kpi-icon-bg: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+}
+
+.tch-kpi-card[data-tone="rose"] {
+    --kpi-bg: linear-gradient(135deg, #fff5f6 0%, #ffeef1 100%);
+    --kpi-border: #fecdd3;
+    --kpi-border-hover: #fda4af;
+    --kpi-shadow: 0 4px 14px rgba(225, 29, 72, 0.06);
+    --kpi-shadow-hover: 0 10px 24px rgba(225, 29, 72, 0.12);
+    --kpi-icon-bg: linear-gradient(135deg, #dc2626 0%, #e11d48 100%);
+}
+
+.tch-kpi-icon {
+    background: var(--kpi-icon-bg);
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
+}
+
+.tch-kpi-label {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.tch-kpi-card .tch-muted {
+    color: #475569;
+}
+
+.tch-kpi-value {
+    color: var(--th-ink);
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Section cards */
+.tch-card {
+    background: var(--th-surface);
+    border: 1px solid var(--th-border);
+    border-radius: 20px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+}
+
+.tch-card-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid #eef2f7;
+    background: linear-gradient(180deg, #fbfdff 0%, #f8fafc 100%);
+}
+
+.tch-card-title {
+    color: var(--th-ink);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.tch-card-subtitle {
+    color: var(--th-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.tch-head-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #ffffff;
+}
+
+/* Segmented pills */
+.tch-segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 12px;
+    background: #eef2f7;
+    border: 1px solid #e2e8f0;
+}
+
+.tch-seg-btn {
+    padding: 5px 10px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.tch-seg-btn:hover {
+    color: #0f172a;
+}
+
+.tch-seg-btn[data-active="true"] {
+    background: #ffffff;
+    color: #144e8c;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+/* Spotlight class banner */
+.tch-spotlight {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #0b2f59 0%, #144e8c 55%, #0d9488 100%);
+    color: #ffffff;
+    padding: 18px 20px;
+    box-shadow: 0 10px 24px rgba(20, 78, 140, 0.2);
+}
+
+.tch-spotlight::after {
+    content: '';
+    position: absolute;
+    right: -36px;
+    top: -36px;
+    width: 150px;
+    height: 150px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(0, 174, 239, 0.35) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.tch-spotlight-btn {
+    background: #ffffff;
+    color: #144e8c;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.tch-spotlight-btn:hover {
+    background: #f0f9ff;
+    transform: translateX(2px);
+}
+
+/* Session item card with left status stripe */
+.tch-session-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tch-session-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--session-stripe, #144e8c);
+}
+
+.tch-session-card[data-state="ongoing"] { --session-stripe: #10b981; border-color: #a7f3d0; background: #f8fffc; }
+.tch-session-card[data-state="upcoming"] { --session-stripe: #144e8c; }
+.tch-session-card[data-state="completed"] { --session-stripe: #94a3b8; }
+.tch-session-card[data-state="cancelled"] { --session-stripe: #ef4444; border-color: #fecaca; background: #fffafa; opacity: 0.72; }
+
+.tch-session-card:hover {
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
