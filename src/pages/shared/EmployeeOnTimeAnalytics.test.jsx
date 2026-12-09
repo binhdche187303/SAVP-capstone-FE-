@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import EmployeeOnTimeAnalytics from './EmployeeOnTimeAnalytics';
-import { getAttendanceAnalytics, getAttendanceUserStats, getDepartments } from '../../service/sysAdminServices';
+import { getAttendanceAnalytics, getAttendanceUserStats, getDepartments, getUsers } from '../../service/sysAdminServices';
 
 jest.mock('../../service/sysAdminServices', () => ({
     getAttendanceAnalytics: jest.fn(), getAttendanceUserStats: jest.fn(),
@@ -68,4 +68,20 @@ test('date fields stay visible for presets and editing a date selects custom', a
     fireEvent.change(from, { target: { value: '2026-01-01' } });
     expect(screen.getByRole('button', { name: 'Tùy chọn', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(getAttendanceUserStats).toHaveBeenLastCalledWith(expect.objectContaining({ preset: 'custom', from: '2026-01-01', to: to.value })));
+});
+
+
+test('employee lookup is scoped to staff in the displayed department and anchored below its input', async () => {
+    getUsers.mockResolvedValue({ success: true, data: [{ id: 'staff-1', fullName: 'Nhân viên đúng đơn vị', email: 'staff@uel.edu.vn' }] });
+    render(<MemoryRouter><EmployeeOnTimeAnalytics /></MemoryRouter>);
+    const input = screen.getByLabelText('Tra cứu nhân sự đi muộn');
+    fireEvent.focus(input);
+    expect(getUsers).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: 'Nhân' } });
+    await waitFor(() => expect(getUsers).toHaveBeenCalledWith(expect.objectContaining({ staffOnly: true, departmentId: 'department-1', search: 'Nhân' })));
+    const list = await screen.findByRole('listbox', { name: 'Nhân sự phù hợp' });
+    expect(list.parentElement).toBe(input.parentElement);
+    expect(list).toHaveStyle({ top: '100%' });
+    fireEvent.change(input, { target: { value: '' } });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 });

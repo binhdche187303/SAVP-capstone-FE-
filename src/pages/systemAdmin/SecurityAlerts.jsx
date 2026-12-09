@@ -808,7 +808,7 @@ const SecurityAlerts = () => {
                                                 {(alert.occurrence_count > 1 || alert.occurrenceCount > 1 || getConversions(alert).length > 0) && (
                                                     <button data-ui-text="action"
                                                         onClick={() => { clearBump(alert.id); getConversions(alert).forEach(c => resolveUserName(c.byUserId)); setOccurrencesModal({ open: true, alert }); }}
-                                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors"
+                                                        className="security-alert-occurrence-original inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors"
                                                         title="Bấm để xem tất cả lượt vi phạm"
                                                     >
                                                         {React.createElement(occurrenceMeta(alert).Icon, { className: 'w-3 h-3', 'aria-hidden': true })}
@@ -834,6 +834,18 @@ const SecurityAlerts = () => {
                                         </td>
                                         <td className="p-4 text-center">
                                             {getStatusBadge(alert.status)}
+                                                {(alert.occurrence_count > 1 || alert.occurrenceCount > 1 || getConversions(alert).length > 0) && (
+                                                    <button data-ui-text="action"
+                                                        onClick={() => { clearBump(alert.id); getConversions(alert).forEach(c => resolveUserName(c.byUserId)); setOccurrencesModal({ open: true, alert }); }}
+                                                        className="security-alert-occurrence-mobile inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 transition-colors"
+                                                        title="Bấm để xem tất cả lượt vi phạm"
+                                                    >
+                                                        {React.createElement(occurrenceMeta(alert).Icon, { className: 'w-3 h-3', 'aria-hidden': true })}
+                                                        {alert.occurrence_count || alert.occurrenceCount} lần
+                                                    </button>
+                                                )}
+
+
                                         </td>
                                         <td className="p-4 text-right">
                                             <div className="flex items-center justify-end gap-2">

@@ -562,14 +562,15 @@ const BiometricSubmissionsReview = () => {
                         <ShieldCheck className="w-3.5 h-3.5" />
                         Định danh
                     </span>
-                    <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Danh sách định danh</h1>
+                    <div className="flex items-center justify-between gap-3">
+                        <h1 className="min-w-0 text-2xl font-bold text-midnight-indigo tracking-tight">Danh sách định danh</h1>
+                        <RefreshButton
+                            onClick={handleRefresh}
+                            busy={loading}
+                        />
+                    </div>
                     <p className="max-w-4xl text-slate-blue text-sm mt-1">FaceID được tự động duyệt ngay khi người dùng quét xong. Hồ sơ trùng khuôn mặt người khác được gắn cờ để xem lại — gỡ hồ sơ không hợp lệ.</p>
                 </div>
-                <RefreshButton
-                    onClick={handleRefresh}
-                    busy={loading}
-                    inline
-                />
             </div>
 
             {successMessage && (

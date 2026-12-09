@@ -310,32 +310,23 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     // ============================================
     const [users, setUsers] = useState([]);
     const [selectedUser, setSelectedUser] = useState('');
+    const [ownerType, setOwnerType] = useState('personal');
     const [userSearch, setUserSearch] = useState('');
     const [regPlate, setRegPlate] = useState('');
     const [regType, setRegType] = useState('CAR');
     const [regNote, setRegNote] = useState('');
 
-    // Tìm theo tên/email/mã trên toàn bộ người dùng (hàng chục nghìn tài khoản sau đồng bộ UEL),
-    // thay vì nạp 100 người đầu theo thứ tự chữ cái.
-    const fetchUsers = async (search = '') => {
-        try {
-            const res = await getUsers({ search: search.trim() || undefined, limit: 20 });
-            if (res?.success) setUsers(res.data);
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
     const handleRegisterVehicle = async (e) => {
         e.preventDefault();
         try {
             await adminRegisterVehicle({
-                user_id: selectedUser,
+                user_id: ownerType === 'personal' ? selectedUser : undefined,
+                owner_type: ownerType,
                 plate_raw: regPlate,
                 vehicle_type: regType,
                 note: regNote
             });
-            toast.success('Đăng ký xe cho nhân viên thành công!');
+            toast.success('Đăng ký phương tiện thành công!');
             setRegPlate('');
             setRegNote('');
             setSelectedUser('');
@@ -429,8 +420,17 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
 
     useEffect(() => {
         if (guardMode || activeTab !== 'register') return undefined;
-        const timer = setTimeout(() => fetchUsers(userSearch), 300);
-        return () => clearTimeout(timer);
+        let cancelled = false;
+        setUsers([]);
+        const timer = setTimeout(async () => {
+            try {
+                const res = await getUsers({ search: userSearch.trim() || undefined, limit: 20, staffOnly: true });
+                if (!cancelled) setUsers(res?.success ? res.data || [] : []);
+            } catch {
+                if (!cancelled) setUsers([]);
+            }
+        }, 300);
+        return () => { cancelled = true; clearTimeout(timer); };
     }, [guardMode, activeTab, userSearch]);
 
     useEffect(() => {
@@ -478,7 +478,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                         ? 'Xe chưa đăng ký đi qua cổng: lọc theo lượt, xe lặp lại và xe trong diện kiểm soát.'
                         : guardMode
                         ? 'Theo dõi lượt xe ra vào và lọc theo kết quả nhận diện biển số.'
-                        : 'Theo dõi lịch sử vào ra, quản lý biển lạ và đăng ký phương tiện cho nhân sự.'}
+                        : 'Theo dõi lịch sử vào ra, quản lý biển lạ và đăng ký xe cá nhân hoặc xe nhà trường.'}
                 </p>
             </div>
 
@@ -516,7 +516,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                     className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all ${activeTab === 'register' ? 'bg-cloud-mist text-action-blue shadow-sm border border-outline-gray' : 'text-slate-blue hover:bg-cloud-mist/50 hover:text-midnight-indigo'
                         }`}
                 >
-                    📝 Đăng ký xe<span className="hidden sm:inline"> nhân viên</span>
+                    📝 Đăng ký phương tiện
                 </button>
             </div>
             )}
@@ -748,7 +748,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
 
                                                 {/* Chủ xe */}
                                                 <td className="py-3 px-2 break-words">
-                                                    {item.owner ? (
+                                                    {item.ownerName ? <span className="text-sm font-semibold text-midnight-indigo">{item.ownerName}</span> : item.owner ? (
                                                         <div
                                                             className="flex min-w-0 w-full items-center gap-1.5 cursor-pointer hover:bg-slate-50 px-1 py-1.5 rounded-lg transition-colors group"
                                                             onClick={() => { setSelectedOwner(item.owner); setIsOwnerModalOpen(true); }}
@@ -961,12 +961,24 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
             {!guardMode && activeTab === 'register' && (
                 <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 p-8 animate-fade-in max-w-2xl mx-auto">
                     <div className="mb-6">
-                        <h2 className="text-lg font-bold text-midnight-indigo">Đăng ký xe cho nhân viên</h2>
-                        <p className="text-xs text-slate-blue mt-1">Đăng ký phương tiện cho nhân viên để đối chiếu khi xe ra vào cổng.</p>
+                        <h2 className="text-lg font-bold text-midnight-indigo">Đăng ký phương tiện</h2>
+                        <p className="text-xs text-slate-blue mt-1">Đăng ký xe cá nhân hoặc xe nhà trường để đối chiếu khi ra vào cổng.</p>
                     </div>
 
                     <form onSubmit={handleRegisterVehicle} className="space-y-5">
                         <div>
+                            <label htmlFor="vehicle-owner-type" className="block text-sm font-bold text-midnight-indigo mb-1.5">Chủ sở hữu *</label>
+                            <select id="vehicle-owner-type" value={ownerType} onChange={(e) => { setOwnerType(e.target.value); setSelectedUser(''); setUserSearch(''); }} className="w-full bg-white px-4 py-2.5 rounded-xl border border-platinum-tint text-sm outline-none">
+                                <option value="personal">Cá nhân</option>
+                                <option value="school">Nhà trường</option>
+                            </select>
+                        </div>
+                        {ownerType === 'school' ? (
+                            <div>
+                                <label htmlFor="school-vehicle-owner" className="block text-sm font-bold text-midnight-indigo mb-1.5">Tên chủ sở hữu</label>
+                                <input id="school-vehicle-owner" readOnly value="Trường Đại học Kinh tế – Luật" className="w-full bg-white px-4 py-2.5 rounded-xl border border-platinum-tint text-sm" />
+                            </div>
+                        ) : <div>
                             <label className="block text-sm font-bold text-midnight-indigo mb-1.5">Chọn nhân viên *</label>
                             <input
                                 type="search"
@@ -988,7 +1000,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                                     </option>
                                 ))}
                             </select>
-                        </div>
+                        </div>}
 
                         <div>
                             <label className="block text-sm font-bold text-midnight-indigo mb-1.5">Biển số xe *</label>
@@ -1057,7 +1069,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                     { label: 'Biển số xe', value: snapshotItem.plateNumber, plate: true },
                     ...(snapshotItem.plateColor ? [{ label: 'Loại biển số', value: getPlateColorLabel(snapshotItem.plateColor) }] : []),
                     { label: 'Khu vực/cổng', value: snapshotItem.zoneName },
-                    ...(snapshotItem.owner?.fullName ? [{ label: 'Chủ xe', value: snapshotItem.owner.fullName }] : []),
+                    ...((snapshotItem.ownerName || snapshotItem.owner?.fullName) ? [{ label: 'Chủ xe', value: snapshotItem.ownerName || snapshotItem.owner.fullName }] : []),
                 ] : null}
                 actions={snapshotItem ? (() => {
                     // Tên camera HGVision là ASCII không dấu, còn tên lưu ở SAVP có thể có dấu → so khớp sau khi bỏ dấu.

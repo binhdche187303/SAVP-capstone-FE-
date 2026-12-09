@@ -22,6 +22,7 @@ import { groupZones, zoneLocationOptions } from '../../utils/zoneGroups';
 import ZoneLocationPicker, { parseZoneCoordinates } from '../../components/campus/ZoneLocationPicker';
 import useRefreshState from '../../hooks/useRefreshState';
 import fetchAllPages from '../../utils/fetchAllPages';
+import './ZoneManagement.css';
 
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -45,7 +46,7 @@ const PRESET_COMPACT = '[&_.camai-time-label]:sr-only [&_[data-filter-preset]]:!
 
 /** Cụm nút lọc Tất cả / Người quen / Người lạ — dùng chung cho Nhật ký và Dòng thời gian. */
 const StatusFilterChips = ({ value, onChange, counts }) => (
-    <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Lọc theo trạng thái">
+    <div className="zone-event-status flex items-center gap-1.5 flex-wrap" role="group" aria-label="Lọc theo trạng thái">
         {[
             ['', 'Tất cả', counts.all, 'bg-action-blue text-white border-action-blue'],
             ['matched', 'Người quen', counts.matched, 'bg-emerald-600 text-white border-emerald-600'],
@@ -165,7 +166,7 @@ const ZoneAccessLogCard = ({ zoneId }) => {
     return (
         <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
             {/* Card header: hàng 1 = tiêu đề · giờ cập nhật | Ngày/Tuần/Tháng/Năm + làm mới; hàng 2 = trạng thái | từ – đến */}
-            <div className="px-4 py-3 border-b border-platinum-tint bg-cloud-mist/30 space-y-2">
+            <div className="zone-event-filters px-4 py-3 border-b border-platinum-tint bg-cloud-mist/30 space-y-2">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                     <h3 className="text-sm font-bold text-slate-blue uppercase tracking-wider flex items-center gap-2 h-9">
                         <History className="w-4 h-4 text-action-blue" />
@@ -190,7 +191,7 @@ const ZoneAccessLogCard = ({ zoneId }) => {
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                 <StatusFilterChips value={statusFilter} onChange={setStatusFilter}
                     counts={{ all: statusFilter ? matchedCount + unmatchedCount : total, matched: matchedCount, stranger: unmatchedCount }} />
-                    <span className="flex items-center gap-1.5 text-xs text-slate-blue">
+                    <span className="zone-event-dates flex items-center gap-1.5 text-xs text-slate-blue">
                         <span className="block w-32 shrink-0">
                             <DateInput type="date" aria-label="Từ ngày" value={fromDate} max={toDate}
                                 onChange={(e) => e.target.value && setFromDate(e.target.value)}
@@ -432,7 +433,7 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
     return (
         <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
             {/* Header: hàng 1 = tiêu đề · giờ cập nhật | Ngày/Tuần/Tháng/Năm + làm mới; hàng 2 = lọc trạng thái | từ – đến */}
-            <div className="px-4 py-3 border-b border-platinum-tint bg-cloud-mist/30 space-y-2">
+            <div className="zone-event-filters px-4 py-3 border-b border-platinum-tint bg-cloud-mist/30 space-y-2">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                     <h3 className="text-sm font-bold text-slate-blue uppercase tracking-wider flex items-center gap-2 h-9">
                         <Activity className="w-4 h-4 text-action-blue" />
@@ -456,7 +457,7 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
                 </div>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                     <StatusFilterChips value={statusFilter} onChange={setStatusFilter} counts={timelineCounts} />
-                    <span className="flex items-center gap-1.5 text-xs text-slate-blue">
+                    <span className="zone-event-dates flex items-center gap-1.5 text-xs text-slate-blue">
                         <span className="block w-32 shrink-0">
                             <DateInput type="date" aria-label="Từ ngày" value={fromDate} max={toDate}
                                 onChange={e => e.target.value && setFromDate(e.target.value)}
@@ -1118,7 +1119,7 @@ const ZoneManagement = () => {
                                         : 'Số người có mặt trong khu vực theo thời gian (đếm đầu người), không phân biệt danh tính.'}
                                 </p>
 
-                                <div className="flex-1 overflow-y-auto p-4 bg-slate-50/50">
+                                <div className="zone-detail-content flex-1 overflow-y-auto p-4 bg-slate-50/50">
                                     {detailLoading ? (
                                         <div className="flex flex-col items-center justify-center h-40 text-slate-blue"><LoadingState compact label="Đang tải chi tiết..." /></div>
                                     ) : (

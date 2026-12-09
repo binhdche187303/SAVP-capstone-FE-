@@ -23,7 +23,7 @@ const roles = [
 ];
 const permissions = [
     { id: 'p1', permissionCode: 'report.center.read', permissionName: 'Xem Trung tâm báo cáo', moduleCode: 'reports' },
-    { id: 'p2', permissionCode: 'report.template.manage', permissionName: 'Quản lý mẫu báo cáo', moduleCode: 'reports' },
+    { id: 'p2', permissionCode: 'report.center.export', permissionName: 'Xuất báo cáo', moduleCode: 'reports' },
 ];
 
 beforeEach(() => {
@@ -47,7 +47,7 @@ test('loads every permission page within the API page size', async () => {
         success: true, data: [permissions[page - 1]], meta: { totalPages: 2 },
     }));
     render(<MemoryRouter><RolePermissionManagement /></MemoryRouter>);
-    expect(await screen.findByLabelText('Quản lý mẫu báo cáo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Xuất báo cáo')).toBeInTheDocument();
     expect(api.getPermissions).toHaveBeenCalledWith({ page: 1, limit: 100 });
     expect(api.getPermissions).toHaveBeenCalledWith({ page: 2, limit: 100 });
     expect(screen.queryByLabelText(/Chỉ có nút xuất báo cáo/)).not.toBeInTheDocument();
@@ -61,9 +61,9 @@ test('ignores an earlier role response after selecting a different role', async 
     render(<MemoryRouter><RolePermissionManagement /></MemoryRouter>);
     await waitFor(() => expect(api.getRolePermissions).toHaveBeenCalledWith('admin'));
     fireEvent.click(screen.getByRole('heading', { name: 'Quản lý', exact: true }));
-    await waitFor(() => expect(screen.getByLabelText('Quản lý mẫu báo cáo')).toBeChecked());
+    await waitFor(() => expect(screen.getByLabelText('Xuất báo cáo')).toBeChecked());
     await act(async () => resolveAdmin({ success: true, data: [{ id: 'p1' }] }));
-    expect(screen.getByLabelText('Quản lý mẫu báo cáo')).toBeChecked();
+    expect(screen.getByLabelText('Xuất báo cáo')).toBeChecked();
     expect(screen.getByLabelText('Xem Trung tâm báo cáo')).not.toBeChecked();
 });
 
@@ -98,7 +98,7 @@ test('matrix tab (admin.manage_permissions): shows every role column, header cli
     expect(screen.queryByText('report.template.manage')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTitle('Sửa quyền của Quản lý'));
     expect(await screen.findByRole('tab', { name: /Theo vai trò/ })).toHaveAttribute('aria-selected', 'true');
-    await waitFor(() => expect(screen.getByLabelText('Quản lý mẫu báo cáo')).toBeChecked());
+    await waitFor(() => expect(screen.getByLabelText('Xuất báo cáo')).toBeChecked());
     expect(screen.getByLabelText('Xem Trung tâm báo cáo')).not.toBeChecked();
 });
 
@@ -106,4 +106,32 @@ test('no matrix tab without admin.manage_permissions, even with ?view=matrix', a
     render(<MemoryRouter initialEntries={['/x?view=matrix']}><RolePermissionManagement /></MemoryRouter>);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu cấu hình' })).toBeEnabled());
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+});
+
+
+test('deduplicates overlapping permission pages', async () => {
+    api.getPermissions.mockImplementation(({ page }) => Promise.resolve({
+        success: true, data: page === 1 ? permissions : [permissions[1]], meta: { totalPages: 2 },
+    }));
+    render(<MemoryRouter><RolePermissionManagement /></MemoryRouter>);
+    expect(await screen.findAllByLabelText('Xuất báo cáo')).toHaveLength(1);
+});
+
+test('hides disabled features and scopes the catalog to the selected role without revoking hidden grants', async () => {
+    api.getPermissions.mockResolvedValue({ success: true, data: [...permissions,
+        { id: 'hidden', permissionCode: 'meeting.create', permissionName: 'Tạo cuộc họp', moduleCode: 'meeting' },
+        { id: 'template', permissionCode: 'report.template.manage', permissionName: 'Quản lý mẫu báo cáo', moduleCode: 'reports' },
+    ], meta: { totalPages: 1 } });
+    api.getRolePermissions.mockResolvedValue({ success: true, data: [{ id: 'p1' }, { id: 'hidden' }, { id: 'template' }] });
+    render(<MemoryRouter><RolePermissionManagement /></MemoryRouter>);
+    await screen.findByLabelText('Quản lý mẫu báo cáo');
+    expect(screen.queryByLabelText('Tạo cuộc họp')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('heading', { name: 'Quản lý', exact: true }));
+    await waitFor(() => expect(screen.queryByLabelText('Quản lý mẫu báo cáo')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText('Xem Trung tâm báo cáo')).toBeChecked());
+    fireEvent.click(screen.getByLabelText('Xuất báo cáo'));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
+    await waitFor(() => expect(api.assignRolePermissions).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu cấu hình' })).toBeEnabled());
+    expect(api.revokeRolePermission).not.toHaveBeenCalled();
 });

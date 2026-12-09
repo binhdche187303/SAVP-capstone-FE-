@@ -567,7 +567,7 @@ const AuditLogs = () => {
                     <div className="flex flex-col items-center justify-center py-20"><LoadingState compact label="Đang tải lịch sử nhật ký hệ thống..." /></div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <ResponsiveTable className="w-full min-w-[1200px] text-left border-collapse">
+                        <ResponsiveTable className="audit-log-table w-full min-w-[1200px] text-left border-collapse">
 <colgroup>
 <col style={{ width: '12%' }} />
 <col style={{ width: '18%' }} />

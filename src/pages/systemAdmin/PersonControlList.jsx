@@ -352,7 +352,7 @@ const PersonControlList = () => {
                     <p className="text-slate-blue text-sm mt-1">Khi camera nhận diện khuôn mặt của người trong danh sách, hệ thống sẽ tạo cảnh báo "Đối tượng theo dõi".</p>
                 </div>
 
-                <ReportActions>
+                <ReportActions className="max-sm:!self-start">
                     <button
                         onClick={openCreateModal}
                         className="inline-flex h-9 items-center justify-center px-4 bg-action-blue text-white rounded-xl text-xs font-bold shadow-sm hover:bg-blue-700 transition-colors duration-200"
@@ -572,7 +572,7 @@ const PersonControlList = () => {
                                                     className={`w-full pl-9 pr-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none focus:bg-white transition-colors ${formErrors.user_id ? 'border-red-500' : 'border-platinum-tint focus:border-action-blue'}`}
                                                 />
                                                 {userSearch.trim() && (userSearching || visibleUserResults.length > 0) && (
-                                                    <div className="absolute z-10 mt-1 w-full bg-white border border-platinum-tint rounded-xl shadow-lg max-h-56 overflow-y-auto">
+                                                    <div className="absolute top-full left-0 right-0 z-10 mt-1 w-full bg-white border border-platinum-tint rounded-xl shadow-lg max-h-56 overflow-y-auto">
                                                         {userSearching && visibleUserResults.length === 0 ? (
                                                             <div className="px-4 py-3 text-xs text-slate-blue">Đang tìm...</div>
                                                         ) : visibleUserResults.map(u => (

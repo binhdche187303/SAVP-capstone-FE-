@@ -49,6 +49,7 @@ const GlobalSearchBar = ({ basePath }) => {
     const panelRef = useRef(null);
     useKeepInViewport(panelRef, isOpen);
     const debounceRef = useRef(null);
+    const searchRequestRef = useRef(0);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -62,29 +63,34 @@ const GlobalSearchBar = ({ basePath }) => {
 
     useEffect(() => {
         return () => {
+            searchRequestRef.current++;
             if (debounceRef.current) clearTimeout(debounceRef.current);
         };
     }, []);
 
-    const runSearch = useCallback(async (q) => {
+    const runSearch = useCallback(async (q, requestId) => {
         setLoading(true);
         try {
             const res = await globalSearch(q, SEARCH_TYPES);
+            if (requestId !== searchRequestRef.current) return;
             if (res?.success) {
                 setResults(res.data);
             } else {
                 setResults(null);
             }
         } catch {
-            setResults(null);
+            if (requestId === searchRequestRef.current) setResults(null);
         } finally {
-            setLoading(false);
+            if (requestId === searchRequestRef.current) setLoading(false);
         }
     }, []);
 
     const handleChange = (e) => {
         const value = e.target.value;
+        const requestId = ++searchRequestRef.current;
         setQuery(value);
+        setResults(null);
+        setLoading(false);
 
         if (debounceRef.current) clearTimeout(debounceRef.current);
 
@@ -96,10 +102,13 @@ const GlobalSearchBar = ({ basePath }) => {
         }
 
         setIsOpen(true);
-        debounceRef.current = setTimeout(() => runSearch(trimmed), 300);
+        debounceRef.current = setTimeout(() => runSearch(trimmed, requestId), 300);
     };
 
     const handleClear = () => {
+        searchRequestRef.current++;
+        clearTimeout(debounceRef.current);
+        setLoading(false);
         setQuery('');
         setResults(null);
         setIsOpen(false);

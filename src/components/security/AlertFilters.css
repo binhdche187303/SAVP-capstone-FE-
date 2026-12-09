@@ -104,3 +104,47 @@
     content: "Vị trí: " !important; display: inline !important; margin: 0; font-size: 12px; font-weight: 700;
 }
 .camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(8) { display: flex; justify-content: flex-end; }
+
+/* Thẻ cảnh báo trên điện thoại: dành cả bề ngang cho nội dung và ngày giờ. */
+@media screen and (max-width: 559px) {
+    .camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr:has(> td:nth-child(8)) {
+        grid-template-columns: 64px auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "img type type status"
+            "img sev sev sev"
+            "date date time time"
+            ". . . .";
+        gap: 6px 8px;
+        padding: 12px;
+    }
+    .camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(3) > div {
+        width: 64px !important;
+        height: 64px;
+    }
+    .camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(4) > div {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 4px;
+    }
+    .camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(2) {
+        justify-content: flex-start;
+        row-gap: 2px;
+    }
+    .camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:is(:nth-child(6), :nth-child(8)) {
+        padding-top: 6px !important;
+        margin-top: 0;
+    }
+}
+
+.security-alert-occurrence-mobile { display: none !important; }
+@media screen and (max-width: 559px) {
+    .camai-table-container[data-table-layout="cards"] .security-alert-occurrence-original { display: none !important; }
+    .camai-table-container[data-table-layout="cards"] .security-alert-occurrence-mobile { display: inline-flex !important; }
+    .camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(7) {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+    }
+}

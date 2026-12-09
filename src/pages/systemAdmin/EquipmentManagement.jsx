@@ -482,12 +482,19 @@ const EquipmentManagement = () => {
     return (
         <div data-page-surface="wide" className="p-6 h-full flex flex-col bg-snow-white">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 animate-fade-in-up">
-                <div>
+                <div className="min-w-0 w-full md:flex-1">
                     <span data-ui-text="badge" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-action-blue mb-2">
                         <Monitor className="w-3.5 h-3.5" />
                         Thiết bị
                     </span>
-                    <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Quản lý trang thiết bị</h1>
+                    <div className="flex items-center justify-between gap-3">
+                        <h1 className="min-w-0 text-2xl font-bold text-midnight-indigo tracking-tight">Quản lý trang thiết bị</h1>
+                        <RefreshButton
+                            onClick={fetchEquipments}
+                            title="Làm mới"
+                            busy={loading}
+                        />
+                    </div>
                     <p className="text-sm text-slate-blue mt-1">Quản lý danh sách, điều phối phòng và theo dõi tình trạng thiết bị.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -578,11 +585,6 @@ const EquipmentManagement = () => {
                             </option>
                         ))}
                     </FilterMultiSelect></FilterField>
-                    <RefreshButton
-                        onClick={fetchEquipments}
-                        title="Làm mới"
-                        busy={loading}
-                    />
                 </FilterBar>
 
                 <div className="flex-1 min-w-0 w-full overflow-x-auto overflow-y-auto">

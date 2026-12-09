@@ -257,7 +257,7 @@ const CameraTwin = () => {
               className="w-72 max-w-full rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-3 text-sm outline-none focus:border-[#144E8C]"
             />
             {query.trim().length >= 2 && (
-              <ul className="absolute right-0 z-30 mt-1 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+              <ul className="absolute top-full right-0 z-30 mt-1 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
                 {results.length === 0 && <li className="px-3 py-2 text-xs text-slate-500">Không tìm thấy kết quả.</li>}
                 {results.map((r) => (
                   <li key={r.key}>
