@@ -105,8 +105,8 @@ const mapVehicleTrafficSeries = (payload) => {
             hour: formatTrafficBucket(b.bucket || b.period),
             'Vào': b.enter ?? b.total_enter ?? 0,
             'Ra': b.leave ?? b.total_leave ?? 0,
-        }))
-        .filter((b) => b['Vào'] > 0 || b['Ra'] > 0);
+            'Chưa rõ hướng': b.seen ?? b.total_seen ?? 0,
+        }));
 };
 
 const SEVERITY_LABEL = {
@@ -424,6 +424,7 @@ const DashBoard = () => {
 
     const [severityData,     setSeverityData]     = useState([]);
     const [trafficData,      setTrafficData]      = useState([]);
+    const [trafficError, setTrafficError] = useState(false);
     const [roomData,         setRoomData]         = useState([]);
     const [attendanceData,   setAttendanceData]   = useState([]);
     const [deviceTypeData,   setDeviceTypeData]   = useState([]);
@@ -464,7 +465,7 @@ const DashBoard = () => {
             getAdminVehicleTrafficStats({
                 from: todayStart.toISOString(),
                 to:   todayEnd.toISOString(),
-                group_by: 'hour',
+                groupBy: 'hour',
             }),
             getRoomAnalytics({ from: monthStartStr, to: todayStr }),
             getAttendanceAnalytics({ from: monthStartStr, to: todayStr }),
@@ -508,7 +509,7 @@ const DashBoard = () => {
         let gateToday = 0, zonesActive = 0, zonesTotal = 0, vehicleHits = 0;
         if (summaryRes.status === 'fulfilled' && summaryRes.value?.success) {
             const s = summaryRes.value.data;
-            gateToday   = s.gateTrafficToday?.entriesToday || 0;
+            gateToday   = (s.gateTrafficToday?.entriesToday || 0) + (s.gateTrafficToday?.exitsToday || 0);
             zonesActive = s.zoneOccupancy?.zonesWithDataCount || 0;
             zonesTotal  = s.zoneOccupancy?.totalZoneCount || 0;
             vehicleHits = s.vehicleControlHitsToday || 0;
@@ -548,8 +549,10 @@ const DashBoard = () => {
         // ── Traffic ───────────────────────────────────────────────────────────
         if (trafficRes.status === 'fulfilled' && trafficRes.value?.success) {
             setTrafficData(mapVehicleTrafficSeries(trafficRes.value));
+            setTrafficError(false);
         } else {
             setTrafficData([]);
+            setTrafficError(true);
         }
 
         // ── Rooms ─────────────────────────────────────────────────────────────
@@ -777,10 +780,11 @@ const DashBoard = () => {
 
                 <ChartCard accent={D.cyan} delay={100}
                     title="Lưu lượng phương tiện 24h"
-                    sub="Lượt vào/ra qua cổng trong ngày hôm nay"
+                    sub="Sự kiện phương tiện hôm nay; thẻ tổng gồm mọi lượt vào và ra trong nhật ký cổng."
                     renderChart={(visible) => {
                         if (!visible || loading) return <PulseSkeleton />;
-                        if (!trafficData.length) return <EmptyState message="Không có dữ liệu lưu lượng hôm nay" />;
+                        if (trafficError) return <EmptyState message="Chưa tải được lưu lượng phương tiện. Vui lòng làm mới để thử lại." />;
+                                if (!trafficData.some(row => row['Vào'] > 0 || row['Ra'] > 0 || row['Chưa rõ hướng'] > 0)) return <EmptyState message="Chưa có sự kiện phương tiện hôm nay. Lượt trong nhật ký cổng được thống kê riêng ở thẻ tổng." />;
                         return (
                             <ResponsiveContainer width="100%" height={240}>
                                 <AreaChart data={trafficData} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
@@ -808,6 +812,7 @@ const DashBoard = () => {
                                     <Area type="monotone" dataKey="Ra"  stroke={D.purple} strokeWidth={2} fill="url(#gRa)"  dot={false}
                                           activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff', fill: D.purple }}
                                           animationDuration={1000} animationEasing="ease-out" />
+                                            <Area type="monotone" dataKey="Chưa rõ hướng" stroke={D.amber} fill={D.amber} fillOpacity={0.1} dot={false} />
                                 </AreaChart>
                             </ResponsiveContainer>
                         );

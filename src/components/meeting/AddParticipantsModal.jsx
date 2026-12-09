@@ -127,13 +127,14 @@ const AddParticipantsModal = ({
     // `users` truyền vào chỉ là 1 trang đầu (GET /users mặc định limit=20), nếu chỉ
     // lọc client thì phần lớn nhân viên sẽ không bao giờ tìm thấy.
     useEffect(() => {
+        const requestId = ++searchRequestRef.current;
         const query = searchQuery.trim();
         if (!query) {
             setSearchResults(null);
             setSearching(false);
             return;
         }
-        const requestId = ++searchRequestRef.current;
+        setSearchResults([]);
         setSearching(true);
         const timer = setTimeout(async () => {
             try {
@@ -146,7 +147,7 @@ const AddParticipantsModal = ({
                 if (requestId === searchRequestRef.current) setSearching(false);
             }
         }, 300);
-        return () => clearTimeout(timer);
+        return () => { clearTimeout(timer); searchRequestRef.current++; };
     }, [searchQuery]);
 
     const visibleUsers = useMemo(

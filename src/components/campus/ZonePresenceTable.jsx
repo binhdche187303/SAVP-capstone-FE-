@@ -28,6 +28,13 @@ const C = {
     shadow: 'rgba(71,103,136,0.04) 0px 4px 5px 0px, rgba(71,103,136,0.03) 0px 8px 15px 0px, rgba(71,103,136,0.08) 0px 30px 50px 0px',
 };
 
+const floorLabel = (value) => {
+    const floor = String(value ?? '').trim();
+    if (!floor) return 'Chưa gán tầng';
+    // Nguồn dữ liệu có thể trả số tầng hoặc tên đã có tiền tố.
+    return /^(?:tầng|tang|lầu|lau)(?:\s|$)/i.test(floor) ? floor : `Tầng ${floor}`;
+};
+
 const ZONE_TYPE_LABELS = {
     gate: 'Cổng ra vào',
     corridor: 'Hành lang',
@@ -369,7 +376,7 @@ const ZonePresenceTable = () => {
                                     ...(isCollapsed ? [] : b.floors.flatMap((f) => [
                                         <tr key={`f-${bKey}-${f.floor ?? '__none__'}`}>
                                             <td colSpan={5} className="pt-2 pb-1 px-3" style={{ paddingLeft: 32, fontSize: 11, fontWeight: 700, color: C.muted }}>
-                                                {f.floor ? `Tầng ${f.floor}` : 'Chưa gán tầng'}
+                                                {floorLabel(f.floor)}
                                             </td>
                                         </tr>,
                                         ...f.zones.map((z) => (

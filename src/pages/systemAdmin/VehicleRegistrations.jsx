@@ -2,6 +2,7 @@ import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
+import './VehicleRegistrations.css';
 import StatisticGrid from '../../components/common/StatisticGrid';
 import StatisticCard, { statisticTone } from '../../components/common/StatisticCard';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
@@ -390,7 +391,7 @@ const VehicleRegistrations = () => {
             {/* ── Table ── */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
-                    <ResponsiveTable className="w-full text-left text-sm">
+                    <ResponsiveTable className="vehicle-registrations-table w-full text-left text-sm">
                         <colgroup>
                             <col style={{ width: '11%' }} />
                             <col style={{ width: '7%' }} />
@@ -472,7 +473,16 @@ const VehicleRegistrations = () => {
 
                                                 {/* Chủ xe */}
                                                 <td className="px-6 py-4">
-                                                    {owner ? (
+                                                    {(reg.owner_type === 'school' || reg.ownerType === 'school') ? (
+                                                        <div className="flex items-center gap-3 text-left">
+                                                            <img
+                                                                src={`${process.env.PUBLIC_URL || ''}/assets/uel-loading-logo.png`}
+                                                                alt="Logo Trường Đại học Kinh tế – Luật"
+                                                                className="w-9 h-9 rounded-full shrink-0 object-contain bg-white shadow-sm border border-platinum-tint"
+                                                            />
+                                                            <p className="font-semibold text-action-blue">{reg.owner_name || 'Trường Đại học Kinh tế – Luật'}</p>
+                                                        </div>
+                                                    ) : owner ? (
                                                         <button
                                                             className="flex items-center gap-3 text-left group hover:bg-slate-50 p-1.5 -m-1.5 rounded-xl transition-colors w-fit"
                                                             onClick={() => handleOwnerClick(owner)}

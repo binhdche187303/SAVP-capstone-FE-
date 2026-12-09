@@ -1,0 +1,103 @@
+@media screen and (max-width: 639px) {
+    .zone-detail-content.zone-detail-content { padding: 12px; }
+    .zone-event-filters.zone-event-filters { padding: 12px; }
+    .zone-event-filters > div { width: 100%; min-width: 0; }
+    .zone-event-filters > div:first-child { align-items: flex-start; }
+    .zone-event-filters h3 {
+        height: auto;
+        min-height: 32px;
+        letter-spacing: normal;
+    }
+    .zone-event-filters h3 > svg { flex-shrink: 0; }
+    .zone-event-filters > div:first-child > div {
+        width: 100%;
+        justify-content: flex-start;
+        align-items: flex-start;
+    }
+    .zone-event-filters .camai-refresh-control {
+        align-items: flex-start;
+    }
+    .zone-event-status { width: 100%; flex-wrap: nowrap; }
+    .zone-event-status > button {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-inline: 6px;
+        white-space: nowrap;
+    }
+    .zone-event-dates {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        width: 100%;
+    }
+    .zone-event-dates > span { width: auto; min-width: 0; }
+    .zone-event-dates input { min-width: 0; padding-inline: 8px; }
+}
+
+@media screen and (max-width: 639px) {
+    /* Đưa làm mới lên cạnh tiêu đề; bộ chọn kỳ nằm riêng ở hàng dưới. */
+    .zone-event-filters > div:first-child {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px 8px;
+        align-items: start;
+    }
+    .zone-event-filters > div:first-child > h3 {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+    }
+    .zone-event-filters > div:first-child > div {
+        display: contents;
+    }
+    .zone-event-filters > div:first-child > div > .camai-refresh-control {
+        grid-column: 2;
+        grid-row: 1;
+        align-items: flex-end;
+    }
+    .zone-event-filters > div:first-child > div > :not(.camai-refresh-control) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-width: 0;
+    }
+}
+
+@media screen and (max-width: 639px) {
+    .zone-event-filters > div:first-child > h3 {
+        white-space: nowrap;
+        font-size: 12px;
+        line-height: 18px;
+        gap: 6px;
+    }
+    .zone-event-filters > div:first-child > div > .camai-refresh-control {
+        display: contents;
+    }
+    .zone-event-filters > div:first-child .camai-refresh-control > button {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+    }
+    .zone-event-filters > div:first-child .camai-refresh-time {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-self: end;
+    }
+    .zone-event-filters > div:first-child > div > :not(.camai-refresh-control) {
+        grid-row: 3;
+    }
+}
+
+@media screen and (max-width: 639px) {
+    .zone-event-filters .zone-event-status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .zone-event-filters .zone-event-status > button {
+        flex: 1 0 auto;
+        width: auto;
+        min-width: max-content;
+        padding-inline: 8px !important;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+}

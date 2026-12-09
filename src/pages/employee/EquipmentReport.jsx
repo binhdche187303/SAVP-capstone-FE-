@@ -8,8 +8,7 @@ import { createPortal } from 'react-dom';
 
 import StatCard from '../../components/common/StatCard';
 
-import { getMyMeetingHistory } from '../../service/employeeServices';
-import { getEquipments, reportEquipmentFault } from '../../service/equipmentServices';
+import { getEquipments, reportEquipmentFault, getEquipmentReportRooms } from '../../service/equipmentServices';
 
 // Icon + màu riêng cho từng loại thiết bị (dùng cho chip lọc và card thiết bị).
 const TYPE_META = {
@@ -96,7 +95,8 @@ const EquipmentReport = () => {
     const [roomsError, setRoomsError] = useState(null);
     const [recentRooms, setRecentRooms] = useState([]); // [{ room, lastMeeting }] — thứ tự = họp gần nhất trước
     const [roomQuery, setRoomQuery] = useState('');
-    const [roomSort, setRoomSort] = useState('recent');
+    const [roomSort, setRoomSort] = useState('name');
+    const [roomScope, setRoomScope] = useState('personal');
 
     // ─── Level 2: room detail + equipment ─────────────────────────────────────
     const [view, setView] = useState('rooms'); // 'rooms' | 'detail'
@@ -112,10 +112,10 @@ const EquipmentReport = () => {
     const [successMessage, setSuccessMessage] = useState(null);
 
     const visibleRooms = useMemo(() => {
-        const text = normalize(roomQuery.trim());
+        const text = normalize(roomQuery.trim()).replace(/\./g, '');
         const list = recentRooms
             .map((entry, recentIndex) => ({ ...entry, recentIndex, display: roomDisplay(entry.room) }))
-            .filter(({ room, display }) => !text || normalize(`${room.roomName} ${room.roomCode} ${display.location}`).includes(text));
+            .filter(({ room, display }) => !text || normalize(`${room.roomName} ${room.roomCode} ${display.location}`).replace(/\./g, '').includes(text));
         if (roomSort === 'name') list.sort((a, b) => collator.compare(a.display.name, b.display.name));
         return list;
     }, [recentRooms, roomQuery, roomSort]);
@@ -172,30 +172,11 @@ const EquipmentReport = () => {
         setLoadingRooms(true);
         setRoomsError(null);
         try {
-            const res = await getMyMeetingHistory({
-                status: ['scheduled', 'in_progress', 'completed'],
-                page: 1,
-                limit: 50,
-            });
-            if (!res?.success) throw new Error(res?.message || 'Không thể tải danh sách cuộc họp gần đây.');
-            const meetings = res.data?.items || res.data || [];
-            const map = new Map();
-            meetings.forEach((m) => {
-                if (!m.room?.id || map.has(m.room.id)) return;
-                map.set(m.room.id, { room: m.room, lastMeeting: m });
-            });
-            const entries = Array.from(map.values());
+            const res = await getEquipmentReportRooms();
+            if (!res?.success) throw new Error(res?.message || 'Không thể tải danh sách phòng.');
+            setRoomScope(res.data?.scope || 'personal');
+            setRecentRooms((res.data?.rooms || []).map((room) => ({ room })));
 
-            // Chỉ giữ lại các phòng có ít nhất 1 thiết bị được gán, tránh
-            // cho phép báo hỏng ở phòng chưa gán thiết bị nào.
-            const equipmentChecks = await Promise.all(
-                entries.map((entry) =>
-                    getEquipments({ currentRoomId: entry.room.id, limit: 1 })
-                        .then((r) => (r?.success && (r.data || []).length > 0))
-                        .catch(() => false)
-                )
-            );
-            setRecentRooms(entries.filter((_, idx) => equipmentChecks[idx]));
         } catch (err) {
             setRoomsError(err?.message || 'Lỗi khi tải danh sách phòng.');
         } finally {
@@ -280,10 +261,10 @@ const EquipmentReport = () => {
                 <div>
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-action-blue mb-2">
                         <Wrench className="w-3.5 h-3.5" />
-                        Báo hỏng thiết bị phòng họp
+                        Thiết bị
                     </span>
                     <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">
-                        {view === 'rooms' ? 'Phòng họp gần đây của tôi' : selectedDisplay?.name}
+                        {view === 'rooms' ? 'Báo cáo thiết bị hỏng' : selectedDisplay?.name}
                     </h1>
                     {view === 'rooms' ? (
                         <p className="text-sm text-slate-blue mt-1">Chọn một phòng để xem thiết bị và báo hỏng nếu phát hiện sự cố.</p>
@@ -328,9 +309,9 @@ const EquipmentReport = () => {
                         <SortSelect
                             value={roomSort}
                             onChange={setRoomSort}
-                            options={[{ value: 'recent', label: 'Họp gần đây nhất' }, { value: 'name', label: 'Tên phòng A → Z' }]}
+                            options={[{ value: 'name', label: 'Tên phòng A → Z' }]}
                         />
-                        {!loadingRooms && (
+                        {!loadingRooms && !roomsError && (
                             <span className="text-xs text-slate-blue ml-auto">
                                 {roomQuery.trim() ? `${visibleRooms.length}/${recentRooms.length} phòng` : `${recentRooms.length} phòng`}
                             </span>
@@ -339,13 +320,13 @@ const EquipmentReport = () => {
 
                     {loadingRooms ? (
                         <LoadingState compact />
-                    ) : recentRooms.length === 0 ? (
+                    ) : roomsError ? null : recentRooms.length === 0 ? (
                         <div className="bg-white rounded-xl border border-platinum-tint p-12 text-center">
                             <MapPin className="w-12 h-12 mb-3 mx-auto text-slate-blue opacity-50" />
-                            <p className="text-sm font-medium text-slate-blue">Bạn chưa có cuộc họp nào gắn với phòng gần đây.</p>
+                            <p className="text-sm font-medium text-slate-blue">{roomScope === 'all' ? 'Chưa có phòng nào trong hệ thống.' : 'Chưa có phòng đã họp hoặc phòng bạn giảng dạy.'}</p>
                         </div>
                     ) : (
-                        <PaginatedCollection items={visibleRooms} itemLabel="phòng họp">
+                        <PaginatedCollection items={visibleRooms} itemLabel="phòng">
 {(camaiPageItems, camaiStartIndex) => (
 <ul className="bg-white rounded-xl border border-platinum-tint divide-y divide-platinum-tint overflow-hidden">
                             {camaiPageItems.map((camaiRecord, camaiIndex) => ((entry) => {
@@ -364,7 +345,7 @@ const EquipmentReport = () => {
                                                 <span className="flex items-center gap-2">
                                                     <span className="font-bold text-sm text-midnight-indigo truncate">{entry.display.name}</span>
                                                     {entry.display.code && <span className="text-[11px] font-semibold text-slate-blue">{entry.display.code}</span>}
-                                                    {entry.recentIndex === 0 && (
+                                                    {entry.lastMeeting && entry.recentIndex === 0 && (
                                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-action-blue shrink-0">Họp gần nhất</span>
                                                     )}
                                                 </span>

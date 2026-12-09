@@ -16,6 +16,7 @@ import {
     assignRolePermissions, revokeRolePermission, createRole, deleteRole
 } from '../../service/permissionServices';
 import { getPermissionScreenStatus } from '../../config/permissionModuleStatus';
+import { filterVisiblePermissions } from '../../config/permissionVisibility';
 import { PERMISSION_DEPENDENCIES } from '../../config/permissionDependencies';
 
 const MODULE_STATUS_LABEL = {
@@ -227,7 +228,7 @@ const loadCatalog = async (fetchPage) => {
         totalPages = Number(response.meta?.totalPages) || 1;
         page += 1;
     } while (page <= totalPages);
-    return items;
+    return [...new Map(items.map(item => [item.id, item])).values()];
 };
 
 const moduleLabel = (code) => MODULE_TRANSLATIONS[code] || code;
@@ -525,7 +526,7 @@ const RolePermissionManagement = () => {
     };
 
     // Filter permissions by module
-    const groupedPermissions = permissions.reduce((acc, curr) => {
+    const groupedPermissions = filterVisiblePermissions(permissions, selectedRole?.roleCode).reduce((acc, curr) => {
         const module = curr.moduleCode || 'other';
         if (!acc[module]) acc[module] = [];
         acc[module].push(curr);
@@ -610,7 +611,7 @@ const RolePermissionManagement = () => {
                 ) : !catalogError && (
                     <PermissionMatrix
                         roles={roles}
-                        permissions={permissions}
+                        permissions={filterVisiblePermissions(permissions)}
                         searchTerm={searchTerm}
                         reloadKey={matrixReloadKey}
                         onEditRole={handleEditFromMatrix}

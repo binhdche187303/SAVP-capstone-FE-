@@ -19,6 +19,7 @@ import {
 import { CAMERA_TYPES } from '../../mocks/cameraMock';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
 import fetchAllPages from '../../utils/fetchAllPages';
+import './CameraGroups.css';
 
 const STATUS = {
     online: ['Online', 'text-emerald-700 bg-emerald-50 border-emerald-200'],
@@ -234,7 +235,7 @@ const CameraGroups = () => {
                     <p className="text-sm text-slate-blue">Gom camera theo tòa nhà / mục đích để quản lý. Camera offline quá ngưỡng giờ sẽ phát cảnh báo cần bảo trì.</p>
                 </div>
                 {/* Nút tạo + làm mới đứng sát nhau; dòng "Lần cuối làm mới" trải dưới cả nhóm. */}
-                <ReportActions>
+                <ReportActions className="camera-groups-page-actions">
                     <button onClick={() => setModal('create')} className="inline-flex h-9 shrink-0 items-center gap-1.5 px-3.5 bg-action-blue text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors">
                         <Plus className="w-4 h-4" />Tạo nhóm
                     </button>
@@ -324,25 +325,24 @@ const CameraGroups = () => {
 </PaginatedCollection>
                 </section>
 
-                <section aria-label="Chi tiết nhóm camera" className="min-w-0 bg-white border border-platinum-tint rounded-2xl p-5 min-h-[200px]">
+                <section aria-label="Chi tiết nhóm camera" className="camera-group-detail min-w-0 bg-white border border-platinum-tint rounded-2xl p-5 min-h-[200px]">
                     {!detail ? (
                         <p className="text-sm text-slate-500">Chọn một nhóm để xem và quản lý camera.</p>
                     ) : (
                         <>
-                            <div className="flex items-start justify-between gap-3">
+                            <div className="camera-group-detail-header flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
                                     <h2 className="text-lg font-bold text-midnight-indigo">{detail.group_name}</h2>
                                     <p className="text-xs text-slate-400">{detail.group_code}</p>
                                     {(detail.zone_name || detail.purpose) && (
-                                        <p className="mt-1 text-xs text-slate-blue">
-                                            {detail.zone_name && <span>Khu vực: <b>{detail.zone_name}</b></span>}
-                                            {detail.zone_name && detail.purpose && ' · '}
-                                            {detail.purpose && <span>Mục đích: <b>{detail.purpose}</b></span>}
-                                        </p>
+                                        <div className="mt-1 text-xs text-slate-blue space-y-1">
+                                            {detail.zone_name && <p>Khu vực: <b>{detail.zone_name}</b></p>}
+                                            {detail.purpose && <p>Mục đích: <b>{detail.purpose}</b></p>}
+                                        </div>
                                     )}
-                                    {detail.description && <p className="mt-2 text-sm text-slate-blue">{detail.description}</p>}
+                                    {detail.description && !/^Tự tạo khi import camera Excel[.!]?$/i.test(detail.description.trim()) && <p className="mt-2 text-sm text-slate-blue">{detail.description}</p>}
                                 </div>
-                                <div className="flex gap-1.5 shrink-0">
+                                <div className="camera-group-detail-actions flex gap-1.5 shrink-0">
                                     <Link to={`/system-admin/camera-trace?groupId=${detail.id}`} className="inline-flex items-center gap-1 px-3 py-2 border border-platinum-tint rounded-lg text-xs font-semibold text-action-blue no-underline whitespace-nowrap hover:bg-blue-50">
                                         <Route className="w-4 h-4" />Truy vết
                                     </Link>
@@ -350,7 +350,7 @@ const CameraGroups = () => {
                                     <button onClick={() => setModal('delete')} aria-label="Xóa nhóm" className="p-2 border border-red-200 text-red-600 rounded-lg"><Trash2 className="w-4 h-4" /></button>
                                 </div>
                             </div>
-                            <div className="mt-5 flex items-center justify-between gap-3">
+                            <div className="camera-group-devices-header mt-5 flex items-center justify-between gap-3">
                                 <h3 className="min-w-0 text-sm font-bold text-slate-blue uppercase">Camera trong nhóm ({detail.devices.length})</h3>
                                 <button onClick={() => setModal('add')} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-action-blue text-white"><Plus className="w-3.5 h-3.5" />Thêm camera</button>
                             </div>
@@ -362,7 +362,7 @@ const CameraGroups = () => {
 <ul className="mt-3 divide-y border border-platinum-tint rounded-xl">
                                     {camaiPageItems.map((camaiRecord, camaiIndex) => ((d) => (
                                         <li key={d.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                                            <span className="flex-1">{d.device_name}</span>
+                                            <span className="min-w-0 flex-1 break-words">{d.device_name}</span>
                                             <StatusBadge status={d.status} />
                                             <button onClick={() => removeDevice(d)} disabled={busy} aria-label={`Gỡ ${d.device_name}`} className="text-slate-400 hover:text-red-600"><X className="w-4 h-4" /></button>
                                         </li>

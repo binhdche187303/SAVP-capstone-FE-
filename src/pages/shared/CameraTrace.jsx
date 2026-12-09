@@ -400,6 +400,12 @@ const CameraTrace = () => {
     };
 
     const currentMode = MODES.find((m) => m.key === mode);
+    const traceButton = (
+        <button type="button" onClick={() => run(1)} disabled={loading}
+            className="inline-flex items-center justify-center gap-2 h-[38px] px-[1.25rem] rounded-xl bg-action-blue text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap">
+            <Search className="w-4 h-4" />{loading ? 'Đang truy vết...' : 'Truy vết'}
+        </button>
+    );
 
     return (
         <div data-page-surface="wide" className="space-y-6 p-6 max-w-7xl mx-auto">
@@ -434,13 +440,10 @@ const CameraTrace = () => {
                     </div>
                     <TimeRangeButtons id="trace-range" label="Khoảng thời gian" value={quick} onChange={applyQuick}
                         options={[...QUICK_RANGES.map(r => [r.key, r.label]), ['custom', 'Tùy chọn giờ cụ thể']]} />
-                    <div className="space-y-1.5">
+                    <div className={`space-y-1.5 ${quick === 'custom' ? 'hidden sm:block' : ''}`}>
                         <span data-ui-text="label" data-filter-label className={`${labelCls} invisible`} aria-hidden="true">Thao tác</span>
                         <div className="flex items-center gap-2">
-                            <button type="button" onClick={() => run(1)} disabled={loading}
-                                className="inline-flex items-center justify-center gap-2 h-[38px] px-[1.25rem] rounded-xl bg-action-blue text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap">
-                                <Search className="w-4 h-4" />{loading ? 'Đang truy vết...' : 'Truy vết'}
-                            </button>
+                            {traceButton}
 
                         </div>
                     </div>
@@ -460,6 +463,7 @@ const CameraTrace = () => {
                         </div>
                     </div>
                 )}
+                {quick === 'custom' && <div className="sm:hidden">{traceButton}</div>}
                 {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             </FilterBar>
 

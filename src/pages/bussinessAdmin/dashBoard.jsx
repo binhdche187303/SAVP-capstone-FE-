@@ -103,8 +103,8 @@ const mapVehicleTrafficSeries = (payload) => {
             hour: formatTrafficBucket(b.bucket || b.period),
             'Vào': b.enter ?? b.total_enter ?? 0,
             'Ra': b.leave ?? b.total_leave ?? 0,
-        }))
-        .filter((b) => b['Vào'] > 0 || b['Ra'] > 0);
+            'Chưa rõ hướng': b.seen ?? b.total_seen ?? 0,
+        }));
 };
 const STATUS_COLORS = ['#144E8C', '#7F3DFF', '#FFAE00', '#FF3B30'];
 
@@ -346,6 +346,7 @@ const DashBoard = () => {
     });
     const [severityData,    setSeverityData]    = useState([]);
     const [trafficData,     setTrafficData]     = useState([]);
+    const [trafficError, setTrafficError] = useState(false);
     const [recentAlerts,    setRecentAlerts]    = useState([]);
     const [vehicleWatchlist, setVehicleWatchlist] = useState([]);
     const [recentGateAccess, setRecentGateAccess] = useState([]);
@@ -399,7 +400,7 @@ const DashBoard = () => {
             getBusinessAdminSummary(),
             fetchAllPages(getDevices),
             getSecurityAlerts({ status: 'new', limit: 5 }),
-            getAdminVehicleTrafficStats({ from: todayStart.toISOString(), to: todayEnd.toISOString(), group_by: 'hour' }),
+            getAdminVehicleTrafficStats({ from: todayStart.toISOString(), to: todayEnd.toISOString(), groupBy: 'hour' }),
             getVehicleControlList({ list_type: 'blocklist', active: true, limit: 100 }),
             getAdminGateAccessHistory({ from: todayStart.toISOString(), to: todayEnd.toISOString(), limit: 5 }),
             getSecurityAlertsDailyTrend({ days: 7 }),
@@ -416,7 +417,7 @@ const DashBoard = () => {
         let gateToday = 0, zonesActive = 0, zonesTotal = 0, vehicleHits = 0;
         if (summaryRes.status === 'fulfilled' && summaryRes.value?.success) {
             const s = summaryRes.value.data;
-            gateToday   = s.gateTrafficToday?.entriesToday || 0;
+            gateToday   = (s.gateTrafficToday?.entriesToday || 0) + (s.gateTrafficToday?.exitsToday || 0);
             zonesActive = s.zoneOccupancy?.zonesWithDataCount || 0;
             zonesTotal  = s.zoneOccupancy?.totalZoneCount    || 0;
             vehicleHits = s.vehicleControlHitsToday || 0;
@@ -442,8 +443,10 @@ const DashBoard = () => {
         // Traffic
         if (trafficRes.status === 'fulfilled' && trafficRes.value?.success) {
             setTrafficData(mapVehicleTrafficSeries(trafficRes.value));
+            setTrafficError(false);
         } else {
             setTrafficData([]);
+            setTrafficError(true);
         }
 
         // Blocklist
@@ -705,10 +708,11 @@ const DashBoard = () => {
                                 );
                             }}
                         />
-                        <ChartCard accent={D.cyan} delay={100} title="Lưu lượng phương tiện 24h" sub="Lượt vào/ra qua cổng trong ngày hôm nay"
+                        <ChartCard accent={D.cyan} delay={100} title="Lưu lượng phương tiện 24h" sub="Sự kiện phương tiện hôm nay; thẻ tổng gồm mọi lượt vào và ra trong nhật ký cổng."
                             renderChart={(visible) => {
                                 if (!visible || campusLoading) return <PulseSkeleton />;
-                                if (!trafficData.length) return <EmptyState message="Không có dữ liệu lưu lượng hôm nay" />;
+                                if (trafficError) return <EmptyState message="Chưa tải được lưu lượng phương tiện. Vui lòng làm mới để thử lại." />;
+                                if (!trafficData.some(row => row['Vào'] > 0 || row['Ra'] > 0 || row['Chưa rõ hướng'] > 0)) return <EmptyState message="Chưa có sự kiện phương tiện hôm nay. Lượt trong nhật ký cổng được thống kê riêng ở thẻ tổng." />;
                                 return (
                                     <ResponsiveContainer width="100%" height={240}>
                                         <AreaChart data={trafficData} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
@@ -729,6 +733,7 @@ const DashBoard = () => {
                                             <Legend iconType="circle" iconSize={8} formatter={v => <span style={{ fontSize: 11, fontWeight: 600, color: D.muted }}>{v}</span>} />
                                             <Area type="monotone" dataKey="Vào" stroke={D.cyan}   strokeWidth={2} fill="url(#gVao)" dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff', fill: D.cyan }}   animationDuration={1000} />
                                             <Area type="monotone" dataKey="Ra"  stroke={D.purple} strokeWidth={2} fill="url(#gRa)"  dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff', fill: D.purple }} animationDuration={1000} />
+                                            <Area type="monotone" dataKey="Chưa rõ hướng" stroke={D.amber} fill={D.amber} fillOpacity={0.1} dot={false} />
                                         </AreaChart>
                                     </ResponsiveContainer>
                                 );

@@ -130,7 +130,7 @@ const GatePresenceManagement = () => {
                     </PageHeading>
                     <p data-page-description className="text-xs text-slate-blue mt-1">Chỉ hiển thị người đã phát sinh tín hiệu vào/ra từ cổng trong khoảng lọc, phù hợp hệ thống có số lượng hồ sơ lớn.</p>
                 </div>
-                <ReportActions>
+                <ReportActions className="max-sm:!self-start">
                     <ReportExportAction format="csv" initialRange={{ from: fromDate, to: toDate }} filterSummary={['Các lượt ghi nhận trong khoảng ngày đang chọn.']} label="Xuất báo cáo" type="button" disabled={loading || Boolean(loadError) || !filteredEvents.length} disabledReason={loading ? 'Đang tải dữ liệu. Vui lòng chờ.' : loadError ? 'Không tải được dữ liệu. Vui lòng làm mới rồi thử lại.' : undefined} onClick={() => exportGuardGateEventsCsv(filteredEvents)} legacyClassName="px-3 py-2 rounded-xl border border-blue-200 text-action-blue bg-blue-50 text-xs font-bold flex items-center gap-2">
                         <Download className="w-4 h-4" /> Xuất báo cáo
                     </ReportExportAction>

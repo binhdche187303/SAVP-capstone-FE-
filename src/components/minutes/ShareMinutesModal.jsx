@@ -210,31 +210,32 @@ const ShareMinutesModal = ({ minutesId, open, onClose }) => {
                                     className="w-full pl-9 pr-8 py-2 border border-platinum-tint rounded-xl text-xs focus:outline-none focus:border-action-blue"
                                 />
                                 {searchingUsers && <Loader2 className="w-4 h-4 text-slate-blue animate-spin absolute right-3 top-2.5" />}
+                                {/* Search Results Dropdown */}
+                                {searchQuery.trim() && visibleResults.length > 0 && !selectedUser && (
+                                    <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-platinum-tint rounded-xl shadow-lg z-50 max-h-48 overflow-y-auto overflow-x-hidden p-1.5 space-y-1">
+                                        {visibleResults.map(u => (
+                                            <div
+                                                key={u.id}
+                                                onClick={() => {
+                                                    setSelectedUser(u);
+                                                    setSearchResults([]);
+                                                    setSearchQuery('');
+                                                }}
+                                                className="flex items-center gap-3 p-2 hover:bg-cloud-mist rounded-lg cursor-pointer transition-colors"
+                                            >
+                                                <UserAvatar user={u} className="w-7 h-7 rounded-full font-bold text-[10px]" />
+                                                <div className="truncate">
+                                                    <span data-ui-text="primary" className="text-xs font-bold text-midnight-indigo block truncate">{u.fullName || u.full_name}</span>
+                                                    <span data-ui-text="secondary" className="text-[9.5px] text-slate-blue block truncate">{u.email}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                            </div>
+                        )}
                             </div>
                         )}
 
-                        {/* Search Results Dropdown */}
-                        {searchQuery.trim() && visibleResults.length > 0 && !selectedUser && (
-                            <div className="absolute left-0 right-0 top-[60px] bg-white border border-platinum-tint rounded-xl shadow-lg z-50 max-h-48 overflow-y-auto overflow-x-hidden p-1.5 space-y-1">
-                                {visibleResults.map(u => (
-                                    <div
-                                        key={u.id}
-                                        onClick={() => {
-                                            setSelectedUser(u);
-                                            setSearchResults([]);
-                                            setSearchQuery('');
-                                        }}
-                                        className="flex items-center gap-3 p-2 hover:bg-cloud-mist rounded-lg cursor-pointer transition-colors"
-                                    >
-                                        <UserAvatar user={u} className="w-7 h-7 rounded-full font-bold text-[10px]" />
-                                        <div className="truncate">
-                                            <span data-ui-text="primary" className="text-xs font-bold text-midnight-indigo block truncate">{u.fullName || u.full_name}</span>
-                                            <span data-ui-text="secondary" className="text-[9.5px] text-slate-blue block truncate">{u.email}</span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+
                     </div>
 
                     {selectedUser && (

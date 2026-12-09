@@ -100,3 +100,5 @@ export const getEquipmentFaultHistory = async (equipmentId) => {
     return await get(`/equipments/${equipmentId}/fault-history`);
 };
 
+
+export const getEquipmentReportRooms = async () => get('/equipments/report-rooms');

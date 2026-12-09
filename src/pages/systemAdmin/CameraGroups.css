@@ -1,0 +1,33 @@
+@media screen and (max-width: 639px) {
+    .camai-report-actions.camera-groups-page-actions {
+        align-self: flex-start;
+    }
+
+    .camera-group-detail.camera-group-detail {
+        padding: 16px;
+    }
+
+    .camera-group-detail .camera-group-detail-header,
+    .camera-group-detail .camera-group-devices-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .camera-group-detail-header > div:first-child {
+        width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .camera-group-detail .camera-group-detail-actions {
+        align-self: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .camera-group-devices-header > button {
+        align-self: flex-start;
+    }
+
+    .camera-group-detail li > :is(span, button):not(:first-child) {
+        flex-shrink: 0;
+    }
+}

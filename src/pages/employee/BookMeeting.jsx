@@ -397,6 +397,7 @@ const BookMeeting = () => {
     // Tìm kiếm người tham dự phía server (debounce 300ms), có bảo vệ chống
     // race-condition khi gõ nhanh (chỉ áp dụng kết quả của request mới nhất).
     useEffect(() => {
+        const requestId = ++searchRequestRef.current;
         const query = searchEmail.trim();
         if (!query) {
             setSearchResults(defaultSuggestions);
@@ -404,7 +405,7 @@ const BookMeeting = () => {
             return;
         }
 
-        const requestId = ++searchRequestRef.current;
+        setSearchResults([]);
         setSearchingUsers(true);
         const timer = setTimeout(async () => {
             try {
@@ -427,7 +428,7 @@ const BookMeeting = () => {
             }
         }, 300);
 
-        return () => clearTimeout(timer);
+        return () => { clearTimeout(timer); searchRequestRef.current++; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchEmail, defaultSuggestions]);
 
@@ -1859,7 +1860,7 @@ const BookMeeting = () => {
 
                                             {/* Floating Autocomplete Dropdown suggestions list */}
                                             {searchFocused && (
-                                                <div className="absolute z-30 left-0 right-0 mt-2 bg-white border border-platinum-tint rounded-xl shadow-lg max-h-72 overflow-y-auto divide-y divide-cloud-mist">
+                                                <div className="absolute top-full z-30 left-0 right-0 mt-2 bg-white border border-platinum-tint rounded-xl shadow-lg max-h-72 overflow-y-auto divide-y divide-cloud-mist">
                                                     {searchingUsers ? (
                                                         <div className="p-4 flex items-center justify-center gap-2 text-xs text-slate-blue">
                                                             <Loader2 className="w-3.5 h-3.5 text-action-blue animate-spin" />

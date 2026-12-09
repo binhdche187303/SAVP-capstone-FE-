@@ -290,7 +290,7 @@ const VehicleControlList = () => {
                     <p className="text-slate-blue text-sm mt-1">Quản lý danh sách chặn và phương tiện cần giám sát tự động (ANPR).</p>
                 </div>
 
-                <ReportActions>
+                <ReportActions className="max-sm:!self-start">
                     <button
                         onClick={openCreateModal}
                         className="inline-flex h-9 items-center justify-center px-4 bg-action-blue text-white rounded-xl text-xs font-bold shadow-sm hover:bg-blue-700 transition-colors duration-200"

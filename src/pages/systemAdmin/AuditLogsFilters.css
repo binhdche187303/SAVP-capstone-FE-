@@ -8,3 +8,22 @@
 .audit-log-filter-count { border-top: 1px solid #e4ecf5; padding-top: 12px; margin: 0; }
 @container (max-width: 1000px) { .audit-log-filter-time { grid-template-columns: minmax(0, 1fr); } }
 @container (max-width: 600px) { .audit-log-filter-main { grid-template-columns: minmax(0, 1fr); } }
+
+/* Cố định vị trí từng trường trên điện thoại, không phụ thuộc độ dài hành động. */
+@media screen and (max-width: 559px) {
+    .camai-table-container[data-table-layout="cards"] > .audit-log-table > tbody > tr:has(> td:nth-child(7)) {
+        grid-template-areas:
+            "time time"
+            "account module"
+            "action action"
+            "ip status"
+            "detail detail";
+    }
+    .camai-table-container[data-table-layout="cards"] > .audit-log-table > tbody > tr:has(> td:nth-child(7)) > td:nth-child(1) { grid-area: time; }
+    .camai-table-container[data-table-layout="cards"] > .audit-log-table > tbody > tr:has(> td:nth-child(7)) > td:nth-child(2) { grid-area: account; }
+    .camai-table-container[data-table-layout="cards"] > .audit-log-table > tbody > tr:has(> td:nth-child(7)) > td:nth-child(3) { grid-area: action; }
+    .camai-table-container[data-table-layout="cards"] > .audit-log-table > tbody > tr:has(> td:nth-child(7)) > td:nth-child(4) { grid-area: module; }
+    .camai-table-container[data-table-layout="cards"] > .audit-log-table > tbody > tr:has(> td:nth-child(7)) > td:nth-child(5) { grid-area: ip; }
+    .camai-table-container[data-table-layout="cards"] > .audit-log-table > tbody > tr:has(> td:nth-child(7)) > td:nth-child(6) { grid-area: status; }
+    .camai-table-container[data-table-layout="cards"] > .audit-log-table > tbody > tr:has(> td:nth-child(7)) > td:nth-child(7) { grid-area: detail; }
+}

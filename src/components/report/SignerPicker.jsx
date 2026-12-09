@@ -13,10 +13,15 @@ const SignerPicker = ({ value, onChange, placeholder = 'Gõ tên để tìm ho�
 
     useEffect(() => {
         if (!open) return undefined;
+        setOptions([]);
         let stale = false;
         const timer = setTimeout(async () => {
-            const res = await searchSigners(name.trim());
-            if (!stale) setOptions(res?.success ? res.data : []);
+            try {
+                const res = await searchSigners(name.trim());
+                if (!stale) setOptions(res?.success ? res.data : []);
+            } catch {
+                if (!stale) setOptions([]);
+            }
         }, 250);
         return () => { stale = true; clearTimeout(timer); };
     }, [open, name]);
@@ -47,28 +52,29 @@ const SignerPicker = ({ value, onChange, placeholder = 'Gõ tên để tìm ho�
                         <X className="w-3.5 h-3.5" />
                     </button>
                 )}
+                {open && options.length > 0 && (
+                    <ul className="absolute top-full left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white rounded-xl border border-platinum-tint shadow-sm-2 z-30">
+                        {options.map((o) => (
+                            <li key={o.id}>
+                                <button
+                                    type="button"
+                                    className="w-full text-left px-3 py-2 hover:bg-cloud-mist"
+                                    onClick={() => { onChange({ userId: o.id, fullName: o.fullName }); setOpen(false); }}
+                                >
+                                    <span data-ui-text="primary" className="block text-xs font-semibold text-midnight-indigo">{o.fullName}</span>
+                                    <span data-ui-text="action" className="block text-[10px] text-slate-blue">{[o.positionTitle, o.departmentName].filter(Boolean).join(' · ') || 'Chưa có chức vụ'}</span>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
             {name && (
                 <p data-ui-text="secondary" className="mt-1 text-[10px] text-slate-blue">
                     {value?.userId ? 'Người dùng trong hệ thống — họ tên lấy theo hồ sơ.' : 'Nhập tay — in đúng như đã gõ.'}
                 </p>
             )}
-            {open && options.length > 0 && (
-                <ul className="absolute left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white rounded-xl border border-platinum-tint shadow-sm-2 z-30">
-                    {options.map((o) => (
-                        <li key={o.id}>
-                            <button
-                                type="button"
-                                className="w-full text-left px-3 py-2 hover:bg-cloud-mist"
-                                onClick={() => { onChange({ userId: o.id, fullName: o.fullName }); setOpen(false); }}
-                            >
-                                <span data-ui-text="primary" className="block text-xs font-semibold text-midnight-indigo">{o.fullName}</span>
-                                <span data-ui-text="action" className="block text-[10px] text-slate-blue">{[o.positionTitle, o.departmentName].filter(Boolean).join(' · ') || 'Chưa có chức vụ'}</span>
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
+
         </div>
     );
 };

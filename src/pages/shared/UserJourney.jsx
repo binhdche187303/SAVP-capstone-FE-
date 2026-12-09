@@ -169,7 +169,7 @@ const UserJourney = () => {
     const urlUserId = searchParams.get('userId');
     const autoLoadedRef = useRef(false);
 
-    /* Danh sách người: mở ra là thấy (A→Z), gõ để lọc, cuộn để tải thêm từng trang. */
+    /* Gõ để tìm người; cuộn để tải thêm các kết quả khớp. */
     const [usersPage, setUsersPage] = useState(1);
     const [usersHasMore, setUsersHasMore] = useState(false);
     const [usersTotal, setUsersTotal] = useState(null);
@@ -198,9 +198,17 @@ const UserJourney = () => {
     }, [isSelfOnly]);
 
     useEffect(() => {
-        if (isSelfOnly || !isDropdownOpen) return undefined;
+        setUsers([]);
+        setUsersPage(1);
+        setUsersHasMore(false);
+        setUsersTotal(null);
+        if (isSelfOnly || !isDropdownOpen || !effectiveQuery) {
+            setUsersLoading(false);
+            return undefined;
+        }
+        setUsersLoading(true);
         const t = setTimeout(() => fetchUsers(effectiveQuery, 1), effectiveQuery ? 300 : 0);
-        return () => clearTimeout(t);
+        return () => { clearTimeout(t); usersReqRef.current++; };
     }, [effectiveQuery, isDropdownOpen, fetchUsers, isSelfOnly]);
 
     const onUsersScroll = (e) => {
@@ -209,6 +217,7 @@ const UserJourney = () => {
             fetchUsers(effectiveQuery, usersPage + 1);
         }
     };
+
 
     /* auto-select user from URL — runs once per urlUserId, never re-runs after clear */
     useEffect(() => {
@@ -540,7 +549,7 @@ const UserJourney = () => {
             {/* Filter controls */}
             <FilterBar forceStandard variant="card" className="bg-white p-5 rounded-2xl border border-platinum-tint shadow-sm-2">
                 {/* Tự xem hành trình: dùng hàng "khoảng thời gian" chuẩn (nút nhanh 28rem + 2 ô ngày) như các màn lọc khác → nút không rớt dòng. */}
-                <div data-filter-grid={isSelfOnly ? undefined : true} className={isSelfOnly ? "camai-filter-period-row" : "grid grid-cols-1 md:grid-cols-2 gap-5"}>
+                <div data-filter-grid={isSelfOnly ? undefined : true} className={isSelfOnly ? "camai-filter-period-row" : "journey-person-filter-grid grid grid-cols-1 md:grid-cols-2 gap-5"}>
 
                     {/* User search / Display own user profile */}
                     {isSelfOnly ? (
@@ -578,17 +587,18 @@ const UserJourney = () => {
                                     }}
                                     onChange={(e) => {
                                         setSearchQuery(e.target.value);
-                                        setIsDropdownOpen(true);
+                                        setIsDropdownOpen(Boolean(e.target.value.trim()));
                                         if (selectedUser && selectedUser.fullName !== e.target.value)
                                             setSelectedUser(null);
                                     }}
-                                    onFocus={() => setIsDropdownOpen(true)}
+                                    onFocus={() => setIsDropdownOpen(Boolean(searchQuery.trim()) && !selectedUser)}
                                     className="w-full pl-9 pr-9 py-2.5 bg-cloud-mist border border-platinum-tint rounded-xl text-sm text-midnight-indigo focus:ring-2 focus:ring-action-blue/20 focus:border-action-blue outline-none transition-all"
                                 />
                                 {searchQuery && (
                                     <button
                                         onClick={() => {
                                             setSearchQuery('');
+                                            setIsDropdownOpen(false);
                                             setSelectedUser(null);
                                             setJourneyData(null);
                                             autoLoadedRef.current = false;
@@ -600,8 +610,9 @@ const UserJourney = () => {
                                     </button>
                                 )}
                             </div>
-                            {isDropdownOpen && (
-                                <div role="listbox" onScroll={onUsersScroll} className="absolute top-full left-0 z-30 w-full mt-1.5 bg-white border border-platinum-tint rounded-xl shadow-lg max-h-72 overflow-y-auto divide-y divide-platinum-tint/40">
+                            {isDropdownOpen && searchQuery.trim() && (
+                                <div style={{ top: '100%', left: 0 }} role="listbox" onScroll={onUsersScroll} className="absolute top-full left-0 z-30 w-full mt-1.5 bg-white border border-platinum-tint rounded-xl shadow-lg max-h-72 overflow-y-auto divide-y divide-platinum-tint/40">
+
                                     {usersLoading && users.length === 0 ? (
                                         <div className="p-4 text-center text-xs text-slate-blue flex items-center justify-center gap-2">
                                             <Loader2 className="w-3.5 h-3.5 animate-spin text-action-blue" />

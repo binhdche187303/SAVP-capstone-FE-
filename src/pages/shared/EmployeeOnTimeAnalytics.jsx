@@ -163,16 +163,20 @@ const EmployeeOnTimeAnalytics = () => {
 
     // ── Debounced employee search ────────────────────────────────────────────
     useEffect(() => {
-        if (!searchQuery.trim()) { setSuggestions([]); return; }
+        let cancelled = false;
+        setSuggestions([]);
+        setSearchingUsers(false);
+        if (!searchQuery.trim()) return;
         const timer = setTimeout(async () => {
             setSearchingUsers(true);
             try {
-                const res = await getUsers({ search: searchQuery, page: 1, limit: 10 });
-                if (res?.success) setSuggestions(res.data || []);
-            } catch { /* silent */ } finally { setSearchingUsers(false); }
+                const res = await getUsers({ search: searchQuery.trim(), page: 1, limit: 10,
+                    staffOnly: true, departmentId: managerDeptId || departmentId || undefined });
+                if (!cancelled && res?.success) setSuggestions(res.data || []);
+            } catch { /* silent */ } finally { if (!cancelled) setSearchingUsers(false); }
         }, 300);
-        return () => clearTimeout(timer);
-    }, [searchQuery]);
+        return () => { cancelled = true; clearTimeout(timer); };
+    }, [searchQuery, departmentId, managerDeptId]);
 
     // ── Close suggestions on outside click ──────────────────────────────────
     useEffect(() => {
@@ -370,9 +374,10 @@ const EmployeeOnTimeAnalytics = () => {
 
                 {/* Employee late history search */}
                 <div data-filter-search className="camai-filter-field relative suggestion-container">
-                    <label className="block text-[10px] font-bold text-slate-blue uppercase">Tra cứu nhân sự đi muộn</label>
+                    <label htmlFor="on-time-employee-search" className="block text-[10px] font-bold text-slate-blue uppercase">Tra cứu nhân sự đi muộn</label>
                     <div className="relative">
                         <input
+                            id="on-time-employee-search"
                             type="text"
                             value={searchQuery}
                             onChange={(e) => { setSearchQuery(e.target.value); setShowSuggestions(true); }}
@@ -388,19 +393,19 @@ const EmployeeOnTimeAnalytics = () => {
                                 <X className="w-3.5 h-3.5" />
                             </button>
                         )}
-                    </div>
-                    {showSuggestions && suggestions.length > 0 && (
-                        <div className="absolute left-0 right-0 mt-1 bg-white border border-platinum-tint rounded-xl shadow-lg z-50 max-h-60 overflow-y-auto divide-y divide-slate-100">
+                    {showSuggestions && searchQuery.trim() && suggestions.length > 0 && (
+                        <div role="listbox" aria-label="Nhân sự phù hợp" style={{ top: '100%' }} className="absolute left-0 right-0 mt-1 bg-white border border-platinum-tint rounded-xl shadow-lg z-50 max-h-60 overflow-y-auto divide-y divide-slate-100">
                             {suggestions.map(user => (
                                 <button key={user.id} type="button"
                                     onClick={() => { handleUserClick({ userId: user.id, fullName: user.fullName }); setShowSuggestions(false); setSearchQuery(''); }}
                                     className="w-full text-left px-3 py-2 hover:bg-slate-50 flex flex-col transition-colors">
                                     <span className="text-xs font-bold text-midnight-indigo">{user.fullName}</span>
-                                    <span className="text-[10px] text-slate-blue font-mono">{user.email}{user.employeeCode ? ` · ${user.employeeCode}` : ''}</span>
+                                    <span className="text-[10px] text-slate-blue break-all">{user.email}{user.employeeCode ? ` · ${user.employeeCode}` : ''}</span>
                                 </button>
                             ))}
                         </div>
                     )}
+                    </div>
                 </div>
 
                 <div className="camai-filter-period-row">
