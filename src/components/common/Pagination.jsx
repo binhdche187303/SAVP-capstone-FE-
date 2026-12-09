@@ -1,5 +1,6 @@
 import React from 'react';
 import { useInRouterContext, useLocation } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import './Pagination.css';
 
 const STANDARD_AREAS = new Set(['system-admin', 'business-admin', 'manager', 'employee', 'guard']);
@@ -9,15 +10,16 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
     const currentPage = standard ? Math.max(1, Math.min(requestedPage, Number.isFinite(totalPages) ? totalPages : requestedPage)) : requestedPage;
     const navRef = React.useRef(null);
     const [automaticCompact, setAutomaticCompact] = React.useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 639px)').matches);
-    const compact = !standard && (compactPreference ?? automaticCompact);
+    // Điện thoại: rút gọn còn trang đầu · hiện tại · cuối để phân trang luôn nằm trên một dòng.
+    const compact = standard ? automaticCompact : (compactPreference ?? automaticCompact);
     React.useEffect(() => {
-        if (standard || typeof window.matchMedia !== 'function') return undefined;
+        if (typeof window.matchMedia !== 'function') return undefined;
         const media = window.matchMedia('(max-width: 639px)');
         const update = () => setAutomaticCompact(media.matches);
         update();
         media.addEventListener?.('change', update);
         return () => media.removeEventListener?.('change', update);
-    }, [standard]);
+    }, []);
 
     if (!Number.isFinite(totalPages)) {
         return (
@@ -38,6 +40,11 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
         const pages = [];
         if (compact && totalPages > 5) {
             const visible = new Set([1, currentPage, totalPages]);
+            if (standard) {
+                // Giữ 1 trang kề mỗi bên trang hiện tại để vẫn bấm sang trang bên cạnh được.
+                if (currentPage > 1) visible.add(currentPage - 1);
+                if (currentPage < totalPages) visible.add(currentPage + 1);
+            }
             if (currentPage <= 2) visible.add(2);
             if (currentPage >= totalPages - 1) visible.add(totalPages - 1);
             const numbers = [...visible].sort((a, b) => a - b);
@@ -77,17 +84,22 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
         return pages;
     };
 
+    const pages = getPages();
+    // Nhiều nút số: trên điện thoại "Trước/Sau" thu về mũi tên để cả dãy vẫn nằm trên một dòng.
+    const dense = standard && pages.filter(p => p !== '...').length > 3;
+
     return (
-        <nav ref={navRef} data-pagination={standard ? 'standard' : undefined} aria-label="Phân trang" className="flex flex-wrap items-center gap-1.5">
+        <nav ref={navRef} data-pagination={standard ? 'standard' : undefined} data-pagination-dense={dense ? '' : undefined} aria-label="Phân trang" className="flex flex-wrap items-center gap-1.5">
             <button
                 type="button"
                 onClick={() => onPageChange(Math.max(1, currentPage - 1))}
                 disabled={disabled || currentPage <= 1}
                 className="px-2.5 py-1.5 border border-platinum-tint rounded-lg text-[10.5px] font-bold hover:bg-cloud-mist disabled:opacity-50 disabled:hover:bg-transparent"
+                aria-label={standard ? 'Trước' : undefined}
             >
-                Trước
+                {standard ? <><ChevronLeft aria-hidden="true" className="camai-page-arrow" /><span className="camai-page-label">Trước</span></> : 'Trước'}
             </button>
-            {getPages().map((p, idx) => (
+            {pages.map((p, idx) => (
                 <React.Fragment key={idx}>
                     {p === '...' ? (
                         <span className="px-1 text-slate-blue font-bold tracking-widest text-[10.5px]">...</span>
@@ -112,8 +124,9 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
                 onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
                 disabled={disabled || currentPage >= totalPages}
                 className="px-2.5 py-1.5 border border-platinum-tint rounded-lg text-[10.5px] font-bold hover:bg-cloud-mist disabled:opacity-50 disabled:hover:bg-transparent"
+                aria-label={standard ? 'Sau' : undefined}
             >
-                Sau
+                {standard ? <><span className="camai-page-label">Sau</span><ChevronRight aria-hidden="true" className="camai-page-arrow" /></> : 'Sau'}
             </button>
         </nav>
     );

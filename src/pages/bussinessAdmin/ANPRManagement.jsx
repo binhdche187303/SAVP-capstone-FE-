@@ -641,7 +641,7 @@ const ANPRManagement = ({ guardMode = false }) => {
 
                     {/* Table */}
                     <div className="overflow-x-auto rounded-xl border border-platinum-tint">
-                        <ResponsiveTable className="w-full min-w-[1100px] table-fixed text-left border-collapse">
+                        <ResponsiveTable className="anpr-history-table w-full min-w-[1100px] table-fixed text-left border-collapse">
                             <colgroup>
                                 <col className="w-[11%]" />
                                 <col className="w-[7%]" />
@@ -770,6 +770,7 @@ const ANPRManagement = ({ guardMode = false }) => {
                                                         <ThumbnailImage
                                                             eventId={item.id}
                                                             className="w-full max-w-[92px] aspect-video"
+                                                            blurFill
                                                             onClick={() => { setSnapshotItem(item); setSnapshotEventId(item.id); setIsSnapshotOpen(true); }}
                                                         />
                                                     </div>
