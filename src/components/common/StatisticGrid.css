@@ -11,10 +11,14 @@
     gap: 16px;
     min-width: 0;
 }
-@container (min-width: 480px) {
+/* Điện thoại: 2 thẻ/hàng (thay vì 1 thẻ cao chiếm cả màn) để xem được nhiều số liệu hơn. */
+@container (min-width: 240px) {
     .camai-stat-grid[data-stat-columns]:where(:not([data-stat-columns="1"])) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+@container (max-width: 479px) {
+    .camai-stat-grid[data-stat-columns] { gap: 12px; }
 }
 @container (min-width: 720px) {
     .camai-stat-grid:is([data-stat-columns="3"], [data-stat-columns="5"], [data-stat-columns="6"]) {

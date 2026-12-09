@@ -59,3 +59,36 @@
     width: max-content;
     max-width: none;
 }
+
+/* Điện thoại: thẻ cảnh báo gọn (tham khảo thẻ "Biển số lạ" của ANPR) thay cho 8 ô xếp dọc.
+   Cột: 1 Ngày · 2 Giờ · 3 Hình ảnh · 4 Loại · 5 Mức độ · 6 Vị trí · 7 Trạng thái · 8 Thao tác. */
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr:has(> td:nth-child(8)) {
+    grid-template-columns: 104px minmax(0, 1fr) auto;
+    grid-template-areas:
+        "img  type   type"
+        "img  sev    status"
+        "img  date   time"
+        "loc  loc    act";
+    gap: 8px 10px;
+    padding: 12px;
+    align-items: start;
+}
+.security-alert-table > tbody > tr:has(> td:nth-child(8)) > td { text-align: left !important; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td::before { display: none !important; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(1) { grid-area: date; align-self: start; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(2) { grid-area: time; text-align: right !important; align-self: start; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(3) { grid-area: img; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(4) { grid-area: type; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(5) { grid-area: sev; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(6) { grid-area: loc; align-self: center; font-size: 12px; color: #144E8C; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(6)::before {
+    content: "Vị trí: " !important; display: inline !important; margin: 0; font-size: 12px; font-weight: 700;
+}
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(7) { grid-area: status; text-align: right !important; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(8) { grid-area: act; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(3) > div { width: 100% !important; margin: 0; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(4) :is(.items-center) { align-items: flex-start; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(4) > p:first-child { font-size: 15px; line-height: 20px; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:is(:nth-child(1), :nth-child(2)) p { font-size: 12px; line-height: 16px; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(2) p[title="Xảy ra lần đầu"] { margin-top: 0; }
+.camai-table-container[data-table-layout="cards"] > .security-alert-table > tbody > tr > td:nth-child(8) { border-top: 0; padding-top: 0 !important; justify-content: flex-end; }

@@ -88,9 +88,9 @@ const TeacherHome = () => {
                 <SharedStatCard icon={Clock} label="Giờ bắt đầu buổi đầu tiên" value={firstStart} tone="amber" />
             </div>
 
-            <div className="bg-white border border-platinum-tint rounded-2xl p-5 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                    <div>
+            <div className="bg-white border border-platinum-tint rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="min-w-0">
                         <h2 className="text-sm font-bold text-midnight-indigo">Buổi dạy ngày {selectedDateLabel}</h2>
                         <p className="text-xs text-slate-blue mt-1">Chọn buổi để mở màn điểm danh bằng camera FaceID.</p>
                     </div>
@@ -99,7 +99,7 @@ const TeacherHome = () => {
                             value={selectedDate}
                             onChange={event => event.target.value && setSelectedDate(event.target.value)}
                             aria-label="Lọc buổi dạy theo ngày"
-                            className="px-3 py-2 rounded-xl border border-platinum-tint bg-white text-xs font-semibold text-midnight-indigo"
+                            className="w-full sm:w-auto shrink-0 px-3 py-2 rounded-xl border border-platinum-tint bg-white text-xs font-semibold text-midnight-indigo"
                         />
                 </div>
                 <div className="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

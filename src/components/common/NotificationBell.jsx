@@ -10,6 +10,7 @@ import { subscribeToNotificationUpdates } from '../../utils/socket';
 import { emitNotificationBanner } from '../../utils/notificationBanner';
 import { getAlertTypeLabel } from '../../constants/alertType';
 import { hasPermission } from '../../utils/permissionUtils';
+import useKeepInViewport from '../../hooks/useKeepInViewport';
 
 const stripHtml = (html) => {
     if (!html) return '';
@@ -58,6 +59,8 @@ const NotificationBell = ({
     const [unreadCount, setUnreadCount] = useState(0);
     const [feedItems, setFeedItems] = useState([]);
     const containerRef = useRef(null);
+    const panelRef = useRef(null);
+    useKeepInViewport(panelRef, isOpen);
 
     // EMPLOYEE không có permission security_alert.read (đúng thiết kế BE, xem Plan.md mục 1)
     // — gọi /security-alerts ở role này chỉ gây 403 vô ích, nên bỏ qua hẳn lời gọi.
@@ -231,7 +234,7 @@ const NotificationBell = ({
             </button>
 
             {isOpen && (
-                <div className={`absolute ${dropUp ? 'bottom-full mb-2' : 'top-full mt-2'} ${dropdownAlign === 'left' ? 'left-0' : 'right-0'} w-80 bg-white border border-outline-gray rounded-xl shadow-sm-2 z-50 flex flex-col overflow-hidden`}>
+                <div ref={panelRef} className={`absolute ${dropUp ? 'bottom-full mb-2' : 'top-full mt-2'} ${dropdownAlign === 'left' ? 'left-0' : 'right-0'} w-80 bg-white border border-outline-gray rounded-xl shadow-sm-2 z-50 flex flex-col overflow-hidden`}>
                     <div className="px-4 py-3 border-b border-outline-gray bg-cloud-mist flex items-center gap-2 flex-shrink-0">
                         <BellRing className="w-4 h-4 text-slate-blue" />
                         <p className="text-sm font-bold text-midnight-indigo">Thông báo & Cảnh báo an ninh</p>

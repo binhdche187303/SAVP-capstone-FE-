@@ -24,3 +24,12 @@ body[data-standard-typography] [data-page-surface="wide"] {
         padding: 24px !important;
     }
 }
+
+/* Điện thoại (mọi khu, kể cả Giảng viên/Sinh viên): layout đã có lề ngoài — bỏ lề trong của trang
+   để không bị lề đôi làm hẹp thẻ số liệu và bảng. */
+@media (max-width: 639px) {
+    [data-page-surface="wide"] {
+        padding-inline: 0 !important;
+        padding-top: 0 !important;
+    }
+}

@@ -44,11 +44,11 @@ const StatCard = ({
 }) => {
     const t = STAT_TONES[tone] || STAT_TONES.neutral;
     const interactive = Boolean(onClick || to);
-    const cls = `block w-full text-left p-4 rounded-2xl border shadow-sm transition-all ${t.box} ${interactive ? 'hover:shadow-md cursor-pointer' : ''} ${active ? `ring-2 ${t.ring}` : ''} ${className}`;
+    const cls = `block w-full min-w-0 text-left p-3 sm:p-4 rounded-2xl border shadow-sm transition-all ${t.box} ${interactive ? 'hover:shadow-md cursor-pointer' : ''} ${active ? `ring-2 ${t.ring}` : ''} ${className}`;
     const body = (
         <>
             <div className="flex items-start justify-between gap-2">
-                <span className={`text-xs font-bold uppercase ${t.label || ''}`}>{label}</span>
+                <span className={`min-w-0 break-words text-[11px] sm:text-xs font-bold uppercase ${t.label || ''}`}>{label}</span>
                 {Icon && <Icon className={`w-5 h-5 shrink-0 ${t.icon || ''}`} />}
             </div>
             {loading ? (

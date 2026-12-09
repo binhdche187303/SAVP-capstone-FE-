@@ -196,7 +196,7 @@ const MeetingAttendance = () => {
 
             {/* Meeting list */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 overflow-hidden">
-                <div className="p-5 border-b border-platinum-tint bg-cloud-mist/10 flex items-center justify-between">
+                <div className="p-4 sm:p-5 border-b border-platinum-tint bg-cloud-mist/10 flex items-center justify-between gap-3">
                     <h3 className="text-sm font-bold text-midnight-indigo uppercase tracking-wide">
                         Danh sách cuộc họp đã kết thúc
                     </h3>

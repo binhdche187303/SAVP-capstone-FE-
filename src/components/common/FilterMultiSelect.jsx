@@ -50,10 +50,12 @@ const Select = ({ standard, singleSelect = false, counts, children, value = '', 
             const width = Math.min(Math.max(rect.width, 280), window.innerWidth - 24);
             const below = window.innerHeight - rect.bottom - 16;
             const above = rect.top - 16;
-            const height = Math.min(360, Math.max(below, above));
+            // Mở về phía còn nhiều chỗ; chiều cao tối đa theo đúng phía đã chọn để không tràn mép màn hình.
+            const dropDown = below >= Math.min(280, above);
+            const height = Math.max(160, Math.min(360, dropDown ? below : above));
             setPosition({ width, left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
-                top: below >= Math.min(280, above) ? rect.bottom + 6 : undefined,
-                bottom: below < Math.min(280, above) ? window.innerHeight - rect.top + 6 : undefined,
+                top: dropDown ? rect.bottom + 6 : undefined,
+                bottom: dropDown ? undefined : window.innerHeight - rect.top + 6,
                 maxHeight: height });
         };
         place();

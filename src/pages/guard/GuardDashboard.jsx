@@ -227,7 +227,7 @@ const GuardDashboard = () => {
 
             <div className="grid grid-cols-1 xl:grid-cols-5 items-start gap-6">
                 <section aria-label="Ra vào cổng gần nhất" className="min-w-0 xl:col-span-3 bg-white rounded-2xl border border-platinum-tint shadow-sm-2 p-5">
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between gap-3 mb-4">
                         <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2">
                             <UserCheck className="w-5 h-5 text-action-blue" /> Ra vào cổng gần nhất
                         </h2>

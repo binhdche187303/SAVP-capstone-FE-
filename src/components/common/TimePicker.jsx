@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Clock } from 'lucide-react';
+import useKeepInViewport from '../../hooks/useKeepInViewport';
 
 export const WheelColumn = ({ items, value, onChange, label }) => {
     const scrollRef = useRef(null);
@@ -84,6 +85,8 @@ export const WheelColumn = ({ items, value, onChange, label }) => {
 const TimePicker = ({ value, onChange, placeholder = "00:00" }) => {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
+    const panelRef = useRef(null);
+    useKeepInViewport(panelRef, isOpen);
 
     const [hours, minutes] = (value || '00:00').split(':');
 
@@ -130,7 +133,7 @@ const TimePicker = ({ value, onChange, placeholder = "00:00" }) => {
             </div>
 
             {isOpen && (
-                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 p-3 bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 z-[100] w-[220px] flex flex-col transform animate-in fade-in slide-in-from-top-2 duration-200">
+                <div ref={panelRef} className="absolute top-full left-1/2 -translate-x-1/2 mt-2 p-3 bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 z-[100] w-[220px] flex flex-col transform animate-in fade-in slide-in-from-top-2 duration-200">
                     <div className="flex gap-2 bg-cloud-mist/30 p-2 rounded-xl">
                         <WheelColumn 
                             items={hourItems} 

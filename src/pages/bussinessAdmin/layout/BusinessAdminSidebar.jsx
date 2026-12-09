@@ -41,6 +41,32 @@ const BusinessAdminSidebar = ({
         }
     }, [location.pathname, navigationItems]);
 
+    // Điện thoại/máy tính bảng: sidebar dạng ngăn kéo tự đóng khi trang đã chuyển (đổi route).
+    // Lướt/cuộn danh sách, mở/đóng nhóm menu hay mở chuông thông báo không đổi route → không đóng nhầm.
+    const mobileOpenRef = useRef(isMobileOpen);
+    mobileOpenRef.current = isMobileOpen;
+    const closeMobileRef = useRef(onMobileClose);
+    closeMobileRef.current = onMobileClose;
+    useEffect(() => {
+        if (mobileOpenRef.current) closeMobileRef.current?.();
+    }, [location.pathname, location.search]);
+
+    // Esc đóng ngăn kéo trên điện thoại.
+    useEffect(() => {
+        if (!isMobileOpen) return undefined;
+        const onKey = event => { if (event.key === 'Escape') closeMobileRef.current?.(); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [isMobileOpen]);
+
+    // Chạm vào một liên kết (kể cả mục đang mở, không đổi route) cũng đóng ngăn kéo.
+    // Trình duyệt không phát click cho thao tác vuốt/cuộn nên lướt danh sách không kích hoạt.
+    const handleDrawerClick = event => {
+        if (!isMobileOpen || !event.target.closest?.('a[href]')) return;
+        if (window.matchMedia?.('(min-width: 1024px)').matches) return;
+        onMobileClose?.();
+    };
+
     // Reset logo hover khi mở rộng sidebar
     useEffect(() => {
         if (!isMini) setIsLogoHovered(false);
@@ -82,6 +108,7 @@ const BusinessAdminSidebar = ({
             />
 
             <aside
+                onClick={handleDrawerClick}
                 className={`
                     fixed lg:sticky top-0 inset-y-0 left-0 flex flex-col shrink-0 h-screen
                     bg-uel-blue border-r border-white/[0.08]
@@ -148,7 +175,7 @@ const BusinessAdminSidebar = ({
             </div>
 
             {/* ══ NAV SCROLL ══ */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden py-2">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain py-2">
                 {navigationItems.map(item => {
 
                     /* ── Item đơn ── */

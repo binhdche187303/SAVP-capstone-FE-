@@ -134,8 +134,8 @@ const LearningLayout = ({ role = 'teacher' }) => {
                     {/* Logo trái, menu căn giữa phần còn lại, tài khoản căn phải. */}
                     <div className="flex flex-1 items-center min-w-0">
                         <NavLink to={basePath} className="flex items-center gap-2 no-underline shrink-0">
-                            <div className="w-12 h-12 bg-white flex items-center justify-center shrink-0">
-                                <img src={logo} alt="VISMA IVA" className="w-full h-full object-contain scale-[1.3]" />
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white flex items-center justify-center shrink-0">
+                                <img src={logo} alt="VISMA IVA" className="w-full h-full object-contain scale-[1.15] sm:scale-[1.3]" />
                             </div>
                             <span className="text-midnight-indigo font-bold text-lg tracking-tight hidden xl:block">VISMA IVA</span>
                         </NavLink>
@@ -258,7 +258,7 @@ const LearningLayout = ({ role = 'teacher' }) => {
                     </div>
                 </div>
             </div>
-            <main className="flex-1 w-full max-w-[1440px] mx-auto px-6 lg:px-12 py-6">
+            <main className="flex-1 w-full min-w-0 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-4 sm:py-6">
                 <Outlet />
                 <BiometricReminderModal />
                 <ChangePasswordModal isOpen={isChangePasswordOpen} onClose={() => setIsChangePasswordOpen(false)} />

@@ -37,6 +37,13 @@ const Table = ({ standard, children, className = '', minTableWidth, ...props }) 
                             delete cell.dataset.tableSpan;
                             cell.dataset.tableLabel = headers[column] || (column === columns - 1 ? 'Thao tác' : 'Thông tin');
                         } else delete cell.dataset.tableLabel;
+                        // Gợi ý bố cục thẻ trên màn hẹp: ô đầu (tên bản ghi) và ô nội dung dài chiếm trọn hàng,
+                        // cột thao tác cuối (chỉ có nút) gom thành một hàng; các ô ngắn còn lại xếp 2 cột.
+                        const text = cell.textContent.replace(/\s+/g, ' ').trim();
+                        const isActions = column === columns - 1 && columns > 1 && cell.querySelector('button, a[href]') && text.length <= 40;
+                        const isWide = !isActions && (column === 0 || text.length > 32 || !!cell.querySelector('table, textarea, canvas, video, ul, ol'));
+                        if (isActions) cell.dataset.tableActions = 'true'; else delete cell.dataset.tableActions;
+                        if (isWide) cell.dataset.tableWide = 'true'; else delete cell.dataset.tableWide;
                         column += cell.colSpan || 1;
                     });
                 });
@@ -63,9 +70,10 @@ const Table = ({ standard, children, className = '', minTableWidth, ...props }) 
     return standard ? <div className="camai-table-container">{table}</div> : table;
 };
 
-const Routed = props => {
+const Routed = ({ forceStandard, ...props }) => {
     const { pathname } = useLocation();
-    return <Table {...props} standard={AREAS.has(pathname.split('/')[1])} />;
+    return <Table {...props} standard={forceStandard || AREAS.has(pathname.split('/')[1])} />;
 };
-const ResponsiveTable = props => useInRouterContext() ? <Routed {...props} /> : <Table {...props} standard />;
+// forceStandard: màn dùng chung mở từ khu Giảng viên/Sinh viên vẫn chuyển sang thẻ trên màn hẹp (giống PageHeading).
+const ResponsiveTable = ({ forceStandard = false, ...props }) => useInRouterContext() ? <Routed {...props} forceStandard={forceStandard} /> : <Table {...props} standard />;
 export default ResponsiveTable;

@@ -679,7 +679,7 @@ const SecurityAlerts = () => {
             {/* ALERTS TABLE */}
             <div className="flex-1 bg-white rounded-2xl shadow-sm border border-platinum-tint overflow-hidden flex flex-col min-h-0">
                 <div className="flex-1 overflow-auto">
-                    <ResponsiveTable className="w-full text-left border-collapse">
+                    <ResponsiveTable className="security-alert-table w-full text-left border-collapse">
 <colgroup>
 <col style={{ width: '10%' }} />
 <col style={{ width: '13%' }} />
