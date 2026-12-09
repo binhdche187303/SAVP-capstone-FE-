@@ -32,3 +32,25 @@
     max-width: 100%;
     margin: 0;
 }
+
+/* Điện thoại: hàng "tiêu đề trang + nút hành động" xuống dòng thay vì bóp tiêu đề thành cột chữ hẹp. */
+@media (max-width: 639px) {
+    .flex.justify-between:has(> [data-page-heading], > * > [data-page-heading]) { flex-wrap: wrap; row-gap: 12px; }
+    .flex.justify-between > :is([data-page-heading], :has(> [data-page-heading])) { flex: 1 1 100%; }
+}
+
+/* Điện thoại: tiêu đề trang chỉ kèm nút Làm mới → đưa nút lên góc phải, ngang hàng nhãn (badge),
+   thay vì chiếm nguyên một khối riêng bên dưới mô tả. */
+@media (max-width: 639px) {
+    .flex.justify-between:has(> [data-page-heading], > * > [data-page-heading]):has(> .camai-refresh-control:last-child) { position: relative; }
+    .flex.justify-between:has(> [data-page-heading], > * > [data-page-heading]) > .camai-refresh-control:last-child {
+        position: absolute;
+        top: 0;
+        right: 0;
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+    }
+    .flex.justify-between:has(> [data-page-heading], > * > [data-page-heading]) > .camai-refresh-control:last-child button { width: 32px; height: 32px; }
+}

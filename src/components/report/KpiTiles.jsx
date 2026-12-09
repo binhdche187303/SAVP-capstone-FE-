@@ -16,10 +16,10 @@ const KpiTiles = ({ items = [], maxVisible, ariaLabel }) => {
     };
 
     return (
-        <div role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel} className={`${hasLimit ? 'rounded-2xl border border-platinum-tint bg-white p-4 shadow-sm' : ''} space-y-3`}>
+        <div role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel} className={`${hasLimit ? 'rounded-2xl border border-platinum-tint bg-white p-3 sm:p-4 shadow-sm' : ''} space-y-3`}>
             <StatisticGrid
                 columns={hasLimit ? maxVisible : 5}
-                className={`grid grid-cols-2 ${hasLimit ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-4`}
+                className={`grid grid-cols-2 ${hasLimit ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-3 sm:gap-4`}
             >
                 {visibleItems.map((item) => (
                     <StatCard key={item.key} label={item.label} value={item.value} hint={item.hint} tone={item.tone} icon={item.icon}

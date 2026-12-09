@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Layers,  Pencil
 import { getRolePermissions } from '../../service/permissionServices';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import KpiTiles from '../../components/report/KpiTiles';
+import useKeepInViewport from '../../hooks/useKeepInViewport';
 
 // Chế độ "Ma trận tổng quan" của trang Vai trò & Phân quyền — CHỈ ĐỂ XEM: mỗi vai trò đang có
 // những quyền nào. Sửa quyền ở chế độ "Theo vai trò" (bấm tên vai trò trên đầu cột để chuyển sang).
@@ -25,6 +26,8 @@ const loadHidden = (key) => {
 const MultiSelect = ({ label, icon, options, hidden, onChange }) => {
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
+    const panelRef = useRef(null);
+    useKeepInViewport(panelRef, open);
     useEffect(() => {
         if (!open) return undefined;
         const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -41,7 +44,7 @@ const MultiSelect = ({ label, icon, options, hidden, onChange }) => {
                 <ChevronDown className="w-4 h-4 text-slate-blue" />
             </button>
             {open && (
-                <div className="absolute left-0 z-30 mt-1 w-72 max-h-80 overflow-y-auto rounded-xl border border-platinum-tint bg-white shadow-lg p-2">
+                <div ref={panelRef} className="absolute left-0 z-30 mt-1 w-72 max-h-80 overflow-y-auto rounded-xl border border-platinum-tint bg-white shadow-lg p-2">
                     <div className="flex justify-between px-2 pb-2 text-xs">
                         <button type="button" className="font-semibold text-action-blue" onClick={() => onChange([])}>Chọn tất cả</button>
                         <button type="button" className="font-semibold text-slate-blue" onClick={() => onChange(options.map((o) => o.value))}>Bỏ chọn tất cả</button>

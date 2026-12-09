@@ -235,7 +235,7 @@ const CalendarRolesConfig = () => {
     };
 
     const addBtn = (onClick, text) => (
-        <button onClick={onClick} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-action-blue text-white text-xs font-semibold hover:opacity-90">
+        <button onClick={onClick} className="flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-lg bg-action-blue text-white text-xs font-semibold hover:opacity-90">
             <Plus className="w-4 h-4" /> {text}
         </button>
     );
@@ -288,7 +288,7 @@ const CalendarRolesConfig = () => {
 
             {/* Ban Giám hiệu */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 p-5">
-                <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                     <div>
                         <div className="flex items-center gap-2 mb-1">
                             <Crown className="w-4 h-4 text-amber-500" />
@@ -357,7 +357,7 @@ const CalendarRolesConfig = () => {
 
             {/* Văn thư đơn vị */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 p-5">
-                <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                     <div>
                         <div className="flex items-center gap-2 mb-1">
                             <FileSignature className="w-4 h-4 text-emerald-600" />

@@ -647,14 +647,14 @@ const DashBoard = () => {
 
             {/* ── Tab nav ─────────────────────────────────────────────────── */}
             <ScrollReveal delay={60} fromBelow={false}>
-                <div className="grid grid-cols-3 w-full sm:flex sm:w-fit bg-white p-1.5 rounded-xl border border-platinum-tint/80 shadow-sm gap-1">
+                <div className="flex w-full max-w-full overflow-x-auto sm:w-fit bg-white p-1.5 rounded-xl border border-platinum-tint/80 shadow-sm gap-1 [scrollbar-width:none]">
                     {[
                         { key: 'overview',  label: 'Tổng quan' },
                         { key: 'meetings',  label: 'Cuộc họp & Phòng' },
                         { key: 'security',  label: 'An ninh & Khuôn viên' },
                     ].map(t => (
                         <button key={t.key} onClick={() => setActiveTab(t.key)}
-                            className={`px-5 max-sm:px-2 py-2.5 rounded-lg text-sm max-sm:text-xs font-bold max-sm:leading-tight transition-all duration-200 ${activeTab === t.key ? 'bg-action-blue text-white shadow-sm' : 'text-slate-blue hover:text-midnight-indigo hover:bg-cloud-mist/50'}`}
+                            className={`shrink-0 whitespace-nowrap px-5 max-sm:px-3 py-2.5 rounded-lg text-sm max-sm:text-[13px] font-bold transition-all duration-200 ${activeTab === t.key ? 'bg-action-blue text-white shadow-sm' : 'text-slate-blue hover:text-midnight-indigo hover:bg-cloud-mist/50'}`}
                         >{t.label}</button>
                     ))}
                 </div>

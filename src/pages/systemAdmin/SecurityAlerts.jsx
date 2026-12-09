@@ -680,7 +680,7 @@ const SecurityAlerts = () => {
             {/* ALERTS TABLE */}
             <div className="flex-1 bg-white rounded-2xl shadow-sm border border-platinum-tint overflow-hidden flex flex-col min-h-0">
                 <div className="flex-1 overflow-auto">
-                    <ResponsiveTable className="w-full text-left border-collapse">
+                    <ResponsiveTable className="security-alert-table w-full text-left border-collapse">
 <colgroup>
 <col style={{ width: '10%' }} />
 <col style={{ width: '13%' }} />
@@ -728,7 +728,8 @@ const SecurityAlerts = () => {
                                             <p className="text-sm font-bold text-midnight-indigo" title="Cập nhật gần nhất">
                                                 {formatTime(alert.updated_at || alert.triggered_at)}
                                             </p>
-                                            <p data-ui-text="primary" className="text-[10px] text-slate-blue mt-1" title="Xảy ra lần đầu">
+                                            <p data-ui-text="primary" className="text-[10px] text-slate-blue mt-1" title="Xảy ra lần đầu"
+                                                data-same-time={formatTime(alert.created_at || alert.triggered_at) === formatTime(alert.updated_at || alert.triggered_at) ? '' : undefined}>
                                                 Lần đầu: {formatTime(alert.created_at || alert.triggered_at)}
                                             </p>
                                         </td>

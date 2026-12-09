@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, MapPin, Cpu, Car, User, Calendar } from 'lucide-react';
 import { globalSearch } from '../../service/searchService';
+import useKeepInViewport from '../../hooks/useKeepInViewport';
 
 const SEARCH_TYPES = ['zone', 'device', 'vehicle', 'user', 'meeting'];
 
@@ -45,6 +46,8 @@ const GlobalSearchBar = ({ basePath }) => {
     const [loading, setLoading] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
+    const panelRef = useRef(null);
+    useKeepInViewport(panelRef, isOpen);
     const debounceRef = useRef(null);
 
     useEffect(() => {
@@ -142,7 +145,7 @@ const GlobalSearchBar = ({ basePath }) => {
             </div>
 
             {isOpen && (
-                <div className="absolute top-full left-0 mt-2 w-80 max-h-96 overflow-y-auto bg-white border border-platinum-tint rounded-xl shadow-sm-2 z-50">
+                <div ref={panelRef} className="absolute top-full left-0 mt-2 w-80 max-h-96 overflow-y-auto bg-white border border-platinum-tint rounded-xl shadow-sm-2 z-50">
                     {query.trim().length < 2 ? (
                         <p className="p-4 text-sm text-slate-blue text-center">Nhập tối thiểu 2 ký tự để tìm kiếm.</p>
                     ) : loading ? (

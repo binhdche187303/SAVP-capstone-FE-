@@ -94,3 +94,24 @@ nav[data-pagination="standard"] > span {
 .camai-pagination-footer[data-pagination-tone="danger"] nav button[aria-current="page"] {
     color: #FFF; background: #DC2626; border-color: #DC2626;
 }
+
+/* Điện thoại: tổng số ở trên, phân trang một dòng bên dưới; "Trước" sát trái, "Sau" sát phải, số trang ở giữa. */
+@media (max-width: 639px) {
+    .camai-pagination-footer { flex-direction: column; align-items: stretch; gap: 10px; }
+    nav[data-pagination="standard"] { flex-wrap: nowrap !important; gap: 4px; }
+    .camai-pagination-footer > nav[data-pagination="standard"] { width: 100%; margin-left: 0; justify-content: center; }
+    .camai-pagination-footer > nav[data-pagination="standard"] > button:first-child { margin-right: auto; }
+    .camai-pagination-footer > nav[data-pagination="standard"] > button:last-child { margin-left: auto; }
+    nav[data-pagination="standard"] > span { padding: 0 2px; }
+    nav[data-pagination="standard"][data-pagination-dense] > button:is(:first-child, :last-child) { width: 32px; padding: 0; }
+    nav[data-pagination="standard"][data-pagination-dense] .camai-page-label { display: none; }
+    nav[data-pagination="standard"][data-pagination-dense] { gap: 3px; }
+    nav[data-pagination="standard"][data-pagination-dense] > button { min-width: 28px; padding: 0 6px; }
+    nav[data-pagination="standard"][data-pagination-dense] > button.w-7 { width: auto; min-width: 28px; }
+    nav[data-pagination="standard"][data-pagination-dense] > button:is(:first-child, :last-child) { width: 28px; padding: 0; }
+    nav[data-pagination="standard"][data-pagination-dense] > span { padding: 0; letter-spacing: 0; }
+}
+nav[data-pagination="standard"] .camai-page-arrow { width: 14px; height: 14px; flex-shrink: 0; }
+nav[data-pagination="standard"] > button:is(:first-child, :last-child) { gap: 2px; }
+nav[data-pagination="standard"] > button:first-child { padding-left: 6px; }
+nav[data-pagination="standard"] > button:last-child { padding-right: 6px; }

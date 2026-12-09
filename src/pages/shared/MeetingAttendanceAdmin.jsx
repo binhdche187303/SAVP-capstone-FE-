@@ -16,6 +16,18 @@ import useRefreshState from '../../hooks/useRefreshState';
 import fetchAllPages from '../../utils/fetchAllPages';
 
 
+// "09:00 – 11:00 · 09/12/2026" khi cùng ngày; khác ngày giữ đủ ngày giờ hai đầu.
+const formatTimeRange = (startIso, endIso) => {
+    if (!startIso) return '—';
+    const opt = { timeZone: 'Asia/Ho_Chi_Minh' };
+    const s = new Date(startIso), e = endIso ? new Date(endIso) : null;
+    const time = d => d.toLocaleTimeString('vi-VN', { ...opt, hour: '2-digit', minute: '2-digit' });
+    const date = d => d.toLocaleDateString('vi-VN', { ...opt, day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (Number.isNaN(s.getTime())) return '—';
+    if (!e || Number.isNaN(e.getTime())) return `${time(s)} · ${date(s)}`;
+    return date(s) === date(e) ? `${time(s)} – ${time(e)} · ${date(s)}` : `${time(s)} ${date(s)} – ${time(e)} ${date(e)}`;
+};
+
 const formatDateTime = (iso) => {
     if (!iso) return '—';
     try {
@@ -294,8 +306,8 @@ const MeetingAttendanceAdmin = () => {
 
             {/* Meeting list */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 overflow-hidden">
-                <div className="p-5 border-b border-platinum-tint bg-cloud-mist/10 flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-midnight-indigo uppercase tracking-wide">
+                <div className="p-4 sm:p-5 border-b border-platinum-tint bg-cloud-mist/10 flex items-center justify-between gap-3">
+                    <h3 className="min-w-0 text-sm font-bold text-midnight-indigo uppercase tracking-wide">
                         Danh sách cuộc họp {statusTab.label.toLowerCase()}
                     </h3>
                     <RefreshButton
@@ -325,7 +337,7 @@ const MeetingAttendanceAdmin = () => {
                             {meetings.map((m) => (
                                 <div
                                     key={m.id}
-                                    className="px-5 py-4 hover:bg-cloud-mist/30 transition-colors flex items-start gap-4 group"
+                                    className="px-4 sm:px-5 py-4 hover:bg-cloud-mist/30 transition-colors flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-3 sm:gap-4 group"
                                 >
                                     {/* Left accent */}
                                     <div className="w-1 self-stretch rounded-full bg-purple-300 flex-shrink-0 mt-0.5" />
@@ -342,9 +354,7 @@ const MeetingAttendanceAdmin = () => {
                                         {/* Time */}
                                         <div data-ui-text="secondary" className="flex items-center gap-1.5 text-[11px] text-slate-blue font-medium">
                                             <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-                                            <span>{formatDateTime(m.startTime || m.start_time)}</span>
-                                            <span className="text-steel-gray">–</span>
-                                            <span>{formatDateTime(m.endTime || m.end_time)}</span>
+                                            <span>{formatTimeRange(m.startTime || m.start_time, m.endTime || m.end_time)}</span>
                                         </div>
 
                                         {/* Badges row */}
@@ -371,7 +381,7 @@ const MeetingAttendanceAdmin = () => {
                                     </div>
 
                                     {/* CTA button */}
-                                    <div className="flex-shrink-0 self-center flex flex-col items-center gap-2">
+                                    <div className="w-full sm:w-auto flex-shrink-0 sm:self-center pl-4 sm:pl-0 flex flex-row sm:flex-col items-center justify-between sm:justify-center gap-2">
                                         <span data-ui-text="badge" className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusTab.badge}`}>
                                             {statusTab.label}
                                         </span>

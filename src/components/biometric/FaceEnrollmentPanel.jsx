@@ -300,7 +300,7 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
                     Camera sẽ hướng dẫn bạn quét 5 góc (thẳng, trái, phải, ngẩng, cúi) và tự chụp khi đúng tư thế — khoảng 30 giây. Ngồi nơi đủ sáng, bỏ khẩu trang / kính râm / mũ, chỉ một mình bạn trong khung hình.
                 </p>
                 {errorBox}
-                <div className="flex gap-3 pt-2">
+                <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
                     {onCancel && (
                         <button
                             type="button"

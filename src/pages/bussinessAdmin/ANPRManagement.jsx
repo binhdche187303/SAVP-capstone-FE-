@@ -502,7 +502,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                     className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all ${activeTab === 'history' ? 'bg-cloud-mist text-action-blue shadow-sm border border-outline-gray' : 'text-slate-blue hover:bg-cloud-mist/50 hover:text-midnight-indigo'
                         }`}
                 >
-                    📊 Lịch sử quét (Dashboard)
+                    📊 Lịch sử quét<span className="hidden sm:inline"> (Dashboard)</span>
                 </button>
                 <button
                     onClick={() => setActiveTab('unknown')}
@@ -516,7 +516,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                     className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all ${activeTab === 'register' ? 'bg-cloud-mist text-action-blue shadow-sm border border-outline-gray' : 'text-slate-blue hover:bg-cloud-mist/50 hover:text-midnight-indigo'
                         }`}
                 >
-                    📝 Đăng ký xe nhân viên
+                    📝 Đăng ký xe<span className="hidden sm:inline"> nhân viên</span>
                 </button>
             </div>
             )}
@@ -644,7 +644,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
 
                     {/* Table */}
                     <div className="overflow-x-auto rounded-xl border border-platinum-tint">
-                        <ResponsiveTable className="w-full min-w-[1100px] table-fixed text-left border-collapse">
+                        <ResponsiveTable className="anpr-history-table w-full min-w-[1100px] table-fixed text-left border-collapse">
                             <colgroup>
                                 <col className="w-[11%]" />
                                 <col className="w-[7%]" />
@@ -773,6 +773,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                                                         <ThumbnailImage
                                                             eventId={item.id}
                                                             className="w-full max-w-[92px] aspect-video"
+                                                            blurFill
                                                             onClick={() => { setSnapshotItem(item); setSnapshotEventId(item.id); setIsSnapshotOpen(true); }}
                                                         />
                                                     </div>

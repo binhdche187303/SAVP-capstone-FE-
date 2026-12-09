@@ -46,14 +46,15 @@ body[data-standard-typography] .camai-stat-card[data-extra-position="footer"] { 
 .camai-stat-card-interactive:focus-visible { outline: 2px solid #144E8C; outline-offset: 3px; }
 .camai-stat-card[data-selected="true"] { border-color: #144E8C; box-shadow: 0 0 0 1px #144E8C; }
 @media (max-width: 639px) {
-    .camai-stat-card[data-stat-card] { padding: 16px; }
-    body[data-standard-typography] .camai-stat-card[data-stat-card] { padding: 16px; }
+    .camai-stat-card[data-stat-card] { padding: 14px; min-height: 108px; gap: 6px; }
+    body[data-standard-typography] .camai-stat-card[data-stat-card] { padding: 14px; }
+    .camai-stat-card .camai-stat-label { font-size: 11px; line-height: 16px; }
     .camai-stat-card .camai-stat-heading { gap: 8px; }
-    .camai-stat-card .camai-stat-value { font-size: 28px; line-height: 34px; }
+    .camai-stat-card .camai-stat-value { font-size: 26px; line-height: 32px; }
     .camai-stat-card .camai-stat-value-text { font-size: 18px; line-height: 26px; }
     .camai-stat-card[data-extra-position="footer"] { padding-bottom: 24px; }
     body[data-standard-typography] .camai-stat-card[data-extra-position="footer"] { padding-bottom: 24px; }
-    .camai-stat-card .camai-stat-extra[data-position="footer"] { left: 16px; right: 16px; }
+    .camai-stat-card .camai-stat-extra[data-position="footer"] { left: 14px; right: 14px; }
 }
 
 /* Keep values aligned when status labels wrap onto a second line. */

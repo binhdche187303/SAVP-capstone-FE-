@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
+import useKeepInViewport from '../../hooks/useKeepInViewport';
 
 /**
  * Bộ lọc chọn nhiều: nút gọn + bảng thả xuống có ô tìm, checkbox, chọn tất cả / bỏ chọn.
@@ -22,6 +23,8 @@ const MultiSelectDropdown = ({
     const [query, setQuery] = useState('');
     const rootRef = useRef(null);
     const searchRef = useRef(null);
+    const panelRef = useRef(null);
+    useKeepInViewport(panelRef, open);
 
     useEffect(() => {
         if (!open) return undefined;
@@ -58,7 +61,7 @@ const MultiSelectDropdown = ({
             : `${selected.length} ${unitLabel}`;
 
     return (
-        <div ref={rootRef} className={`relative ${widthClass}`}>
+        <div ref={rootRef} className={`relative max-w-full ${widthClass}`}>
             <button
                 type="button"
                 onClick={() => setOpen(v => !v)}
@@ -85,7 +88,7 @@ const MultiSelectDropdown = ({
             </button>
 
             {open && (
-                <div className={`absolute right-0 top-full mt-1 z-30 ${panelWidthClass} max-w-[calc(100vw-2rem)] bg-white border border-platinum-tint rounded-xl shadow-lg overflow-hidden`}>
+                <div ref={panelRef} className={`absolute right-0 top-full mt-1 z-30 ${panelWidthClass} max-w-[calc(100vw-2rem)] bg-white border border-platinum-tint rounded-xl shadow-lg overflow-hidden`}>
                     <div className="p-2 border-b border-platinum-tint">
                         <div className="relative">
                             <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-blue" />

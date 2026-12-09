@@ -841,13 +841,13 @@ const DeviceManagement = () => {
 
             {/* Dải trạng thái live */}
             <div className="flex items-center justify-between gap-3 bg-white rounded-xl border border-platinum-tint px-4 py-2.5">
-                <div className="flex items-center gap-2 text-xs text-slate-blue">
-                    <span className="relative flex h-2 w-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 text-xs text-slate-blue">
+                    <span className="relative flex h-2 w-2 shrink-0">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
                     </span>
-                    <span className="font-semibold text-midnight-indigo">Đang theo dõi trực tiếp</span>
-                    <span>· cập nhật {lastUpdated ? timeAgo(lastUpdated, now) : '...'}</span>
+                    <span className="font-semibold text-midnight-indigo whitespace-nowrap">Đang theo dõi trực tiếp</span>
+                    <span className="whitespace-nowrap">· cập nhật {lastUpdated ? timeAgo(lastUpdated, now) : '...'}</span>
                 </div>
                 <RefreshButton
                     onClick={() => fetchData(true)}

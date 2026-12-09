@@ -54,7 +54,8 @@ const Button = ({ standard, inline = false, before, showTime = true, busy = fals
         <span className={`camai-refresh-control${inline ? ' camai-refresh-control--inline' : ''}`}>
             {before ? <span className="camai-refresh-row">{before}{renderButton()}</span> : renderButton()}
             {showTime && <span className="camai-refresh-time" aria-live="polite">
-                Lần cuối làm mới lúc:{' '}
+                <span className="camai-refresh-label-long">Lần cuối làm mới lúc:</span>
+                <span className="camai-refresh-label-short">Cập nhật</span>{' '}
                 {lastRefresh ? <time dateTime={lastRefresh.toISOString()}>{lastRefresh.toLocaleTimeString('vi-VN', {
                     timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
                 })}</time> : '—'}

@@ -285,7 +285,7 @@ const VehicleRegistrations = () => {
                                 type="button"
                                 onClick={handleResyncAll}
                                 disabled={bulkSyncing}
-                                className="inline-flex h-9 items-center gap-2 px-4 rounded-xl border border-platinum-tint bg-white text-sm font-bold text-midnight-indigo hover:bg-cloud-mist/40 transition-colors disabled:opacity-50"
+                                className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-2 px-3 sm:px-4 rounded-xl border border-platinum-tint bg-white text-sm font-bold text-midnight-indigo hover:bg-cloud-mist/40 transition-colors disabled:opacity-50"
                                 title="Đẩy các xe chưa đồng bộ sang HGVision (Bình thường, chủ xe theo tài khoản)"
                             >
                                 <RefreshCw className={`w-4 h-4 ${bulkSyncing ? 'animate-spin' : ''}`} />
@@ -295,7 +295,7 @@ const VehicleRegistrations = () => {
                                 type="button"
                                 onClick={handleReconcile}
                                 disabled={reconciling}
-                                className="inline-flex h-9 items-center gap-2 px-4 rounded-xl border border-platinum-tint bg-white text-sm font-bold text-midnight-indigo hover:bg-cloud-mist/40 transition-colors disabled:opacity-50"
+                                className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-2 px-3 sm:px-4 rounded-xl border border-platinum-tint bg-white text-sm font-bold text-midnight-indigo hover:bg-cloud-mist/40 transition-colors disabled:opacity-50"
                                 title="So danh sách biển với HGVision: khôi phục biển bị xoá, báo biển lệch, xoá biển thừa (tự chạy mỗi 15 phút)"
                             >
                                 <ScanSearch className={`w-4 h-4 ${reconciling ? 'animate-pulse' : ''}`} />

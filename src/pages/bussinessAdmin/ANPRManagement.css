@@ -53,3 +53,44 @@
 @container (min-width: 1040px) {
     .anpr-unknown-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Điện thoại: thẻ lượt quét — ảnh lớn trên cùng, biển số nổi bật, thông tin phụ gọn bên dưới.
+   Cột: 1 Thời điểm · 2 Hướng · 3 Camera · 4 Biển số · 5 Loại xe · 6 Đối soát · 7 Chủ xe · 8 Ảnh. */
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr:has(> td:nth-child(8)) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+        "img   img  img"
+        "plate dir  match"
+        "cam   cam  type"
+        "time  time time"
+        "owner owner owner";
+    gap: 8px 8px;
+    padding: 12px;
+    align-items: center;
+}
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td { padding: 0 !important; border: 0 !important; min-width: 0; text-align: left !important; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td::before { display: none !important; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(8) { grid-area: img; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(8) > div { display: block; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(8) > div > * { display: flex; width: 100% !important; max-width: none !important; aspect-ratio: 16 / 9; border-radius: 10px; }
+/* Không có ảnh: chỉ một dải thấp, không chiếm khung 16:9 trống */
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(8) > div > :not(:has(img)) { aspect-ratio: auto; height: 44px; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(8) > div > :not(:has(img)) > div { flex-direction: row; gap: 6px; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(4) { grid-area: plate; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(4) > div { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(4) > div > span:first-child { font-size: 16px; padding: 3px 10px; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(2) { grid-area: dir; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(6) { grid-area: match; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(5) { grid-area: type; justify-self: end; }
+/* Camera · khu vực trên một dòng */
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(3) { grid-area: cam; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(3) > div { flex-direction: row; flex-wrap: wrap; column-gap: 6px; align-items: baseline; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(3) > div > span:last-child::before { content: "· "; }
+/* Ngày và giờ liền nhau */
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(1) { grid-area: time; display: flex; gap: 8px; align-items: baseline; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(1) p { margin: 0; font-size: 12px; }
+/* Chủ xe: một dòng, có nhãn ngắn */
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(7) { grid-area: owner; display: flex; align-items: center; gap: 6px; border-top: 1px dashed #E2E8F0 !important; padding-top: 8px !important; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(7)::before { content: "Chủ xe:" !important; display: inline !important; position: static; margin: 0; font-size: 12px; font-weight: 700; color: #144E8C; white-space: nowrap; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(7) > * { padding-left: 0 !important; padding-right: 0 !important; }
+.camai-table-container[data-table-layout="cards"] > .anpr-history-table > tbody > tr > td:nth-child(7) > div { width: auto; padding-top: 0 !important; padding-bottom: 0 !important; }

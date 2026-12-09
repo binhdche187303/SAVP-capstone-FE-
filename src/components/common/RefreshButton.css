@@ -37,3 +37,11 @@
     align-items: center;
     gap: 8px;
 }
+
+/* Điện thoại: nhãn ngắn để cụm làm mới không chiếm chỗ, tránh bóp tiêu đề đứng cạnh thành cột chữ. */
+.camai-refresh-label-short { display: none; }
+@media (max-width: 639px) {
+    .camai-refresh-label-long { display: none; }
+    .camai-refresh-label-short { display: inline; }
+    .camai-refresh-time { font-size: 11px; line-height: 16px; }
+}
