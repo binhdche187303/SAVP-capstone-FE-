@@ -22,7 +22,7 @@ const AuthLayout = ({ children, variant = 'login' }) => {
                         <div className="w-10 h-10 bg-white flex items-center justify-center shrink-0">
                             <img src={logo} alt="VISMA IVA Logo" className="w-full h-full object-contain scale-[1.3]" />
                         </div>
-                        <span className="font-gilroy font-bold text-midnight-indigo text-xl tracking-tight">VISMA IVA</span>
+                        <span className="font-gilroy font-bold text-midnight-indigo text-xl tracking-tight leading-tight">VISMA IVA<span className="block text-xs font-medium text-slate-500 tracking-normal">Hệ thống nhận diện thông minh</span></span>
                     </div>
                     <span className="hidden sm:flex items-center gap-1.5 text-sm font-sans text-slate-blue">
                         Cần tài khoản?

@@ -82,6 +82,8 @@ const Strangers = () => {
     const [items, setItems] = useState([]);
     const [total, setTotal] = useState(0);
     const [otherTotal, setOtherTotal] = useState(null);
+    // [PAUSE 2026-12-09] BE trả meta.captureEnabled=false khi đang tạm dừng ghi người lạ.
+    const [capturePaused, setCapturePaused] = useState(false);
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -123,7 +125,7 @@ const Strangers = () => {
                 getStrangerAlerts({ ...base, status: tab, page, limit: PAGE_SIZE }),
                 getStrangerAlerts({ ...base, status: other, page: 1, limit: 1 }).catch(() => null),
             ]);
-            if (res?.success) { setItems(res.data || []); setTotal(res.meta?.total ?? (res.data || []).length); setSelected({}); }
+            if (res?.success) { setItems(res.data || []); setTotal(res.meta?.total ?? (res.data || []).length); setCapturePaused(res.meta?.captureEnabled === false); setSelected({}); }
             else setError(res?.message || 'Không tải được danh sách người lạ.');
             setOtherTotal(otherRes?.success ? (otherRes.meta?.total ?? 0) : null);
         } catch (e) {
@@ -246,6 +248,20 @@ const Strangers = () => {
                     busy={loading}
                 />
             </div>
+
+            {capturePaused && (
+                <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
+                    <div>
+                        <p className="font-semibold">Đang tạm dừng ghi nhận người lạ</p>
+                        <p className="mt-0.5">
+                            Toàn trường chưa đăng ký khuôn mặt đầy đủ nên camera coi gần như mọi người là "người lạ",
+                            không kiểm soát được và làm nặng dữ liệu. Hệ thống tạm không ghi người lạ mới; danh sách dưới đây
+                            chỉ là dữ liệu đã ghi trước đó. Sẽ bật lại khi việc đăng ký khuôn mặt đã phủ rộng.
+                        </p>
+                    </div>
+                </div>
+            )}
 
             <StatisticGrid columns={2} className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-stat-grid role="group" aria-label="Thống kê trạng thái người lạ">
                 {TABS.map(t => (

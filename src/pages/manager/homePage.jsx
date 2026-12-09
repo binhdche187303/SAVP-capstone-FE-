@@ -39,6 +39,8 @@ import {
 import { LEADERSHIP_TITLE_LABELS } from '../../utils/calendarRoleLabel';
 import { getCurrentUser } from '../../service/authService';
 import { getManagerSummary } from '../../service/campusService';
+import EmployeeTodayOverview from '../employee/EmployeeTodayOverview';
+import { MEETING_APPROVALS_ENABLED } from '../../config/featureFlags';
 import DashboardBanner from '../../components/common/DashboardBanner';
 import { subscribeToMeetingRequestUpdates } from '../../utils/socket';
 import SharedStatCard from '../../components/common/StatCard';
@@ -138,6 +140,7 @@ const ManagerHomePage = () => {
     const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'analytics'
     const [loadingOverview, setLoadingOverview] = useState(true);
     const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+    const [analyticsError, setAnalyticsError] = useState(null);
     const [error, setError] = useState(null);
     const [successMsg, setSuccessMsg] = useState(null);
     const [currentUser, setCurrentUser] = useState(null);
@@ -270,28 +273,39 @@ const ManagerHomePage = () => {
 
     const fetchDashboardData = useCallback(async () => {
         setLoadingAnalytics(true);
-        setError(null);
+        setAnalyticsError(null);
         try {
+            // Không lọc theo đơn vị trong hồ sơ: backend tự giới hạn theo các
+            // đơn vị được phân công quản lý (departments.manager_user_id).
             const params = {
                 from: fromDate,
                 to: toDate,
-                departmentId: currentUser?.departmentId || undefined
             };
+            const customParams = { ...params, preset: 'custom' };
+            const options = { skipToast: true };
 
             const [
                 overviewRes, roomRes, attendanceRes,
                 trendRes, breakdownRes, durationRes,
                 cancelRes, noShowRes
             ] = await Promise.allSettled([
-                getManagerOverview(params),
-                getManagerRoomAnalytics(params),
-                getManagerAttendanceAnalytics(params),
-                getManagerMeetingsCountByPeriod({ ...params, granularity: 'week' }),
-                getManagerMeetingStatusBreakdown(params),
-                getManagerAverageMeetingDuration(params),
-                getManagerMeetingCancelRate(params),
-                getManagerNoShowStats(params)
+                getManagerOverview(params, options),
+                getManagerRoomAnalytics(customParams, options),
+                getManagerAttendanceAnalytics(customParams, options),
+                getManagerMeetingsCountByPeriod({ ...params, granularity: 'week' }, options),
+                getManagerMeetingStatusBreakdown(customParams, options),
+                getManagerAverageMeetingDuration(params, options),
+                getManagerMeetingCancelRate(customParams, options),
+                getManagerNoShowStats(customParams, options)
             ]);
+
+            const failed = [overviewRes, roomRes, attendanceRes, trendRes, breakdownRes, durationRes, cancelRes, noShowRes]
+                .find(result => result.status === 'rejected' || !result.value?.success);
+            if (failed) {
+                const failure = failed.status === 'rejected' ? failed.reason : failed.value;
+                setAnalyticsError(failure?.error?.message || failure?.message || 'Không thể tải thống kê đơn vị. Vui lòng thử lại.');
+                return;
+            }
 
             if (overviewRes.status === 'fulfilled' && overviewRes.value?.success) {
                 setStats(overviewRes.value.data);
@@ -364,11 +378,11 @@ const ManagerHomePage = () => {
                 setNoShowTrend([]);
             }
         } catch {
-            setError('Không thể kết nối đến máy chủ để tải dữ liệu thống kê của phòng ban.');
+            setAnalyticsError('Không thể kết nối đến máy chủ để tải dữ liệu thống kê của phòng ban.');
         } finally {
             setLoadingAnalytics(false);
         }
-    }, [fromDate, toDate, currentUser]);
+    }, [fromDate, toDate]);
 
     const [exportDialogOpen, setExportDialogOpen] = useState(false);
     const handleExport = async (_extra, options) => {
@@ -518,7 +532,6 @@ const ManagerHomePage = () => {
             <motion.div variants={itemVariants}>
                 <DashboardBanner roleName="Manager" compact titleAs="h1" />
             </motion.div>
-
             {/* Notifications and Alerts */}
             <AnimatePresence>
                 {successMsg && (
@@ -583,6 +596,9 @@ const ManagerHomePage = () => {
                         transition={{ duration: 0.2 }}
                         className="space-y-8"
                     >
+                        <EmployeeTodayOverview pendingApprovals={pendingTotal} />
+                        {false && (
+                        <>
                         {/* Quick Status Bar */}
                         <StatisticGrid columns={3} className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {/* Card: Chờ phê duyệt */}
@@ -630,7 +646,8 @@ const ManagerHomePage = () => {
                         </div>
                         )}
 
-                        {/* Quick Shortcuts */}
+                        {/* Quick Shortcuts và yêu cầu chờ duyệt — ẩn theo phạm vi triển khai. */}
+                        {MEETING_APPROVALS_ENABLED && <>
                         <div className="space-y-4">
                             <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2">
                                 Lối tắt chức năng nhanh
@@ -800,7 +817,8 @@ const ManagerHomePage = () => {
                                     </button>
                                 </div>
                             )}
-                        </div>
+                        </div></>}
+                        </>)}
                     </motion.div>
                 ) : (
                     <motion.div
@@ -822,7 +840,7 @@ const ManagerHomePage = () => {
                                     <input
                                         type="text"
                                         readOnly
-                                        value={departmentName}
+                                        value="Toàn bộ đơn vị được phân công quản lý"
                                         className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm bg-cloud-mist text-midnight-indigo font-semibold focus:outline-none"
                                     />
                                 </div>
@@ -865,6 +883,12 @@ const ManagerHomePage = () => {
 
                         {loadingAnalytics ? (
                             <div className="flex flex-col items-center justify-center min-h-[400px]"><LoadingState compact label="Đang tải phân tích phòng ban..." /></div>
+                        ) : analyticsError ? (
+                            <div role="alert" className="p-5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700">
+                                <p className="font-semibold">Không thể tải báo cáo đơn vị</p>
+                                <p className="mt-2 text-sm">{analyticsError}</p>
+                                <button type="button" onClick={fetchDashboardData} className="mt-4 font-semibold underline">Thử lại</button>
+                            </div>
                         ) : (
                             <>
                                 {/* Stat Cards */}

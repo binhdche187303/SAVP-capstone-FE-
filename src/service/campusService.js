@@ -18,9 +18,9 @@ export const getUserJourney = async (params = {}) => {
  * @param {object} params - { date }
  * @returns {Promise<object>} response envelope { success, data: { userId, fullName, date, gateCount, meetingCount, zoneCount, events: [...] } }
  */
-export const getMyUserJourney = async (params = {}) => {
+export const getMyUserJourney = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/campus/user-journey/me${query}`);
+    return await get(`/campus/user-journey/me${query}`, options);
 };
 
 /**
@@ -37,8 +37,8 @@ export const getManagerSummary = async () => {
  * GET /campus-dashboard/employee-summary (all 4 roles)
  * @returns {Promise<object>} { success, data: { gateAccessToday, vehicleStatus: {plateNumber, status} | null, meetingsToday } }
  */
-export const getEmployeeSummary = async () => {
-    return await get('/campus-dashboard/employee-summary');
+export const getEmployeeSummary = async (options) => {
+    return await get('/campus-dashboard/employee-summary', options);
 };
 
 /**

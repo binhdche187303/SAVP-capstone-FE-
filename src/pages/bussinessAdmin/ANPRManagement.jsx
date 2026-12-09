@@ -70,10 +70,12 @@ const getVehicleTypeLabel = (type) => {
 };
 
 // Shared gate-control workspace for administrators and guards.
-const ANPRManagement = ({ guardMode = false }) => {
+const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
+    // Bảo vệ: trang Xe lạ riêng (/guard/unknown-vehicles) — chỉ xem, dùng lại tab Xe lạ của admin.
+    const guardUnknown = guardMode && guardView === 'unknown';
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [activeTab, setActiveTab] = useState('history'); // 'history', 'register', 'unknown'
-    useEffect(() => { if (guardMode) setActiveTab('history'); }, [guardMode]);
+    useEffect(() => { if (guardMode) setActiveTab(guardUnknown ? 'unknown' : 'history'); }, [guardMode, guardUnknown]);
     const [loading, setLoading] = useState(false);
     const [isExportOpen, setIsExportOpen] = useState(false);
 
@@ -204,7 +206,7 @@ const ANPRManagement = ({ guardMode = false }) => {
         ...(f.cameraName ? { cameraName: f.cameraName } : {}),
         ...(f.zoneId ? { zoneId: f.zoneId } : {}),
         ...(f.vehicleType ? { vehicleType: expandVehicleType(f.vehicleType) } : {}),
-        ...(f.search ? { plateNumber: f.search, ownerName: f.search } : {}),
+        ...(f.search ? { q: f.search } : {}),
         ...(f.from ? { from: f.from } : {}),
         ...(f.to ? { to: f.to } : {}),
     }).then(totalOf), []);
@@ -231,8 +233,7 @@ const ANPRManagement = ({ guardMode = false }) => {
             if (filterZone) params.zoneId = filterZone;
             if (filterVehicleType) params.vehicleType = expandVehicleType(filterVehicleType);
             if (debouncedSearch) {
-                params.plateNumber = debouncedSearch;
-                params.ownerName = debouncedSearch; // Hỗ trợ BE filter theo Tên Chủ xe
+                params.q = debouncedSearch; // một phần biển số HOẶC tên chủ xe
             }
             if (rangeFrom) params.from = rangeFrom;
             if (rangeTo) params.to = rangeTo;
@@ -420,8 +421,8 @@ const ANPRManagement = ({ guardMode = false }) => {
     }, [guardMode, activeTab, filterMatchState, filterCamera, filterZone, filterVehicleType, debouncedSearch, startDate, endDate, preciseRange, historyPage, itemsPerPage]);
 
     useEffect(() => {
-        if (!guardMode && activeTab === 'unknown') fetchUnknown();
-    }, [guardMode, activeTab, unknownPage, debouncedUnknownSearch, unknownDirection, unknownFlag, unknownView, unknownFrom, unknownTo]);
+        if ((!guardMode || guardUnknown) && activeTab === 'unknown') fetchUnknown();
+    }, [guardMode, guardUnknown, activeTab, unknownPage, debouncedUnknownSearch, unknownDirection, unknownFlag, unknownView, unknownFrom, unknownTo]);
 
     // Lọc ngay khi gõ biển số, trong lúc chờ BE trả kết quả.
     const visibleUnknown = useInstantFilter(unknownList, unknownSearch, unknownSearch !== debouncedUnknownSearch || loading);
@@ -439,7 +440,7 @@ const ANPRManagement = ({ guardMode = false }) => {
             interval = setInterval(() => {
                 if (document.hidden) return;
                 if (activeTab === 'history') fetchHistory();
-                if (!guardMode && activeTab === 'unknown') fetchUnknown();
+                if ((!guardMode || guardUnknown) && activeTab === 'unknown') fetchUnknown();
             }, ANPR_HISTORY_REFRESH_MS);
         }
         return () => clearInterval(interval);
@@ -473,14 +474,16 @@ const ANPRManagement = ({ guardMode = false }) => {
                 </span>
                 <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Kiểm soát ra vào cổng</h1>
                 <p className="text-slate-blue text-sm mt-1">
-                    {guardMode
+                    {guardUnknown
+                        ? 'Xe chưa đăng ký đi qua cổng: lọc theo lượt, xe lặp lại và xe trong diện kiểm soát.'
+                        : guardMode
                         ? 'Theo dõi lượt xe ra vào và lọc theo kết quả nhận diện biển số.'
                         : 'Theo dõi lịch sử vào ra, quản lý biển lạ và đăng ký phương tiện cho nhân sự.'}
                 </p>
             </div>
 
             {/* Guard cards filter the history table; administrators retain their tabs. */}
-            {guardMode ? (
+            {guardUnknown ? null : guardMode ? (
                 <StatisticGrid columns={3}>
                     <StatisticCard label="Tất cả lượt xe" aria-label="Tất cả lượt xe" icon={Car}
                         value={recognitionCounts.ALL} selected={filterMatchState === 'ALL'}
@@ -554,7 +557,7 @@ const ANPRManagement = ({ guardMode = false }) => {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue pointer-events-none" />
                                 <input
                                     type="text"
-                                    placeholder="Tìm theo biển số"
+                                    placeholder="Tìm theo biển số hoặc tên chủ xe"
                                     value={searchKeyword}
                                     onChange={(e) => setSearchKeyword(e.target.value)}
                                     className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-platinum-tint text-sm text-midnight-indigo focus:border-action-blue focus:ring-2 focus:ring-action-blue/20 outline-none bg-white transition-all"
@@ -797,7 +800,7 @@ const ANPRManagement = ({ guardMode = false }) => {
             )}
 
             {/* TAB CONTENT: UNKNOWN VEHICLES */}
-            {!guardMode && activeTab === 'unknown' && (
+            {(!guardMode || guardUnknown) && activeTab === 'unknown' && (
                 <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 p-6 space-y-6 animate-fade-in">
                     <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
                         <div>
@@ -1151,7 +1154,7 @@ const ANPRManagement = ({ guardMode = false }) => {
                 filterSummary={[debouncedSearch ? `Tìm kiếm: ${debouncedSearch}` : 'Tất cả biển số', filterCamera ? `Camera: ${filterCamera}` : 'Tất cả camera', filterZone ? `Khu vực: ${filterValues(filterZone).map(value => { const zone = zoneOptions.find(item => item.id === value); return zone?.zoneName || zone?.name || 'Khu vực đã chọn'; }).join(', ')}` : 'Tất cả khu vực', filterVehicleType ? `Loại xe: ${filterValues(filterVehicleType).map(getVehicleTypeLabel).join(', ')}` : 'Tất cả loại xe', filterMatchState !== 'ALL' ? `Kết quả nhận diện: ${(filterValues(filterMatchState).map(value => value === 'matched' ? 'Khớp' : 'Biển lạ').join(', '))}` : 'Tất cả kết quả nhận diện']}
                 onConfirm={async (extra, options) => {
                     await exportAnprHistoryReport({ format: options.format, standard: extra, range: options.range,
-                        filters: { ...(filterMatchState !== 'ALL' ? { matchState: filterMatchState } : {}), ...(filterCamera ? { cameraName: filterCamera } : {}), ...(filterZone ? { zoneId: filterZone } : {}), ...(filterVehicleType ? { vehicleType: expandVehicleType(filterVehicleType) } : {}), ...(debouncedSearch ? { plateNumber: debouncedSearch, ownerName: debouncedSearch } : {}) },
+                        filters: { ...(filterMatchState !== 'ALL' ? { matchState: filterMatchState } : {}), ...(filterCamera ? { cameraName: filterCamera } : {}), ...(filterZone ? { zoneId: filterZone } : {}), ...(filterVehicleType ? { vehicleType: expandVehicleType(filterVehicleType) } : {}), ...(debouncedSearch ? { q: debouncedSearch } : {}) },
                         filterSummary: [filterCamera ? `Camera: ${filterCamera}` : 'Tất cả camera', filterMatchState !== 'ALL' ? `Đối soát: ${filterValues(filterMatchState).map(value => value === 'matched' ? 'Khớp' : 'Biển lạ').join(', ')}` : 'Tất cả trạng thái đối soát'] });
                     setIsExportOpen(false);
                 }} />

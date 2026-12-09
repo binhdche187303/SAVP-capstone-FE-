@@ -97,7 +97,8 @@ const UserJourney = () => {
         if (!localUser) return true;
         const isAdmin = localUser.roles?.some(r => {
             const roleStr = (typeof r === 'string' ? r : r.roleCode || r.role_code || '').toUpperCase();
-            return ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN'].includes(roleStr);
+            // GUARD: tra cứu người khi có sự cố (BE đã cấp zones.gate_log.read).
+            return ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN', 'GUARD'].includes(roleStr);
         });
         return !isAdmin;
     }, [localUser]);
@@ -110,7 +111,8 @@ const UserJourney = () => {
             if (user) {
                 const isAdmin = user.roles?.some(r => {
                     const roleStr = (typeof r === 'string' ? r : r.roleCode || r.role_code || '').toUpperCase();
-                    return ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN'].includes(roleStr);
+                    // GUARD: tra cứu người khi có sự cố (BE đã cấp zones.gate_log.read).
+            return ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN', 'GUARD'].includes(roleStr);
                 });
                 if (!isAdmin) {
                     return user;
@@ -126,7 +128,8 @@ const UserJourney = () => {
             if (user) {
                 const isAdmin = user.roles?.some(r => {
                     const roleStr = (typeof r === 'string' ? r : r.roleCode || r.role_code || '').toUpperCase();
-                    return ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN'].includes(roleStr);
+                    // GUARD: tra cứu người khi có sự cố (BE đã cấp zones.gate_log.read).
+            return ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN', 'GUARD'].includes(roleStr);
                 });
                 if (!isAdmin) {
                     return user.fullName || '';
@@ -137,6 +140,7 @@ const UserJourney = () => {
     });
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [usersLoading, setUsersLoading] = useState(false);
+    const [activeIndex, setActiveIndex] = useState(-1);
 
     const [date, setDate] = useState(searchParams.get('date') || getVNTodayString());
     const [dateTo, setDateTo] = useState(searchParams.get('to') || searchParams.get('date') || getVNTodayString());
@@ -165,22 +169,46 @@ const UserJourney = () => {
     const urlUserId = searchParams.get('userId');
     const autoLoadedRef = useRef(false);
 
-    /* fetch users for dropdown search — no auto-select logic here */
-    const fetchUsers = useCallback(async (query = '') => {
+    /* Danh sách người: mở ra là thấy (A→Z), gõ để lọc, cuộn để tải thêm từng trang. */
+    const [usersPage, setUsersPage] = useState(1);
+    const [usersHasMore, setUsersHasMore] = useState(false);
+    const [usersTotal, setUsersTotal] = useState(null);
+    const usersReqRef = useRef(0);
+    // Đã chọn người thì ô hiện tên người đó — mở lại vẫn duyệt cả danh sách, không lọc theo tên.
+    const effectiveQuery = (selectedUser && searchQuery === selectedUser.fullName) ? '' : searchQuery.trim();
+
+    const fetchUsers = useCallback(async (query, page) => {
         if (isSelfOnly) return;
+        const reqId = ++usersReqRef.current;
         setUsersLoading(true);
         try {
-            const res = await getUsers({ search: query || undefined, limit: 15 });
-            if (res?.success) setUsers(res.data || []);
+            const params = { limit: USER_PAGE_SIZE, page };
+            if (query) params.search = query;
+            const res = await getUsers(params);
+            if (reqId !== usersReqRef.current || !res?.success) return;
+            const rows = res.data || [];
+            const total = res.total ?? res.meta?.total ?? null;
+            setUsers((prev) => (page === 1 ? rows : [...prev, ...rows]));
+            setUsersPage(page);
+            setUsersTotal(total);
+            setUsersHasMore(total != null ? page * USER_PAGE_SIZE < total : rows.length === USER_PAGE_SIZE);
+            if (page === 1) setActiveIndex(-1);
         } catch (_) { /* ignore */ }
-        finally { setUsersLoading(false); }
+        finally { if (reqId === usersReqRef.current) setUsersLoading(false); }
     }, [isSelfOnly]);
 
     useEffect(() => {
-        if (isSelfOnly) return;
-        const t = setTimeout(() => fetchUsers(searchQuery), 300);
+        if (isSelfOnly || !isDropdownOpen) return undefined;
+        const t = setTimeout(() => fetchUsers(effectiveQuery, 1), effectiveQuery ? 300 : 0);
         return () => clearTimeout(t);
-    }, [searchQuery, fetchUsers, isSelfOnly]);
+    }, [effectiveQuery, isDropdownOpen, fetchUsers, isSelfOnly]);
+
+    const onUsersScroll = (e) => {
+        const el = e.currentTarget;
+        if (usersHasMore && !usersLoading && el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
+            fetchUsers(effectiveQuery, usersPage + 1);
+        }
+    };
 
     /* auto-select user from URL — runs once per urlUserId, never re-runs after clear */
     useEffect(() => {
@@ -524,15 +552,30 @@ const UserJourney = () => {
                         />
                     ) : (
                         <div className="camai-filter-field space-y-1.5 relative" ref={dropdownRef}>
-                            <label className="text-xs font-bold text-slate-blue uppercase tracking-wider block">Chọn Nhân viên *</label>
+                            <label className="text-xs font-bold text-slate-blue uppercase tracking-wider block">Chọn người *</label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-blue">
                                     <User className="w-4 h-4" />
                                 </div>
                                 <input
                                     type="text"
-                                    placeholder="Tên, email, mã nhân viên..." title="Nhập tên, email hoặc mã nhân viên"
+                                    placeholder="Chọn hoặc gõ tên, email, mã để lọc..." title="Nhập tên, email hoặc mã"
                                     value={searchQuery}
+                                    aria-label="Tìm người theo tên, email hoặc mã"
+                                    autoComplete="off"
+                                    role="combobox"
+                                    aria-expanded={isDropdownOpen}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Escape') { setIsDropdownOpen(false); return; }
+                                        if (!users.length) return;
+                                        if (e.key === 'ArrowDown') { e.preventDefault(); setIsDropdownOpen(true); setActiveIndex((i) => (i + 1) % users.length); }
+                                        else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveIndex((i) => (i <= 0 ? users.length - 1 : i - 1)); }
+                                        else if (e.key === 'Enter' && isDropdownOpen) {
+                                            e.preventDefault();
+                                            const u = users[activeIndex >= 0 ? activeIndex : 0];
+                                            if (u) { setSelectedUser(u); setSearchQuery(u.fullName); setIsDropdownOpen(false); }
+                                        }
+                                    }}
                                     onChange={(e) => {
                                         setSearchQuery(e.target.value);
                                         setIsDropdownOpen(true);
@@ -558,22 +601,27 @@ const UserJourney = () => {
                                 )}
                             </div>
                             {isDropdownOpen && (
-                                <div className="absolute z-20 w-full mt-1.5 bg-white border border-platinum-tint rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-platinum-tint/40">
+                                <div role="listbox" onScroll={onUsersScroll} className="absolute top-full left-0 z-30 w-full mt-1.5 bg-white border border-platinum-tint rounded-xl shadow-lg max-h-72 overflow-y-auto divide-y divide-platinum-tint/40">
                                     {usersLoading && users.length === 0 ? (
                                         <div className="p-4 text-center text-xs text-slate-blue flex items-center justify-center gap-2">
                                             <Loader2 className="w-3.5 h-3.5 animate-spin text-action-blue" />
                                             Đang tìm kiếm...
                                         </div>
                                     ) : users.length === 0 ? (
-                                        <div className="p-4 text-center text-xs text-slate-blue">Không tìm thấy nhân viên nào</div>
+                                        <div className="p-4 text-center text-xs text-slate-blue">Không tìm thấy ai phù hợp</div>
                                     ) : (
-                                        users.map((u) => {
+                                        <>
+                                        {users.map((u, idx) => {
                                             const isSel = selectedUser && (selectedUser.id === u.id || selectedUser.uuid === u.uuid);
                                             return (
                                                 <div
                                                     key={u.id || u.uuid}
+                                                    role="option"
+                                                    aria-selected={idx === activeIndex}
+                                                    ref={idx === activeIndex ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
+                                                    onMouseEnter={() => setActiveIndex(idx)}
                                                     onClick={() => { setSelectedUser(u); setSearchQuery(u.fullName); setIsDropdownOpen(false); }}
-                                                    className={`px-4 py-2.5 hover:bg-cloud-mist cursor-pointer flex items-center justify-between transition-colors ${isSel ? 'bg-blue-50/50' : ''}`}
+                                                    className={`px-4 py-2.5 hover:bg-cloud-mist cursor-pointer flex items-center justify-between transition-colors ${idx === activeIndex ? 'bg-cloud-mist' : isSel ? 'bg-blue-50/50' : ''}`}
                                                 >
                                                     <div>
                                                         <div className="text-sm font-bold text-midnight-indigo flex items-center gap-2">
@@ -589,7 +637,18 @@ const UserJourney = () => {
                                                     {isSel && <Check className="w-4 h-4 text-action-blue" />}
                                                 </div>
                                             );
-                                        })
+                                        })}
+                                        {(usersLoading || usersHasMore) && (
+                                            <div className="px-4 py-2 text-center text-[11px] text-slate-blue flex items-center justify-center gap-1.5">
+                                                {usersLoading ? <><Loader2 className="w-3 h-3 animate-spin" /> Đang tải thêm...</> : 'Cuộn để tải thêm'}
+                                            </div>
+                                        )}
+                                        {usersTotal != null && (
+                                            <div className="sticky bottom-0 px-4 py-1.5 text-center text-[11px] text-slate-blue bg-cloud-mist border-t border-platinum-tint">
+                                                {users.length}/{usersTotal} người{effectiveQuery ? ` khớp "${effectiveQuery}"` : ' — gõ để lọc nhanh'}
+                                            </div>
+                                        )}
+                                        </>
                                     )}
                                 </div>
                             )}
@@ -665,8 +724,8 @@ const UserJourney = () => {
                             <Search className="w-8 h-8" />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-midnight-indigo">Chưa chọn nhân viên</h3>
-                            <p className="text-slate-blue text-sm mt-1">Vui lòng tìm kiếm và chọn một nhân viên để tra cứu lịch trình di chuyển và hiện diện trong khuôn viên.</p>
+                            <h3 className="text-lg font-bold text-midnight-indigo">Chưa chọn người</h3>
+                            <p className="text-slate-blue text-sm mt-1">Vui lòng tìm kiếm và chọn một người (giảng viên, sinh viên, nhân viên) để tra cứu lịch trình di chuyển và hiện diện trong khuôn viên.</p>
                         </div>
                     </div>
                 </div>
@@ -800,5 +859,7 @@ const UserJourney = () => {
         </div>
     );
 };
+
+const USER_PAGE_SIZE = 30;
 
 export default UserJourney;

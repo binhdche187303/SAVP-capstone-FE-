@@ -156,6 +156,9 @@ const SystemAdminSidebar = ({
                     <p className="text-[16px] font-black text-white whitespace-nowrap leading-tight tracking-tight">
                         VISMA IVA
                     </p>
+                    <p className="text-[10px] text-white/70 font-semibold whitespace-nowrap leading-tight">
+                        Hệ thống nhận diện thông minh
+                    </p>
                     <p className="text-[11px] text-steel-gray font-semibold whitespace-nowrap">
                         System Admin
                     </p>

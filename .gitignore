@@ -15,3 +15,5 @@ skills-lock.json
 *.bak
 ~$*
 /tests/
+
+tests/.auth/

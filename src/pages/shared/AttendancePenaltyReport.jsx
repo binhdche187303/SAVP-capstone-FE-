@@ -222,7 +222,7 @@ const ParticipantRows = ({ items }) => (
 const AttendancePenaltyReport = () => {
     const location = useLocation();
     const basePath = '/' + (location.pathname.split('/')[1] || 'employee');
-    const isAdminArea = basePath === '/business-admin';
+    const isAdminArea = basePath === '/business-admin' || basePath === '/system-admin';
 
     const [range, setRange] = useState(monthRange(0));
     const [rangePreset, setRangePreset] = useState('month');

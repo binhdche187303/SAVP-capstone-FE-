@@ -31,6 +31,7 @@ import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import MeetingAttendanceBoard from '../../components/meeting/MeetingAttendanceBoard';
 import MeetingPrepPanel from '../../components/meeting/MeetingPrepPanel';
 import { hasPermission } from '../../utils/permissionUtils';
+import { MEETING_FEATURES_ENABLED } from '../../config/featureFlags';
 
 // BE MeetingStatus enum (meeting.entity.ts) có đủ 6 giá trị — trước đây thiếu draft/pending_approval
 // khiến 2 trạng thái này rơi vào nhánh else và bị hiển thị nhầm thành "Đã hủy".
@@ -70,6 +71,7 @@ const EmployeeMeetingDetail = () => {
     const [logItemsPerPage, setLogItemsPerPage] = useState(10);
     const { id } = useParams();
     const navigate = useNavigate();
+    const hideMeetingMedia = !MEETING_FEATURES_ENABLED;
 
     // State
     const [loading, setLoading] = useState(true);
@@ -224,6 +226,7 @@ const EmployeeMeetingDetail = () => {
             meeting_code: meetingObj.meetingCode || meetingObj.meeting_code || dto.meetingCode || dto.meeting_code,
             externalSource: meetingObj.externalSource ?? meetingObj.external_source ?? dto.externalSource ?? null,
             externalEventId: meetingObj.externalEventId ?? meetingObj.external_event_id ?? dto.externalEventId ?? null,
+            lastScheduleChange: meetingObj.lastScheduleChange ?? null,
             title: meetingObj.title || dto.title,
             description: meetingObj.description || dto.description,
             status: meetingObj.status || dto.status,
@@ -883,6 +886,26 @@ const EmployeeMeetingDetail = () => {
     const canManage = isHost || isOrganizer || isAdmin;
     // Lịch đồng bộ từ VPĐT: chỉ đọc (giờ/phòng/thành viên sửa bên VPĐT), vẫn điểm danh được.
     const isVpdt = meeting?.externalSource === 'VPDT';
+    // Đổi lịch VPĐT (2026-12-09): tag + tô vàng ô đổi, giữ tới khi họp xong.
+    const schedChange = (() => {
+        const c = meeting?.lastScheduleChange;
+        if (!c || ['completed', 'ended', 'cancelled'].includes(meeting?.status)) return null;
+        const o = c.old || {}, n = c.new || {};
+        const fmtT = (v) => v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '?';
+        const fmtD = (v) => v ? new Date(v).toLocaleDateString('vi-VN') : '?';
+        const timeChanged = 'startTime' in n || 'endTime' in n;
+        const oldStart = o.startTime ?? n.startTime ?? meeting.startTime, oldEnd = o.endTime ?? n.endTime ?? meeting.endTime;
+        return {
+            changedAt: c.changedAt,
+            date: timeChanged && fmtD(oldStart) !== fmtD(meeting.start_time || meeting.startTime) ? fmtD(oldStart) : null,
+            time: timeChanged ? `${fmtT(oldStart)} - ${fmtT(oldEnd)}` : null,
+            room: 'room' in n ? (o.room || 'Chưa có phòng') : null,
+            organizer: 'organizer' in n ? (o.organizer || 'Chưa rõ') : null,
+            title: 'title' in n ? o.title : null,
+        };
+    })();
+    const changedBox = (on) => on ? 'bg-amber-50 border-amber-300 ring-2 ring-amber-200' : 'bg-cloud-mist/40 border-outline-gray/40';
+    const OldVal = ({ v }) => v ? <span data-ui-text="secondary" className="block text-[11px] text-slate-500 line-through" title="Trước khi đổi">{v}</span> : null;
     const canEditInfo = canManage && !isVpdt;
     // [2026-08-23] Mời khách ngoài: BE (meetings.service.ts addExternalParticipant) cho phép
     // khi `isOwner (organizer/host) HOẶC có permission meeting.participant.add.external` —
@@ -1114,19 +1137,7 @@ const EmployeeMeetingDetail = () => {
                         >
                             Cuộc họp đã bị hủy
                         </button>
-                    ) : canJoin && (
-                        <button
-                            onClick={isBefore15Min ? null : handleJoinMeeting}
-                            disabled={isBefore15Min}
-                            title={isBefore15Min ? "Nút tham gia sẽ mở trước giờ họp 15 phút" : ""}
-                            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-2 rounded-xl text-xs font-extrabold shadow-sm transition-all ${isBefore15Min
-                                ? 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white animate-pulse-soft'
-                                }`}
-                        >
-                            <Video className="w-4 h-4" /> Tham gia phòng họp
-                        </button>
-                    )}
+                    ) : null /* 2026-12-09: ẩn nút Tham gia phòng họp */}
                 </div>
 
                 {successMsg && (
@@ -1172,11 +1183,17 @@ const EmployeeMeetingDetail = () => {
                                         VPĐT{meeting.externalEventId ? ` #${meeting.externalEventId}` : ''}
                                     </span>
                                 )}
+                                {schedChange && (
+                                    <span data-ui-text="badge" title={`VPĐT đổi lịch lúc ${new Date(schedChange.changedAt).toLocaleString('vi-VN')}`} className="px-3 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-orange-500 text-white shadow-sm flex items-center gap-1.5">
+                                        Đã đổi lịch
+                                    </span>
+                                )}
                             </div>
                             <div className="space-y-2">
                                 <h1 className="text-2xl md:text-3xl font-extrabold text-midnight-indigo leading-tight tracking-tight">
                                     {meeting.title}
                                 </h1>
+                                {schedChange?.title && <OldVal v={schedChange.title} />}
                                 <RichTextView
                                     html={meeting.description}
                                     className="text-sm text-slate-blue/80 max-w-3xl leading-relaxed"
@@ -1187,7 +1204,7 @@ const EmployeeMeetingDetail = () => {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pt-2">
-                        <div className="flex items-center gap-3 p-3 bg-cloud-mist/40 rounded-xl border border-outline-gray/40">
+                        <div className={`flex items-center gap-3 p-3 rounded-xl border ${changedBox(schedChange?.date)}`}>
                             <Calendar className="w-5 h-5 text-action-blue shrink-0" />
                             <div>
                                 <span data-ui-text="label" className="block text-[10px] uppercase font-bold text-slate-blue tracking-wider">Ngày họp</span>
@@ -1197,34 +1214,38 @@ const EmployeeMeetingDetail = () => {
                                         ? ` - ${new Date(meeting.end_time || meeting.endTime).toLocaleDateString('vi-VN')}` 
                                         : ''}
                                 </span>
+                                {schedChange?.date && <OldVal v={schedChange.date} />}
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3 p-3 bg-cloud-mist/40 rounded-xl border border-outline-gray/40">
+                        <div className={`flex items-center gap-3 p-3 rounded-xl border ${changedBox(schedChange?.time)}`}>
                             <Clock className="w-5 h-5 text-action-blue shrink-0" />
                             <div>
                                 <span data-ui-text="label" className="block text-[10px] uppercase font-bold text-slate-blue tracking-wider">Thời gian</span>
                                 <span data-ui-text="secondary" className="text-xs font-semibold text-midnight-indigo">
                                     {new Date(meeting.start_time || meeting.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} - {new Date(meeting.end_time || meeting.endTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                                 </span>
+                                {schedChange?.time && <OldVal v={schedChange.time} />}
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3 p-3 bg-cloud-mist/40 rounded-xl border border-outline-gray/40">
+                        <div className={`flex items-center gap-3 p-3 rounded-xl border ${changedBox(schedChange?.room)}`}>
                             <MapPin className="w-5 h-5 text-action-blue shrink-0" />
                             <div className="truncate">
                                 <span data-ui-text="label" className="block text-[10px] uppercase font-bold text-slate-blue tracking-wider">Phòng họp / Cơ sở</span>
                                 <span data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo block truncate">
                                     {meeting.room?.room_name || meeting.room?.roomName || 'Chưa cung cấp'} {meeting.room?.site_name || meeting.room?.siteName ? `(${meeting.room?.site_name || meeting.room?.siteName})` : ''}
                                 </span>
+                                {schedChange?.room && <OldVal v={schedChange.room} />}
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3 p-3 bg-cloud-mist/40 rounded-xl border border-outline-gray/40">
+                        <div className={`flex items-center gap-3 p-3 rounded-xl border ${changedBox(schedChange?.organizer)}`}>
                             <Users className="w-5 h-5 text-action-blue shrink-0" />
                             <div className="truncate">
                                 <span data-ui-text="label" className="block text-[10px] uppercase font-bold text-slate-blue tracking-wider">Người chủ trì</span>
                                 <span data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo block truncate">{hostName}</span>
+                                {schedChange?.organizer && <OldVal v={schedChange.organizer} />}
                             </div>
                         </div>
 
@@ -1531,7 +1552,7 @@ const EmployeeMeetingDetail = () => {
                 />
 
                 {/* Bottom: Media & Recording & Transcript */}
-                <div className="w-full space-y-4 mt-6">
+                {!hideMeetingMedia && <div className="w-full space-y-4 mt-6">
                     {/* Tabs cho Right Panel */}
                     <div className="flex border-b border-platinum-tint bg-white rounded-t-2xl px-2 pt-2 overflow-x-auto [scrollbar-width:none]">
                         <button
@@ -2004,7 +2025,7 @@ const EmployeeMeetingDetail = () => {
                             transcriptStatus={isCompleted ? 'ready' : 'empty'}
                         />
                     )}
-                </div>
+                </div>}
 
             </div>
 

@@ -12,7 +12,7 @@ const AuthHeroPanel = ({ variant = 'login' }) => {
         login: {
             tag: "Trường ĐH Kinh tế – Luật · ĐHQG-HCM",
             title: "VISMA IVA",
-            slogan: "Nền tảng camera AI cho khuôn viên số: giám sát an ninh, điểm danh và quản lý ra vào trên một hệ thống.",
+            slogan: "Hệ thống nhận diện thông minh. Nền tảng camera AI cho khuôn viên số: giám sát an ninh, điểm danh và quản lý ra vào trên một hệ thống.",
         },
         forgot: {
             tag: "Bảo mật tài khoản",

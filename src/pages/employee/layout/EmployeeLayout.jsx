@@ -10,12 +10,13 @@ import UserAvatar from '../../../components/common/UserAvatar';
 import ChangePasswordModal from '../../../components/auth/ChangePasswordModal';
 import NotificationBell from '../../../components/common/NotificationBell';
 import { buildDynamicNavigation, filterStaticNavigation } from '../../../utils/buildDynamicNavigation';
-import { MEETING_BOOKING_ENABLED } from '../../../config/featureFlags';
+import { MEETING_BOOKING_ENABLED, MEETING_FEATURES_ENABLED, MEETING_APPROVALS_ENABLED } from '../../../config/featureFlags';
 import { getCalendarRoleLabel } from '../../../utils/calendarRoleLabel';
 import Tr from '../../../i18n/Tr';
 import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
 
 
+import { BRAND_SHORT, BRAND_TAGLINE } from '../../../constants/brand';
 const chunkArray = (arr, size) => {
     const chunks = [];
     for (let i = 0; i < arr.length; i += size) {
@@ -43,34 +44,29 @@ const STATIC_NAVIGATION_ITEMS = [
                 requiredPermission: 'schedule.read.self'
             },
             // Ẩn khi MEETING_BOOKING_ENABLED=false — lịch họp đăng ký trên VPĐT, SAVP chỉ hiển thị + điểm danh.
-            ...(MEETING_BOOKING_ENABLED ? [{
+            ...(MEETING_BOOKING_ENABLED && MEETING_FEATURES_ENABLED ? [{
                 label: 'Đăng ký họp',
                 to: '/employee/book',
                 icon: PlusCircle
             }] : []),
-            {
+            ...(MEETING_APPROVALS_ENABLED ? [{
                 // Văn thư đơn vị (BE cấp quyền duyệt theo cờ is_unit_clerk)
                 label: 'Duyệt lịch họp',
                 to: '/employee/meeting-approvals',
                 icon: ClipboardCheck,
                 requiredPermission: 'meeting_request.approve'
-            },
-            {
+            }] : []),
+            ...(MEETING_FEATURES_ENABLED ? [{
                 label: 'Kho biên bản',
                 to: '/employee/minutes',
                 icon: Archive
-            },
-            {
+            }, {
                 label: 'Tài liệu họp',
                 to: '/employee/recordings',
                 icon: FileText
-            }
+            }] : []),
+            { label: 'Điểm chuyên cần cuộc họp', to: '/employee/attendance-points', icon: Award }
         ]
-    },
-    {
-        label: 'Khách của tôi',
-        to: '/employee/my-visitors',
-        icon: UserCheck
     },
     {
         label: 'Tiện ích',
@@ -78,8 +74,8 @@ const STATIC_NAVIGATION_ITEMS = [
         icon: LayoutGrid,
         children: [
             { label: 'Thống kê cá nhân', to: '/employee/personal-statistics', icon: BarChart2 },
-            { label: 'Điểm chuyên cần cuộc họp', to: '/employee/attendance-points', icon: Award },
             { label: 'Lịch sử di chuyển', to: '/employee/user-journey', icon: MapPin },
+            { label: 'Khách của tôi', to: '/employee/my-visitors', icon: UserCheck },
             { label: 'Báo hỏng thiết bị', to: '/employee/equipments', icon: Monitor },
         ]
     }
@@ -179,7 +175,8 @@ const EmployeeLayout = () => {
     }, []);
 
     const displayName = currentUser?.fullName || 'Nhân viên';
-    const displayRole = getCalendarRoleLabel(currentUser) || 'Nhân viên';
+    // Không hiển thị nhãn Văn thư trên giao diện; tài khoản vẫn được hiển thị như Nhân viên.
+    const displayRole = currentUser?.isUnitClerk ? 'Nhân viên' : (getCalendarRoleLabel(currentUser) || 'Nhân viên');
 
     return (
         <div className="min-h-screen flex flex-col bg-cloud-mist">
@@ -187,7 +184,7 @@ const EmployeeLayout = () => {
             <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-sm border-b border-platinum-tint">
                 <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-4 h-16 px-4 xl:px-6">
                     {/* Left: Logo + Nav */}
-                    <div className="flex min-w-0 items-center gap-4 2xl:gap-6">
+                    <div className="flex flex-1 basis-0 min-w-0 items-center">
                         {/* Logo */}
                         <NavLink
                             to="/employee"
@@ -197,10 +194,12 @@ const EmployeeLayout = () => {
                             <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white flex items-center justify-center shrink-0">
                                 <img src={logo} alt="VISMA IVA Logo" className="w-full h-full object-contain scale-[1.15] sm:scale-[1.3]" />
                             </div>
-                            <span className="text-midnight-indigo font-bold text-xl tracking-tight whitespace-nowrap hidden sm:block">
-                                VISMA IVA
+                            <span className="text-midnight-indigo font-bold text-xl tracking-tight whitespace-nowrap hidden sm:block leading-tight">
+                                {BRAND_SHORT}
+                                <span className="hidden lg:block text-[11px] font-semibold text-slate-500 tracking-normal leading-tight">{BRAND_TAGLINE}</span>
                             </span>
                         </NavLink>
+                    </div>
 
                         <nav
                             ref={navRef}
@@ -228,7 +227,7 @@ const EmployeeLayout = () => {
                                         {openDropdown === item.label && (
                                             <div className="absolute top-full left-0 pt-1 z-50 min-w-max">
                                                 <div className="bg-white border border-platinum-tint/80 rounded-2xl shadow-xl p-2.5 flex gap-4 items-stretch animate-in fade-in slide-in-from-top-1 duration-150">
-                                                    {chunkArray(item.children, 3).map((chunk, chunkIdx) => (
+                                                    {chunkArray(item.children, item.children.length <= 5 ? 5 : Math.ceil(item.children.length / 2)).map((chunk, chunkIdx) => (
                                                         <div key={chunkIdx} className="flex gap-4 items-stretch">
                                                             {chunkIdx > 0 && (
                                                                 <div className="w-px bg-platinum-tint/60 self-stretch my-1" aria-hidden="true" />
@@ -276,10 +275,9 @@ const EmployeeLayout = () => {
                                 )
                             ))}
                         </nav>
-                    </div>
 
                     {/* Right: Notification + Profile */}
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex flex-1 basis-0 justify-end items-center gap-3">
                         {/* Notification bell */}
                         <LanguageSwitcher />
                         <NotificationBell basePath="/employee" />

@@ -8,17 +8,17 @@ import { get, post, patch, put, dele, buildQuery } from '../utils/request';
  * Fetch overview stats for manager's department
  * @param {object} params - { from, to, departmentId }
  */
-export const getManagerOverview = async (params = {}) => {
+export const getManagerOverview = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/analytics/dashboard/overview${query}`);
+    return await get(`/analytics/dashboard/overview${query}`, options);
 };
 
 /**
  * Fetch room analytics for manager's department
  */
-export const getManagerRoomAnalytics = async (params = {}) => {
+export const getManagerRoomAnalytics = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/analytics/rooms/dashboard${query}`);
+    return await get(`/analytics/rooms/dashboard${query}`, options);
 };
 
 /**
@@ -28,49 +28,49 @@ export const getManagerRoomAnalytics = async (params = {}) => {
  * UC-150: Thống kê điểm danh & hiện diện theo phòng ban
  * Endpoint: GET /analytics/attendance/on-time-rate
  */
-export const getManagerAttendanceAnalytics = async (params = {}) => {
+export const getManagerAttendanceAnalytics = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/analytics/attendance/on-time-rate${query}`);
+    return await get(`/analytics/attendance/on-time-rate${query}`, options);
 };
 
 /**
  * Fetch meetings trend count
  */
-export const getManagerMeetingsCountByPeriod = async (params = {}) => {
+export const getManagerMeetingsCountByPeriod = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/analytics/meetings/count-by-period${query}`);
+    return await get(`/analytics/meetings/count-by-period${query}`, options);
 };
 
 /**
  * Fetch status breakdown for department meetings
  */
-export const getManagerMeetingStatusBreakdown = async (params = {}) => {
+export const getManagerMeetingStatusBreakdown = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/analytics/meetings/status-breakdown${query}`);
+    return await get(`/analytics/meetings/status-breakdown${query}`, options);
 };
 
 /**
  * Fetch average meeting duration for department
  */
-export const getManagerAverageMeetingDuration = async (params = {}) => {
+export const getManagerAverageMeetingDuration = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/analytics/meetings/average-duration${query}`);
+    return await get(`/analytics/meetings/average-duration${query}`, options);
 };
 
 /**
  * Fetch cancel rate for department meetings
  */
-export const getManagerMeetingCancelRate = async (params = {}) => {
+export const getManagerMeetingCancelRate = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/analytics/meetings/cancel-rate${query}`);
+    return await get(`/analytics/meetings/cancel-rate${query}`, options);
 };
 
 /**
  * Fetch no-show stats for department
  */
-export const getManagerNoShowStats = async (params = {}) => {
+export const getManagerNoShowStats = async (params = {}, options) => {
     const query = buildQuery(params);
-    return await get(`/analytics/rooms/no-show-rate${query}`);
+    return await get(`/analytics/rooms/no-show-rate${query}`, options);
 };
 
 // ============================================================
@@ -213,8 +213,8 @@ export const getMeetingAccessEvents = async (meetingId) => {
 };
 
 
-export const getUserPresence = async (meetingId, userId) => {
-    return await get(`/ivss/meetings/${meetingId}/presence/${userId}`);
+export const getUserPresence = async (meetingId, userId, options) => {
+    return await get(`/ivss/meetings/${meetingId}/presence/${userId}`, options);
 };
 
 export const getMeetingPresenceReport = async (meetingId) => {
@@ -374,8 +374,8 @@ export const getPenaltyReportScope = async () => {
     return await get('/attendance/penalty-report/scope');
 };
 
-export const getMyPenaltyReport = async (params = {}) => {
-    return await get(`/attendance/penalty-report/me${buildQuery(params)}`);
+export const getMyPenaltyReport = async (params = {}, options) => {
+    return await get(`/attendance/penalty-report/me${buildQuery(params)}`, options);
 };
 
 export const getUserPenaltyReport = async (userId, params = {}) => {

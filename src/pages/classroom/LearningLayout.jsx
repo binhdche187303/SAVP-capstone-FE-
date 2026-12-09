@@ -6,7 +6,7 @@ import { filterStaticNavigation } from '../../utils/buildDynamicNavigation';
 import logo from '../../assets/images/logo.png';
 import { getCurrentUser, logout } from '../../service/authService';
 import { useFaceStatus } from '../../components/biometric/FaceMenuItem';
-import { MEETING_BOOKING_ENABLED } from '../../config/featureFlags';
+import { MEETING_BOOKING_ENABLED, TEACHER_MEETING_FEATURES_ENABLED, MEETING_APPROVALS_ENABLED } from '../../config/featureFlags';
 import UserAvatar from '../../components/common/UserAvatar';
 import NotificationBell from '../../components/common/NotificationBell';
 import BiometricReminderModal from '../../components/biometric/BiometricReminderModal';
@@ -16,6 +16,7 @@ import LanguageSwitcher from '../../i18n/LanguageSwitcher';
 
 
 
+import { BRAND_SHORT, BRAND_TAGLINE } from '../../constants/brand';
 const LearningLayout = ({ role = 'teacher' }) => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -84,7 +85,7 @@ const LearningLayout = ({ role = 'teacher' }) => {
             children: [
                 { label: 'Lịch dạy', to: `${basePath}/schedule`, icon: CalendarDays },
                 { label: 'Điểm danh lớp', to: `${basePath}/attendance`, icon: UserCheck },
-                { label: 'Bảng chuyên cần', to: `${basePath}/attendance-report`, icon: Activity },
+                { label: 'Bảng chuyên cần lớp', to: `${basePath}/attendance-report`, icon: Activity },
                 // Ghi hình buổi học: không thuộc phạm vi hợp đồng → ẩn (trang TeacherRecordings giữ lại, chưa nối route).
             ],
         },
@@ -94,11 +95,13 @@ const LearningLayout = ({ role = 'teacher' }) => {
             children: [
                 { label: 'Lịch cá nhân', to: `${basePath}/my-schedule`, icon: Calendar },
                 // Ẩn khi MEETING_BOOKING_ENABLED=false — lịch họp đăng ký trên VPĐT, SAVP chỉ hiển thị + điểm danh.
-                ...(MEETING_BOOKING_ENABLED ? [{ label: 'Đăng ký họp', to: `${basePath}/book`, icon: PlusCircle }] : []),
+                ...(MEETING_BOOKING_ENABLED && TEACHER_MEETING_FEATURES_ENABLED ? [{ label: 'Đăng ký họp', to: `${basePath}/book`, icon: PlusCircle }] : []),
                 // Văn thư đơn vị kiêm giảng viên: quyền duyệt do BE cấp theo cờ is_unit_clerk.
-                { label: 'Duyệt lịch họp', to: `${basePath}/meeting-approvals`, icon: ClipboardCheck },
-                { label: 'Kho biên bản', to: `${basePath}/minutes`, icon: Archive },
-                { label: 'Tài liệu họp', to: `${basePath}/meeting-documents`, icon: FileText },
+                ...(MEETING_APPROVALS_ENABLED ? [{ label: 'Duyệt lịch họp', to: `${basePath}/meeting-approvals`, icon: ClipboardCheck }] : []),
+                ...(TEACHER_MEETING_FEATURES_ENABLED ? [
+                    { label: 'Kho biên bản', to: `${basePath}/minutes`, icon: Archive },
+                    { label: 'Tài liệu họp', to: `${basePath}/meeting-documents`, icon: FileText },
+                ] : []),
                 { label: 'Điểm chuyên cần cuộc họp', to: `${basePath}/attendance-points`, icon: Award },
             ],
         },
@@ -137,7 +140,7 @@ const LearningLayout = ({ role = 'teacher' }) => {
                             <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white flex items-center justify-center shrink-0">
                                 <img src={logo} alt="VISMA IVA" className="w-full h-full object-contain scale-[1.15] sm:scale-[1.3]" />
                             </div>
-                            <span className="text-midnight-indigo font-bold text-lg tracking-tight hidden xl:block">VISMA IVA</span>
+                            <span className="text-midnight-indigo font-bold text-lg tracking-tight whitespace-nowrap hidden xl:block leading-tight">{BRAND_SHORT}<span className="block text-[11px] font-semibold text-slate-500 tracking-normal leading-tight">{BRAND_TAGLINE}</span></span>
                         </NavLink>
                     </div>
                     <nav aria-label="Điều hướng chính" className="hidden xl:flex flex-1 items-center justify-center gap-3 2xl:gap-6 flex-nowrap">

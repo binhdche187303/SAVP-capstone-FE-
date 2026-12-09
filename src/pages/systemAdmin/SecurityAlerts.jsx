@@ -214,6 +214,7 @@ const SecurityAlerts = () => {
         severity: searchParams.get('severity') || '',
         from: '',
         to: '',
+        q: '',
         // Bản đồ khuôn viên mở trang này kèm ?zone_id=… để lọc sẵn theo khu vực.
         zone_id: searchParams.get('zone_id') || ''
     });
@@ -667,7 +668,7 @@ const SecurityAlerts = () => {
                     </div>
                     <div className="security-alert-reset relative flex items-end">
                         <button data-filter-action
-                            onClick={() => setFilters({ page: 1, limit: PAGE_SIZE, status: '', alert_type: '', zone_id: '', severity: '', from: '', to: '' })}
+                            onClick={() => { setFilters({ page: 1, limit: PAGE_SIZE, status: '', alert_type: '', zone_id: '', severity: '', from: '', to: '', q: '' }); }}
                             className="w-full px-4 py-2 bg-cloud-mist/50 text-slate-blue font-semibold rounded-xl text-sm hover:bg-cloud-mist border border-platinum-tint transition-colors"
                         >
                             <Filter className="w-4 h-4 inline mr-2" /> Xóa bộ lọc
