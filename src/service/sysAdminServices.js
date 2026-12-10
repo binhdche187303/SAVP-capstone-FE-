@@ -716,6 +716,11 @@ export const getZoneAccessLog = async (zoneId, date, params = {}) => {
     return await get(`/ivss/zones/${zoneId}/access-log${query}`);
 };
 
+/** Ra/vào của TẤT CẢ khu vực (tổng quan trang Quản lý khu vực) — mỗi event kèm zoneName/building/floor. */
+export const getAllZonesAccessLog = async (params = {}) => {
+    return await get(`/ivss/zones/access-log${buildQuery(params)}`);
+};
+
 // ── Analytics endpoints (Dashboard charts) ────────────────────────────────────
 
 /**

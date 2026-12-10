@@ -222,14 +222,18 @@ const EventSnapshotModal = ({ isOpen, onClose, eventId, eventIds = [], initialIn
             )}
 
             {snapshotUrl && !notFound && !errorMsg && (
+                // Khung CỐ ĐỊNH cho mọi ảnh (crop mặt ~80×100 lẫn khung camera ngang lớn) → cùng một diện tích dễ nhìn;
+                // ảnh chính object-contain lấp khung, chỗ trống lấp bằng chính ảnh đó làm mờ.
                 <div 
-                    className={`relative w-full max-w-5xl h-full max-h-[85vh] flex items-center justify-center ${loading ? 'hidden' : 'flex'} animate-in zoom-in duration-300`}
+                    className={`relative w-[min(90vw,1100px)] h-[75vh] rounded-lg overflow-hidden bg-black/40 border border-white/10 shadow-2xl items-center justify-center ${loading ? 'hidden' : 'flex'} animate-in zoom-in duration-300`}
                     onClick={(e) => e.stopPropagation()}
                 >
+                    <img src={snapshotUrl} alt="" aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-50" />
                     <img
                         src={snapshotUrl}
                         alt="Event Snapshot"
-                        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl border border-white/10 bg-black/20"
+                        className="relative w-full h-full object-contain"
                         onLoad={() => setLoading(false)}
                         onError={() => {
                             setLoading(false);

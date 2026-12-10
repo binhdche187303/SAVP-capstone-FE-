@@ -14,11 +14,11 @@ import {
     getZones, getZoneById, createZone, updateZone,
     deleteZone
 } from '../../service/zoneServices';
-import { getZoneAccessLog, getZonePresenceTimeline } from '../../service/sysAdminServices';
+import { getZoneAccessLog, getAllZonesAccessLog, getZonePresenceTimeline } from '../../service/sysAdminServices';
 import { subscribeToZonePresence } from '../../utils/socket';
 import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import ThumbnailImage from '../../components/common/ThumbnailImage';
-import { groupZones, zoneLocationOptions } from '../../utils/zoneGroups';
+import { groupZones, zoneLocationOptions, zonePathLabel } from '../../utils/zoneGroups';
 import ZoneLocationPicker, { parseZoneCoordinates } from '../../components/campus/ZoneLocationPicker';
 import useRefreshState from '../../hooks/useRefreshState';
 import fetchAllPages from '../../utils/fetchAllPages';
@@ -80,7 +80,8 @@ const ZoneStatusBadge = ({ isStranger }) => {
 
 
 
-const ZoneAccessLogCard = ({ zoneId }) => {
+// zoneId null = tổng quan TẤT CẢ khu vực (mỗi thẻ có nhãn khu vực, bấm → onOpenZone(zoneId)).
+const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
     const [ZONE_LOG_LIMIT, setZoneLogLimit] = useState(9); // lưới 3 cột → 9 = 3 hàng đủ
     const [statusFilter, setStatusFilter] = useState('');
     const [fromDate, setFromDate] = useState(getTodayVN);
@@ -110,11 +111,11 @@ const ZoneAccessLogCard = ({ zoneId }) => {
     useEffect(() => { setPage(1); }, [fromDate, toDate, statusFilter]);
 
     const fetchLog = useCallback(async (silent = false) => {
-        if (!zoneId) return;
         if (!silent) setLoading(true);
         setError(null);
         try {
-            const res = await getZoneAccessLog(zoneId, undefined, { from: fromDate, to: toDate, page, limit: ZONE_LOG_LIMIT, ...(statusFilter ? { status: statusFilter } : {}) });
+            const params = { from: fromDate, to: toDate, page, limit: ZONE_LOG_LIMIT, ...(statusFilter ? { status: statusFilter } : {}) };
+            const res = zoneId ? await getZoneAccessLog(zoneId, undefined, params) : await getAllZonesAccessLog(params);
             if (res?.success && res.data) {
                 const evList = res.data.events || res.data.items || [];
                 const sorted = [...evList].sort((a, b) =>
@@ -170,7 +171,7 @@ const ZoneAccessLogCard = ({ zoneId }) => {
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                     <h3 className="text-sm font-bold text-slate-blue uppercase tracking-wider flex items-center gap-2 h-9">
                         <History className="w-4 h-4 text-action-blue" />
-                        Nhật ký ra vào khu vực
+                        {zoneId ? 'Nhật ký ra vào khu vực' : 'Ra/vào gần đây · tất cả khu vực'}
                     </h3>
                     <div className="flex items-center gap-2 flex-wrap justify-end">
                         <CalendarRangePresets
@@ -253,6 +254,7 @@ const ZoneAccessLogCard = ({ zoneId }) => {
                                             eventId={ev.id}
                                             onClick={() => openSnapshot(ev.id)}
                                             className="w-full aspect-video cursor-pointer"
+                                            blurFill
                                         />
                                         {/* Time overlay */}
                                         <span data-ui-text="secondary" className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-mono leading-none">
@@ -270,6 +272,16 @@ const ZoneAccessLogCard = ({ zoneId }) => {
                                         </p>
                                         <ZoneStatusBadge isStranger={ev.isStranger} />
                                     </div>
+                                    {!zoneId && (() => {
+                                        const path = zonePathLabel(ev) || 'Khu vực không xác định';
+                                        return (
+                                            <button type="button" onClick={() => onOpenZone?.(ev.zoneId)} title={`Mở khu vực: ${path}`}
+                                                className="w-full px-3 pb-2.5 -mt-1 flex items-center gap-1 text-[11px] text-action-blue hover:underline text-left">
+                                                <MapPin className="w-3 h-3 shrink-0" />
+                                                <span className="truncate">{path}</span>
+                                            </button>
+                                        );
+                                    })()}
                                 </div>
                             );
                         })}
@@ -1076,6 +1088,13 @@ const ZoneManagement = () => {
                             <>
                                 <div className="p-4 border-b border-platinum-tint bg-cloud-mist/30 flex justify-between items-center">
                                     <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={() => setSelectedZone(null)}
+                                            className="mr-1 px-2 py-1 rounded-lg text-xs font-semibold text-action-blue hover:bg-blue-50 transition-colors"
+                                            title="Quay lại tổng quan tất cả khu vực"
+                                        >
+                                            ← Tất cả khu vực
+                                        </button>
                                         <Map className="w-5 h-5 text-action-blue shrink-0" />
                                         <h2 className="font-bold text-midnight-indigo">{selectedZone.zone_name}</h2>
                                         <button
@@ -1135,10 +1154,12 @@ const ZoneManagement = () => {
                                 </div>
                             </>
                         ) : (
-                            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-blue">
-                                <Map className="w-16 h-16 mb-4 opacity-20" />
-                                <p className="font-medium text-midnight-indigo mb-1">Chưa chọn khu vực</p>
-                                <p className="text-sm">Vui lòng chọn một khu vực bên danh sách để xem và cấu hình.</p>
+                            // Chưa chọn khu vực → tổng quan ra/vào của mọi khu vực (thay cho màn trống).
+                            <div className="flex-1 overflow-y-auto p-4 bg-slate-50/50">
+                                <ZoneAccessLogCard
+                                    zoneId={null}
+                                    onOpenZone={(id) => { const z = zones.find(x => x.id === id); if (z) handleSelectZone(z); }}
+                                />
                             </div>
                         )}
                     </div>
