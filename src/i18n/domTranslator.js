@@ -59,6 +59,20 @@ export const createTranslator = ({ statics = {}, templates = [] } = {}) => {
         return changed && !outParts.includes(null) ? outParts.join('') : null;
     };
 
+    // Đường dẫn "Tòa › Tầng › Khu vực": dịch từng đoạn như một câu riêng ("Khối A1 – Tầng trệt" → "Block A1 – Ground floor").
+    const translatePath = (core) => {
+        if (!core.includes('›')) return null;
+        // Đoạn không dịch được (tên khu vực tự đặt) giữ nguyên, các đoạn còn lại vẫn dịch.
+        let changed = false;
+        const parts = core.split(/\s*›\s*/).map((p) => {
+            const tv = VI.test(p) ? lookup(p) : null;
+            if (tv == null) return p;
+            changed = true;
+            return tv;
+        });
+        return changed ? parts.join(' › ') : null;
+    };
+
     // Ngày dạng chữ của toLocaleString('vi-VN'): "Thứ Hai, 8 tháng 12, 2026" → "Monday, 8 December, 2026".
     const translateDates = (core) => {
         let out = core;
@@ -96,7 +110,7 @@ export const createTranslator = ({ statics = {}, templates = [] } = {}) => {
                 out = t.en.replace(/\{(\d+)\}/g, (_, i) => values[Number(i)] ?? '');
                 break;
             }
-            if (out == null && allowSplit) out = translateSegments(core) ?? translateDates(core);
+            if (out == null && allowSplit) out = translatePath(core) ?? translateSegments(core) ?? translateDates(core);
         }
         if (memo.size > 20000) memo.clear();
         memo.set(key, out);
