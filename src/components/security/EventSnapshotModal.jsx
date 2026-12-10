@@ -102,20 +102,23 @@ const EventSnapshotModal = ({ isOpen, onClose, eventId, eventIds = [], initialIn
     if (details) {
         return createPortal(
             <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-midnight-indigo/60 backdrop-blur-md p-4" onClick={onClose}>
-                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col animate-fade-in-up" onClick={(e) => e.stopPropagation()}>
+                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col animate-fade-in-up" onClick={(e) => e.stopPropagation()}>
                     <div className="px-6 py-4 border-b border-platinum-tint flex items-center justify-between">
                         <h3 className="font-bold text-midnight-indigo">Chi tiết phát hiện</h3>
                         <button onClick={onClose} className="text-slate-blue hover:text-midnight-indigo" title="Đóng"><X className="w-5 h-5" /></button>
                     </div>
-                    <div className="p-6 overflow-y-auto space-y-4">
-                        <div>
-                            <p className="text-[11px] font-bold text-slate-blue uppercase tracking-wide mb-2">Ảnh đối tượng</p>
-                            <div className="relative h-64 bg-slate-200/70 rounded-xl overflow-hidden flex items-center justify-center">
+                    {/* Ảnh chiếm phần lớn bên trái, thông tin 1 cột hẹp bên phải (màn nhỏ: xếp dọc). */}
+                    <div className="p-5 overflow-y-auto flex flex-col md:flex-row gap-5 min-h-0">
+                        <div className="flex-1 min-w-0">
+                            <div className="relative h-[45vh] md:h-[min(62vh,560px)] bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center">
+                                {snapshotUrl && !notFound && (
+                                    <img src={snapshotUrl} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110" />
+                                )}
                                 {loading && <Loader2 className="w-8 h-8 text-slate-400 animate-spin absolute" />}
                                 {notFound ? (
-                                    <div className="flex flex-col items-center text-slate-400 gap-2"><ImageIcon className="w-10 h-10" /><span className="text-sm">Không có ảnh</span></div>
+                                    <div className="relative flex flex-col items-center text-slate-400 gap-2"><ImageIcon className="w-10 h-10" /><span className="text-sm">Không có ảnh</span></div>
                                 ) : snapshotUrl && (
-                                    <img key={snapshotUrl} src={snapshotUrl} alt="Ảnh đối tượng" className="max-w-full max-h-full object-contain"
+                                    <img key={snapshotUrl} src={snapshotUrl} alt="Ảnh đối tượng" className="relative w-full h-full object-contain"
                                         onLoad={() => setLoading(false)} onError={() => { setLoading(false); setNotFound(true); }} />
                                 )}
                                 {badge && <span className="absolute top-2 right-2 bg-slate-800/80 text-emerald-300 text-xs font-bold px-2 py-0.5 rounded-md">{badge}</span>}
@@ -128,25 +131,25 @@ const EventSnapshotModal = ({ isOpen, onClose, eventId, eventIds = [], initialIn
                                 )}
                             </div>
                         </div>
-                        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 bg-cloud-mist/60 border border-platinum-tint rounded-xl p-4">
-                            {details.map(({ label, value, plate }) => (
-                                <div key={label} className="min-w-0">
-                                    <dt className="text-[11px] font-bold text-slate-blue uppercase tracking-wide">{label}</dt>
-                                    <dd className={plate
-                                        ? 'mt-0.5 font-mono text-lg font-bold tracking-widest text-orange-700'
-                                        : 'mt-0.5 text-sm font-semibold text-midnight-indigo break-words'}>{value || '—'}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                        <div className="flex items-end justify-between gap-4">
-                            {plateUrl ? (
-                                <div className={plateVisible ? '' : 'invisible'}>
+                        <div className="md:w-72 lg:w-80 shrink-0 flex flex-col gap-4">
+                            <dl className="grid grid-cols-2 md:grid-cols-1 gap-x-6 gap-y-3 bg-cloud-mist/60 border border-platinum-tint rounded-xl p-4">
+                                {details.map(({ label, value, plate }) => (
+                                    <div key={label} className="min-w-0">
+                                        <dt className="text-[11px] font-bold text-slate-blue uppercase tracking-wide">{label}</dt>
+                                        <dd className={plate
+                                            ? 'mt-0.5 font-mono text-lg font-bold tracking-widest text-orange-700'
+                                            : 'mt-0.5 text-sm font-semibold text-midnight-indigo break-words'}>{value || '—'}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                            {plateUrl && (
+                                <div className={plateVisible ? '' : 'hidden'}>
                                     <p className="text-[11px] font-bold text-slate-blue uppercase tracking-wide mb-2">Ảnh biển số</p>
                                     <img key={plateUrl} src={plateUrl} alt="Ảnh biển số" className="h-16 rounded-lg border border-platinum-tint bg-slate-900 object-contain"
                                         onLoad={() => setPlateVisible(true)} onError={() => setPlateVisible(false)} />
                                 </div>
-                            ) : <span />}
-                            {actions && <div className="flex gap-2">{actions}</div>}
+                            )}
+                            {actions && <div className="flex flex-wrap gap-2 md:justify-end mt-auto pt-1">{actions}</div>}
                         </div>
                     </div>
                 </div>
@@ -222,14 +225,18 @@ const EventSnapshotModal = ({ isOpen, onClose, eventId, eventIds = [], initialIn
             )}
 
             {snapshotUrl && !notFound && !errorMsg && (
+                // Khung CỐ ĐỊNH cho mọi ảnh (crop mặt ~80×100 lẫn khung camera ngang lớn) → cùng một diện tích dễ nhìn;
+                // ảnh chính object-contain lấp khung, chỗ trống lấp bằng chính ảnh đó làm mờ.
                 <div 
-                    className={`relative w-full max-w-5xl h-full max-h-[85vh] flex items-center justify-center ${loading ? 'hidden' : 'flex'} animate-in zoom-in duration-300`}
+                    className={`relative w-[min(90vw,1100px)] h-[75vh] rounded-lg overflow-hidden bg-black/40 border border-white/10 shadow-2xl items-center justify-center ${loading ? 'hidden' : 'flex'} animate-in zoom-in duration-300`}
                     onClick={(e) => e.stopPropagation()}
                 >
+                    <img src={snapshotUrl} alt="" aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-50" />
                     <img
                         src={snapshotUrl}
                         alt="Event Snapshot"
-                        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl border border-white/10 bg-black/20"
+                        className="relative w-full h-full object-contain"
                         onLoad={() => setLoading(false)}
                         onError={() => {
                             setLoading(false);

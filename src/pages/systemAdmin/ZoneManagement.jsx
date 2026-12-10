@@ -6,6 +6,13 @@ import PaginationFooter, { PaginationRegion } from '../../components/common/Pagi
 import RefreshButton from '../../components/common/RefreshButton';
 import DateInput from '../../components/common/DateInput';
 import CalendarRangePresets from '../../components/common/CalendarRangePresets';
+import { Play, Route as RouteIcon, ScanSearch } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import CameraMapModal from '../../components/anpr/CameraMapModal';
+import UserSearchPicker from '../../components/common/UserSearchPicker';
+import EventPlaybackModal from '../../components/anpr/EventPlaybackModal';
+import RecentSearchModal from '../../components/zones/RecentSearchModal';
+import { getHgCameras } from '../../service/hgvisionService';
 import { Activity, AlertTriangle, BarChart3, Building2, ChevronRight, Camera, CheckCircle, Edit2, Eye, History, Info, LogIn, LogOut, Map, MapPin, Monitor, Plus, Search, Server, Shield, ShieldCheck, ShieldQuestion, Trash2, Users, Video, X, Loader2 } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -14,11 +21,11 @@ import {
     getZones, getZoneById, createZone, updateZone,
     deleteZone
 } from '../../service/zoneServices';
-import { getZoneAccessLog, getZonePresenceTimeline } from '../../service/sysAdminServices';
+import { getZoneAccessLog, getAllZonesAccessLog, getZoneAccessCameras, getZonePresenceTimeline } from '../../service/sysAdminServices';
 import { subscribeToZonePresence } from '../../utils/socket';
 import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import ThumbnailImage from '../../components/common/ThumbnailImage';
-import { groupZones, zoneLocationOptions } from '../../utils/zoneGroups';
+import { groupZones, zoneLocationOptions, zonePathLabel } from '../../utils/zoneGroups';
 import ZoneLocationPicker, { parseZoneCoordinates } from '../../components/campus/ZoneLocationPicker';
 import useRefreshState from '../../hooks/useRefreshState';
 import fetchAllPages from '../../utils/fetchAllPages';
@@ -60,6 +67,11 @@ const StatusFilterChips = ({ value, onChange, counts }) => (
     </div>
 );
 
+// Tên camera HGVision là ASCII không dấu, tên lưu ở SAVP có thể có dấu → so khớp sau khi bỏ dấu (mirror ANPR).
+const camKey = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, ' ').trim().toLowerCase();
+const DIRECTION_LABEL = { enter: 'Vào', leave: 'Ra' };
+const fmtSimilarity = (s) => (typeof s === 'number' && Number.isFinite(s) ? `${(s <= 1 ? s * 100 : s).toFixed(1)}%` : null);
+
 // ─── inline badges ───────────────────────────────────────────────────────────
 
 const ZoneDirectionBadge = ({ direction }) => {
@@ -80,7 +92,8 @@ const ZoneStatusBadge = ({ isStranger }) => {
 
 
 
-const ZoneAccessLogCard = ({ zoneId }) => {
+// zoneId null = tổng quan TẤT CẢ khu vực (mỗi thẻ có nhãn khu vực, bấm → onOpenZone(zoneId)).
+const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
     const [ZONE_LOG_LIMIT, setZoneLogLimit] = useState(9); // lưới 3 cột → 9 = 3 hàng đủ
     const [statusFilter, setStatusFilter] = useState('');
     const [fromDate, setFromDate] = useState(getTodayVN);
@@ -97,6 +110,26 @@ const ZoneAccessLogCard = ({ zoneId }) => {
     const [error, setError] = useState(null);
     const [snapshotEventId, setSnapshotEventId] = useState(null);
     const [isSnapshotOpen, setIsSnapshotOpen] = useState(false);
+    // Danh sách ảnh của popup chi tiết được "đóng băng" lúc mở — poll 2s không làm nhảy ảnh đang xem.
+    const [snapshotEvents, setSnapshotEvents] = useState([]);
+    const [activeIndex, setActiveIndex] = useState(0);
+    const [personFilter, setPersonFilter] = useState(null); // người đã chọn (lọc theo users.id)
+    const [recentFilter, setRecentFilter] = useState(null); // kết quả "Tìm gần đây" đang áp
+    const [recentEvent, setRecentEvent] = useState(null);
+    const [cameraList, setCameraList] = useState(null);
+    const [hgCameras, setHgCameras] = useState(null);
+    const [mapCamera, setMapCamera] = useState(null);
+    const [playbackItem, setPlaybackItem] = useState(null);
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        if (!isSnapshotOpen || hgCameras) return;
+        getHgCameras().then((res) => setHgCameras(res?.data || [])).catch(() => setHgCameras([]));
+    }, [isSnapshotOpen, hgCameras]);
+    useEffect(() => {
+        if (!recentEvent || cameraList) return;
+        getZoneAccessCameras().then((res) => setCameraList(res?.data || [])).catch(() => setCameraList([]));
+    }, [recentEvent, cameraList]);
 
     // reset page when zone or date changes
     const prevZoneRef = useRef(zoneId);
@@ -107,14 +140,24 @@ const ZoneAccessLogCard = ({ zoneId }) => {
         }
     }, [zoneId]);
 
-    useEffect(() => { setPage(1); }, [fromDate, toDate, statusFilter]);
+    useEffect(() => { setPage(1); }, [fromDate, toDate, statusFilter, personFilter, recentFilter]);
+    // Đổi khoảng ngày = thoát "Tìm gần đây" (bộ lọc đó có khoảng giờ riêng).
+    useEffect(() => { setRecentFilter(null); }, [fromDate, toDate, zoneId]);
 
     const fetchLog = useCallback(async (silent = false) => {
-        if (!zoneId) return;
         if (!silent) setLoading(true);
         setError(null);
         try {
-            const res = await getZoneAccessLog(zoneId, undefined, { from: fromDate, to: toDate, page, limit: ZONE_LOG_LIMIT, ...(statusFilter ? { status: statusFilter } : {}) });
+            // "Tìm gần đây" đang áp → đè khoảng ngày + trạng thái, thêm mốc giờ + camera.
+            const rf = recentFilter;
+            const status = rf ? rf.status : statusFilter;
+            const params = {
+                from: rf ? rf.fromDate : fromDate, to: rf ? rf.toDate : toDate, page, limit: ZONE_LOG_LIMIT,
+                ...(status ? { status } : {}),
+                ...(personFilter ? { userId: personFilter.id } : {}),
+                ...(rf ? { fromTime: rf.fromTime, toTime: rf.toTime, ...(rf.cameras ? { cameras: rf.cameras } : {}) } : {}),
+            };
+            const res = zoneId ? await getZoneAccessLog(zoneId, undefined, params) : await getAllZonesAccessLog(params);
             if (res?.success && res.data) {
                 const evList = res.data.events || res.data.items || [];
                 const sorted = [...evList].sort((a, b) =>
@@ -135,7 +178,7 @@ const ZoneAccessLogCard = ({ zoneId }) => {
         } finally {
             if (!silent) setLoading(false);
         }
-    }, [zoneId, fromDate, toDate, page, ZONE_LOG_LIMIT, statusFilter]);
+    }, [zoneId, fromDate, toDate, page, ZONE_LOG_LIMIT, statusFilter, personFilter, recentFilter]);
 
     useEffect(() => { fetchLog(); }, [fetchLog]);
 
@@ -159,9 +202,21 @@ const ZoneAccessLogCard = ({ zoneId }) => {
     }, [zoneId]);
 
     const openSnapshot = (eventId) => {
+        const list = events;
+        setSnapshotEvents(list);
+        setActiveIndex(Math.max(0, list.findIndex((e) => e.id === eventId)));
         setSnapshotEventId(eventId);
         setIsSnapshotOpen(true);
     };
+    const closeSnapshot = () => { setIsSnapshotOpen(false); setSnapshotEventId(null); };
+    // Giữ nguyên tham chiếu mảng: EventSnapshotModal reset vị trí khi eventIds đổi → mảng mới mỗi render
+    // (poll 2s, bấm trước/sau) sẽ kéo popup về ảnh ban đầu.
+    const snapshotIds = useMemo(() => snapshotEvents.map((e) => e.id), [snapshotEvents]);
+    const active = isSnapshotOpen ? snapshotEvents[activeIndex] : null;
+    const activeHgCam = active?.cameraName
+        ? (hgCameras || []).find((c) => camKey(c.name) === camKey(active.cameraName))
+        : null;
+    const activeHasCoords = activeHgCam && activeHgCam.latitude != null && activeHgCam.longitude != null;
 
     return (
         <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
@@ -170,7 +225,7 @@ const ZoneAccessLogCard = ({ zoneId }) => {
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                     <h3 className="text-sm font-bold text-slate-blue uppercase tracking-wider flex items-center gap-2 h-9">
                         <History className="w-4 h-4 text-action-blue" />
-                        Nhật ký ra vào khu vực
+                        {zoneId ? 'Nhật ký ra vào khu vực' : 'Ra/vào gần đây · tất cả khu vực'}
                     </h3>
                     <div className="flex items-center gap-2 flex-wrap justify-end">
                         <CalendarRangePresets
@@ -187,10 +242,23 @@ const ZoneAccessLogCard = ({ zoneId }) => {
                         />
                     </div>
                 </div>
+                {/* Hàng tìm theo tên + dải "Tìm gần đây" đang áp */}
+                <div className="flex items-center gap-2 flex-wrap">
+                    {/* Chọn đúng 1 người (tên/email/mã) — lọc theo users.id nên người TRÙNG TÊN không lẫn nhau. */}
+                    <UserSearchPicker value={personFilter} onChange={setPersonFilter} className="flex-1 min-w-[240px]" />
+                    {recentFilter && (
+                        <span className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-blue-50 border border-action-blue/30 text-xs text-action-blue">
+                            <ScanSearch className="w-4 h-4 shrink-0" />
+                            <span className="truncate max-w-[420px]" title={recentFilter.label}>Đang lọc: {recentFilter.label}</span>
+                            <button type="button" onClick={() => setRecentFilter(null)} className="font-bold hover:underline">Bỏ lọc</button>
+                        </span>
+                    )}
+                </div>
                 {/* Hàng 2: lọc trạng thái (số đếm theo khoảng đã chọn) | khoảng ngày tùy chọn */}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                <StatusFilterChips value={statusFilter} onChange={setStatusFilter}
-                    counts={{ all: statusFilter ? matchedCount + unmatchedCount : total, matched: matchedCount, stranger: unmatchedCount }} />
+                <StatusFilterChips value={recentFilter ? recentFilter.status : statusFilter}
+                    onChange={(k) => { setStatusFilter(k); if (recentFilter) setRecentFilter({ ...recentFilter, status: k }); }}
+                    counts={{ all: (recentFilter ? recentFilter.status : statusFilter) ? matchedCount + unmatchedCount : total, matched: matchedCount, stranger: unmatchedCount }} />
                     <span className="zone-event-dates flex items-center gap-1.5 text-xs text-slate-blue">
                         <span className="block w-32 shrink-0">
                             <DateInput type="date" aria-label="Từ ngày" value={fromDate} max={toDate}
@@ -253,6 +321,7 @@ const ZoneAccessLogCard = ({ zoneId }) => {
                                             eventId={ev.id}
                                             onClick={() => openSnapshot(ev.id)}
                                             className="w-full aspect-video cursor-pointer"
+                                            blurFill
                                         />
                                         {/* Time overlay */}
                                         <span data-ui-text="secondary" className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-mono leading-none">
@@ -265,11 +334,28 @@ const ZoneAccessLogCard = ({ zoneId }) => {
                                     </div>
                                     {/* Info row */}
                                     <div className="px-3 py-2.5 flex items-center justify-between gap-2">
-                                        <p data-ui-text="primary" className={`text-xs font-bold truncate ${ev.isStranger ? 'text-red-700' : 'text-midnight-indigo'}`}>
-                                            {name}
-                                        </p>
+                                        <div className="min-w-0">
+                                            <p data-ui-text="primary" className={`text-xs font-bold truncate ${ev.isStranger ? 'text-red-700' : 'text-midnight-indigo'}`}
+                                                title={ev.user ? [name, ev.user.employeeCode, ev.user.email, ev.user.department].filter(Boolean).join(' · ') : name}>
+                                                {name}
+                                            </p>
+                                            {/* Mã người — phân biệt người trùng tên ngay trên thẻ */}
+                                            {ev.user?.employeeCode && (
+                                                <p data-ui-text="code" className="text-[10px] font-mono text-slate-blue truncate">{ev.user.employeeCode}</p>
+                                            )}
+                                        </div>
                                         <ZoneStatusBadge isStranger={ev.isStranger} />
                                     </div>
+                                    {!zoneId && (() => {
+                                        const path = zonePathLabel(ev) || 'Khu vực không xác định';
+                                        return (
+                                            <button type="button" onClick={() => onOpenZone?.(ev.zoneId)} title={`Mở khu vực: ${path}`}
+                                                className="w-full px-3 pb-2.5 -mt-1 flex items-center gap-1 text-[11px] text-action-blue hover:underline text-left">
+                                                <MapPin className="w-3 h-3 shrink-0" />
+                                                <span className="truncate">{path}</span>
+                                            </button>
+                                        );
+                                    })()}
                                 </div>
                             );
                         })}
@@ -288,12 +374,63 @@ const ZoneAccessLogCard = ({ zoneId }) => {
                     loading={loading}
                  onPageSizeChange={size => { setZoneLogLimit(size); setPage(1); }} /></PaginationRegion>}
 
-            {/* Snapshot modal */}
+            {/* Popup "Chi tiết phát hiện" (mirror HGVision) — 1 ảnh/sự kiện IVSS */}
             <EventSnapshotModal
                 isOpen={isSnapshotOpen}
-                onClose={() => { setIsSnapshotOpen(false); setSnapshotEventId(null); }}
+                onClose={closeSnapshot}
                 eventId={snapshotEventId}
+                eventIds={snapshotIds}
+                onIndexChange={setActiveIndex}
+                badge={active ? fmtSimilarity(active.similarity) : null}
+                details={active ? [
+                    { label: 'Camera', value: active.cameraName },
+                    { label: 'Khu vực', value: zonePathLabel(active) },
+                    { label: 'Thời gian', value: active.eventTime ? new Date(active.eventTime).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hourCycle: 'h23' }) : null },
+                    { label: 'Hướng', value: DIRECTION_LABEL[active.direction] || 'Thấy' },
+                    { label: 'Người', value: active.isStranger ? 'Người lạ' : [active.fullName, active.user?.employeeCode].filter(Boolean).join(' · ') },
+                    ...(active.isStranger ? [] : [
+                        { label: 'Email', value: active.user?.email },
+                        { label: 'Đơn vị', value: active.user?.department },
+                    ]),
+                    { label: 'Nhận diện', value: active.isStranger ? 'Không khớp danh tính' : 'Khớp danh tính' },
+                ] : null}
+                actions={active ? (() => {
+                    const btn = 'p-2 rounded-lg border transition-colors disabled:opacity-40 disabled:cursor-not-allowed border-orange-200 bg-orange-50 text-orange-600 hover:bg-orange-100';
+                    const canJourney = !active.isStranger && !!active.userId;
+                    return (
+                        <>
+                            <button type="button" title="Tìm gần đây" className={btn}
+                                onClick={() => { setRecentEvent(active); closeSnapshot(); }}>
+                                <ScanSearch className="w-4 h-4" />
+                            </button>
+                            <button type="button" disabled={!activeHasCoords} className={btn}
+                                title={activeHasCoords ? 'Xem vị trí camera trên bản đồ' : hgCameras ? 'Camera chưa có toạ độ trên HGVision' : 'Đang tải danh sách camera…'}
+                                onClick={() => setMapCamera(activeHgCam)}>
+                                <MapPin className="w-4 h-4" />
+                            </button>
+                            <button type="button" disabled={!canJourney} className={btn}
+                                title={canJourney ? 'Xem hành trình người này' : 'Chỉ xem được hành trình của người đã nhận diện'}
+                                onClick={() => navigate(`/${window.location.pathname.split('/')[1]}/user-journey?userId=${active.userId}&date=${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(active.eventTime))}`)}>
+                                <RouteIcon className="w-4 h-4" />
+                            </button>
+                            <button type="button" disabled={!activeHgCam} className={btn}
+                                title={activeHgCam ? 'Xem lại video' : 'Không tìm thấy camera trên HGVision'}
+                                onClick={() => setPlaybackItem({ cameraName: activeHgCam.name, eventTime: active.eventTime })}>
+                                <Play className="w-4 h-4" />
+                            </button>
+                        </>
+                    );
+                })() : null}
             />
+            <RecentSearchModal
+                isOpen={!!recentEvent}
+                event={recentEvent}
+                cameras={cameraList || []}
+                onClose={() => setRecentEvent(null)}
+                onApply={(f) => { setRecentFilter(f); setRecentEvent(null); }}
+            />
+            <CameraMapModal camera={mapCamera} onClose={() => setMapCamera(null)} />
+            <EventPlaybackModal item={playbackItem} onClose={() => setPlaybackItem(null)} />
         </div>
     );
 };
@@ -1076,6 +1213,13 @@ const ZoneManagement = () => {
                             <>
                                 <div className="p-4 border-b border-platinum-tint bg-cloud-mist/30 flex justify-between items-center">
                                     <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={() => setSelectedZone(null)}
+                                            className="mr-1 px-2 py-1 rounded-lg text-xs font-semibold text-action-blue hover:bg-blue-50 transition-colors"
+                                            title="Quay lại tổng quan tất cả khu vực"
+                                        >
+                                            ← Tất cả khu vực
+                                        </button>
                                         <Map className="w-5 h-5 text-action-blue shrink-0" />
                                         <h2 className="font-bold text-midnight-indigo">{selectedZone.zone_name}</h2>
                                         <button
@@ -1135,10 +1279,12 @@ const ZoneManagement = () => {
                                 </div>
                             </>
                         ) : (
-                            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-blue">
-                                <Map className="w-16 h-16 mb-4 opacity-20" />
-                                <p className="font-medium text-midnight-indigo mb-1">Chưa chọn khu vực</p>
-                                <p className="text-sm">Vui lòng chọn một khu vực bên danh sách để xem và cấu hình.</p>
+                            // Chưa chọn khu vực → tổng quan ra/vào của mọi khu vực (thay cho màn trống).
+                            <div className="flex-1 overflow-y-auto p-4 bg-slate-50/50">
+                                <ZoneAccessLogCard
+                                    zoneId={null}
+                                    onOpenZone={(id) => { const z = zones.find(x => x.id === id); if (z) handleSelectZone(z); }}
+                                />
                             </div>
                         )}
                     </div>

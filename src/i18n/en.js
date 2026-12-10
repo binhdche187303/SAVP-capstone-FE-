@@ -162,6 +162,31 @@ const en = {
     'Tài khoản tạm khoá do đăng nhập sai nhiều lần. Vui lòng thử lại sau.': 'Account temporarily locked after too many failed attempts. Please try again later.',
     'Tài khoản không tồn tại trong hệ thống.': 'This account does not exist.',
     'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.': 'Sign-in failed. Please check your details.',
+
+    // ── Khu vực: tổng quan ra/vào, popup chi tiết, tìm gần đây, chọn người ──
+    'Ra/vào gần đây · tất cả khu vực': 'Recent entries/exits · all zones',
+    'Quay lại tổng quan tất cả khu vực': 'Back to the all-zones overview',
+    'Khu vực không xác định': 'Unknown zone',
+    'Mở khu vực': 'Open zone',
+    'Ra': 'Out',
+    'Nhận diện': 'Recognition',
+    'Khớp danh tính': 'Identity matched',
+    'Không khớp danh tính': 'Identity not matched',
+    'Tìm gần đây': 'Search nearby',
+    'Đang tải danh sách camera…': 'Loading camera list…',
+    'Xem hành trình người này': "View this person's journey",
+    'Chỉ xem được hành trình của người đã nhận diện': 'Journeys are only available for recognized people',
+    'Không tìm thấy camera trên HGVision': 'Camera not found in HGVision',
+    'Thời gian đối tượng:': 'Subject time:',
+    'Không xác định được camera của sự kiện này': "This event's camera could not be determined",
+    'Chưa có danh sách camera.': 'No camera list yet.',
+    'Chọn hoặc gõ tên, email, mã để lọc...': 'Pick or type a name, email or code to filter...',
+    'Tìm người theo tên, email hoặc mã': 'Find a person by name, email or code',
+    'Nhập tên, email hoặc mã': 'Enter a name, email or code',
+    'Không tìm thấy ai phù hợp': 'No matching people found',
+    'Đang tải thêm...': 'Loading more...',
+    'Cuộn để tải thêm': 'Scroll to load more',
+    'người khớp "': 'matches for "',
 };
 
 export default en;

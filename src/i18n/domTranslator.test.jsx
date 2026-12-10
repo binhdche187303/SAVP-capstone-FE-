@@ -14,6 +14,12 @@ test('dịch chữ tĩnh, chữ ghép số, mẫu có chỗ chèn và placeholde
     expect(translator.translate('Hello')).toBeNull();
 });
 
+test('dịch đường dẫn "Tòa › Tầng › Khu vực" theo từng đoạn', () => {
+    const t = createTranslator({ statics: { 'Tầng': 'Floor', 'Phòng': 'Room' } });
+    expect(t.translate('A1 › Tầng 2 › Phòng 101')).toBe('A1 › Floor 2 › Room 101');
+    expect(t.translate('A1 › Tầng 2 › Kho lưu trữ')).toBe('A1 › Floor 2 › Kho lưu trữ');
+});
+
 const Page = () => {
     const [n, setN] = useState(0);
     return (

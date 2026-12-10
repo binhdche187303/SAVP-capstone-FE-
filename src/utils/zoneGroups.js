@@ -2,6 +2,9 @@
 const NO_BUILDING = 'Chưa có tòa nhà';
 const NO_FLOOR = 'Chưa có tầng';
 const floorLabel = (f) => (!f ? NO_FLOOR : /^t[ầa]ng\b/i.test(f) ? f : `Tầng ${f}`);
+/** Nhãn "Tòa › Tầng › Khu vực" cho một sự kiện — bỏ phần trống (không hiện "Chưa có tầng"). */
+export const zonePathLabel = ({ building, floor, zoneName } = {}) =>
+    [building, floor ? floorLabel(floor) : null, zoneName].filter(Boolean).join(' › ');
 export const groupZones = (zones = []) => {
     const byB = new Map();
     for (const z of zones) {
