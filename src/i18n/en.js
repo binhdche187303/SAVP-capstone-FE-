@@ -150,6 +150,7 @@ const en = {
     'Đang xử lý...': 'Processing...',
     'hoặc đăng nhập với': 'or sign in with',
     'Tài khoản UEL': 'UEL account',
+    'Tài khoản UEL SSO': 'UEL SSO account',
     'Đang chuyển tới UEL...': 'Redirecting to UEL...',
     'Đăng ký Khách vãng lai': 'Visitor registration',
     'Đã đăng ký?': 'Already registered?',

@@ -13,6 +13,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 import { createPortal } from 'react-dom';
 import UserAvatar from '../../components/common/UserAvatar';
+import { AUDIT_ENTITY_VI, formatAuditEntity } from '../../constants/auditEntityLabels';
 import { expandAuditActionSelection, formatAuditAction, formatAuditActionOption, groupAuditActionOptions } from '../../constants/auditActionLabels';
 import { getAuditLogs, exportAuditLogs, getUserById, getAuditLogActionTypes } from '../../service/sysAdminServices';
 
@@ -23,68 +24,7 @@ import { getAuditLogs, exportAuditLogs, getUserById, getAuditLogActionTypes } fr
  */
 // Nhãn hành động dùng chung với file Excel xuất từ BE — xem constants/auditActionLabels.js.
 const formatActionName = formatAuditAction;
-
-// [FIX] Đọc trực tiếp mọi giá trị entity_type thật đang được ghi vào audit_logs trên toàn BE
-// (grep entityType/entity_type qua tất cả module) — 2 key cũ SAI ĐỊNH DẠNG hoàn toàn
-// ('iot-devices' → thật là 'iot_devices' gạch dưới; 'system-configurations' → thật là
-// 'system_configs') nên không bao giờ khớp, cộng thêm bổ sung đầy đủ các entity_type thật còn
-// thiếu (trước chỉ phủ 5/30+ giá trị thật).
-const ENTITY_TRANSLATIONS = {
-    'auth': 'Hệ thống xác thực',
-    'users': 'Quản lý tài khoản',
-    'iot_devices': 'Giám sát thiết bị IoT',
-    'rooms': 'Quản lý phòng họp',
-    'room': 'Phòng họp',
-    'room_booking': 'Đặt phòng họp',
-    'system_configs': 'Cấu hình hệ thống',
-    'face_profile': 'Hồ sơ khuôn mặt',
-    'face_profiles': 'Hồ sơ khuôn mặt',
-    'role': 'Vai trò',
-    'role_permission': 'Phân quyền vai trò',
-    'permission': 'Quyền hạn',
-    'department': 'Phòng ban',
-    'background_jobs': 'Tác vụ nền',
-    'meeting': 'Cuộc họp',
-    'meetings': 'Cuộc họp',
-    'meeting_minutes': 'Biên bản họp',
-    'meeting_request': 'Yêu cầu đặt phòng họp',
-    'meeting_participant': 'Thành viên cuộc họp',
-    'meeting_external_participant': 'Khách mời ngoài công ty',
-    'meeting_agenda': 'Chương trình họp',
-    'meeting_booking': 'Đặt lịch phòng họp',
-    'equipment': 'Thiết bị phòng họp',
-    'no_show_case': 'Trường hợp vắng mặt',
-    'no_show_cases': 'Trường hợp vắng mặt',
-    'security_alerts': 'Cảnh báo an ninh',
-    'attendance_records': 'Bản ghi điểm danh',
-    'analytics_dashboard': 'Bảng thống kê',
-    'audit_logs': 'Nhật ký hệ thống',
-    'zones': 'Khu vực giám sát',
-    'visitor_visits': 'Quản lý lượt khách',
-    'visitor_visit': 'Quản lý lượt khách',
-    'visitors': 'Quản lý khách',
-    'camera_groups': 'Nhóm camera',
-    'person_control_list': 'Danh sách người giám sát',
-    'anpr': 'Nhận diện biển số',
-    'alert_rules': 'Quy tắc cảnh báo',
-    'room_bookings': 'Đặt phòng',
-    'meeting_requests': 'Yêu cầu họp',
-    'roles': 'Vai trò',
-    'permissions': 'Quyền hạn',
-    'departments': 'Phòng ban',
-    'equipments': 'Thiết bị',
-    'reports': 'Báo cáo',
-    'report_templates': 'Mẫu báo cáo',
-    'report_schedules': 'Lịch báo cáo',
-    'class_attendance': 'Điểm danh lớp học',
-    'uel_sync': 'Đồng bộ UEL',
-    'hgvision': 'HGVision',
-    'face_access': 'Ra vào bằng khuôn mặt',
-    'system_configurations': 'Cấu hình hệ thống',
-    'live_meetings': 'Phiên họp trực tiếp',
-    'admin': 'Quản trị',
-    'me': 'Hồ sơ cá nhân'
-};
+const ENTITY_TRANSLATIONS = AUDIT_ENTITY_VI;
 
 // So khớp không phân biệt hoa/thường và dấu tiếng Việt
 const normalizeText = (text) => String(text || '')
@@ -649,7 +589,7 @@ const AuditLogs = () => {
                                                 </span>
                                             </td>
                                             <td data-ui-text="primary" className="py-4 px-6 min-w-[210px] text-sm font-medium text-slate-blue">
-                                                {ENTITY_TRANSLATIONS[log.entityType || log.entity] || (log.entityType || log.entity)}
+                                                {formatAuditEntity(log.entityType || log.entity)}
                                             </td>
                                             <td data-ui-text="primary" className="py-4 px-6 whitespace-nowrap text-slate-blue text-sm">
                                                 {log.ipAddress || 'Chưa cung cấp'}
@@ -752,7 +692,7 @@ const AuditLogs = () => {
                                 <div className="bg-cloud-mist/40 rounded-xl p-3.5 border border-platinum-tint/60">
                                     <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-1">Phân hệ</span>
                                     <span className="text-sm font-semibold text-midnight-indigo">
-                                        {ENTITY_TRANSLATIONS[selectedLog.entityType || selectedLog.entity] || (selectedLog.entityType || selectedLog.entity) || '—'}
+                                        {formatAuditEntity(selectedLog.entityType || selectedLog.entity)}
                                     </span>
                                 </div>
                             </div>

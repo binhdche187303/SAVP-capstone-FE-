@@ -5,7 +5,6 @@ import { setTokens, getAccessToken } from "../../../utils/request";
 import { login as authLogin, getSsoConfig, getSsoLoginUrl } from "../../../service/authService";
 import { getPostLoginPath, rememberPostLoginNext } from "../../../utils/authSession";
 import "./login-uel.css";
-import logo from "../../../assets/images/SmarTracking.png";
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
 
@@ -265,7 +264,7 @@ const Login = () => {
                                 {/* Tên hệ thống */}
                                 <div className="mb-6 flex items-center gap-3">
                                     <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-white">
-                                        <img src={logo} alt="VISMA IVA Logo" className="h-full w-full scale-[1.3] object-contain" />
+                                        <img src="/assets/logo.png" alt="VISMA IVA Logo" className="h-full w-full object-contain" />
                                     </div>
                                     <div className="min-w-0 leading-tight">
                                         <p className="text-xl font-bold tracking-tight text-[#144e8c]">VISMA IVA</p>
@@ -274,10 +273,7 @@ const Login = () => {
                                     <LanguageSwitcher className="ml-auto" />
                                 </div>
 
-                                <div className="mb-6">
-                                    <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#144e8c] lg:text-[30px]">{t('Chào mừng trở lại')}</h1>
-                                    <p className="mt-1.5 text-[15px] text-gray-500">{t('Đăng nhập để quản lý khuôn viên của bạn')}</p>
-                                </div>
+                                <h1 className="sr-only">{t('Đăng nhập')}</h1>
 
                                 <form onSubmit={handleSubmit} noValidate>
                                     <div className="mb-4 w-full space-y-2">
@@ -389,7 +385,7 @@ const Login = () => {
                                                 </svg>
                                             )}
                                             <span className="font-semibold tracking-wide">
-                                                {ssoStarting ? t('Đang chuyển tới UEL...') : t('Tài khoản UEL')}
+                                                {ssoStarting ? t('Đang chuyển tới UEL...') : t('Tài khoản UEL SSO')}
                                             </span>
                                         </button>
                                     </div>
