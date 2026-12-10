@@ -1,0 +1,26 @@
+/* Keep the same field positions for every identification card, regardless of
+   text length. Desktop keeps the existing table columns and order. */
+@container (max-width: 559px) {
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+            "face face"
+            "name identifier"
+            "email email"
+            "department status"
+            "registered registered"
+            "actions actions";
+    }
+
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr > td:nth-child(1) { grid-area: face; }
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr > td:nth-child(2) { grid-area: name; }
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr > td:nth-child(3) { grid-area: email; }
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr > td:nth-child(4) { grid-area: identifier; }
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr > td:nth-child(5) { grid-area: department; }
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr > td:nth-child(6) { grid-area: status; }
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr > td:nth-child(7) { grid-area: registered; }
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr > td:nth-child(8) { grid-area: actions; }
+
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr > td[colspan] { grid-area: 1 / 1 / auto / -1; }
+    .camai-table-container[data-table-layout="cards"] > table.biometric-submissions-table > tbody > tr:has(> td[colspan]) { grid-template-areas: none; }
+}
