@@ -2,6 +2,7 @@ import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from "../../hooks/useFilterCounts";
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
+import './BiometricSubmissionsReview.css';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
@@ -458,7 +459,7 @@ const BiometricSubmissionsReview = () => {
             const params = {
                 page,
                 limit,
-                status: statusFilter || undefined,
+                status: statusFilter || 'all',
                 q: debouncedSearch.trim().length >= 2 ? debouncedSearch.trim() : undefined,
                 departmentId: deptFilter || undefined,
                 role: roleFilter || undefined,
@@ -542,7 +543,7 @@ const BiometricSubmissionsReview = () => {
         page: 1,
         limit: 1,
         q: f.q || undefined,
-        status: f.status || undefined,
+        status: f.status || 'all',
         departmentId: f.departmentId || undefined,
         role: f.role || undefined,
         classId: f.classId || undefined,
@@ -669,7 +670,7 @@ const BiometricSubmissionsReview = () => {
             {/* Table */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 overflow-hidden">
                 <div className="overflow-x-auto">
-                    <ResponsiveTable className="w-full text-sm">
+                    <ResponsiveTable className="w-full text-sm biometric-submissions-table">
 <colgroup>
 <col style={{ width: '6%' }} />
 <col style={{ width: '16%' }} />

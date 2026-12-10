@@ -1,12 +1,8 @@
-import { get, post, dele } from '../utils/request';
+import { get, post, dele, buildQuery } from '../utils/request';
 
 /** GET /api/v1/admin/biometric-submissions */
 export const getAvatarSubmissions = async (params = {}) => {
-    const cleaned = Object.fromEntries(
-        Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
-    );
-    const query = new URLSearchParams(cleaned).toString();
-    return get(`/admin/biometric-submissions${query ? `?${query}` : ''}`);
+    return get(`/admin/biometric-submissions${buildQuery(params)}`);
 };
 
 /** GET /api/v1/admin/biometric-submissions/:id */
