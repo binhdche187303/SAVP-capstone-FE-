@@ -27,6 +27,9 @@ body {
   margin-top: auto;
   margin-bottom: auto;
   flex-shrink: 0;
+}
+/* Giới hạn theo màn hình mà không ghi đè max-w-* của từng hộp thoại. */
+:where(.fixed.inset-0.flex.items-center.justify-center:not(.flex-col)) > :where(:not(.absolute):not(.fixed)) {
   max-width: 100%;
 }
 

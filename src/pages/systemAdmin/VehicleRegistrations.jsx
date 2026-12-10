@@ -8,7 +8,7 @@ import StatisticCard, { statisticTone } from '../../components/common/StatisticC
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { AlertTriangle, Briefcase, Car, CheckCircle2, Filter, Mail, Phone, Search, User, Users, X, XCircle, ChevronDown,  RefreshCw, ScanSearch } from 'lucide-react';
+import { AlertTriangle, Briefcase, Car, CheckCircle2, Filter, Mail, Phone, Search, User, Users, X, XCircle, ChevronDown,  RefreshCw, ScanSearch, Pencil, PauseCircle, PlayCircle, Trash2 } from 'lucide-react';
 import { FaBicycle, FaCar, FaMotorcycle } from 'react-icons/fa';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -16,6 +16,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import {
     getAdminVehicleRegistrations,
+    updateAdminVehicleRegistration,
+    updateAdminVehicleRegistrationStatus,
+    deleteAdminVehicleRegistration,
     getUserById,
     resyncVehicleRegistration,
     resyncAllVehicleRegistrations,
@@ -26,6 +29,7 @@ import { hasPermission } from '../../utils/permissionUtils';
 import toast from '../../utils/toast';
 
 
+import SimpleModal from '../../components/common/SimpleModal';
 import UserAvatar from '../../components/common/UserAvatar';
 import SharedStatCard, { toneOf } from '../../components/common/StatCard';
 
@@ -101,6 +105,25 @@ const VehicleRegistrations = () => {
     // Cùng quyền với BE (anpr.vehicle.admin_register) — không có quyền thì ẩn nút.
     const canSync = hasPermission('anpr.vehicle.admin_register');
 
+    const canDelete = hasPermission('anpr.vehicle.admin_delete');
+    const showActions = canSync || canDelete;
+    const [action, setAction] = useState(null);
+    const [draft, setDraft] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [actionError, setActionError] = useState('');
+
+    function openAction(kind, registration) {
+        const status = registration.status === 'active' ? 'disabled' : 'active';
+        setAction({ kind, registration, status });
+        setDraft({
+            plate_raw: registration.plate_raw || registration.plate_number || '',
+            vehicle_type: String(registration.vehicle_type || '').toLowerCase() === 'motorcycle'
+                ? 'motorbike' : String(registration.vehicle_type || '').toLowerCase(),
+            note: registration.note || '',
+        });
+        setActionError('');
+    }
+
     // ── data fetch ──────────────────────────────────────────────────────────
 
     const fetchRegistrations = useCallback(async (currentFilters = filters, silent = false) => {
@@ -109,6 +132,13 @@ const VehicleRegistrations = () => {
         try {
             const res = await getAdminVehicleRegistrations(currentFilters);
             if (res?.success) {
+                const lastPage = Math.max(1, Number(res.meta?.totalPages) || 1);
+                if (res.meta?.totalPages != null && currentFilters.page > lastPage) {
+                    setFilters(previous => previous === currentFilters
+                        ? { ...previous, page: lastPage }
+                        : previous);
+                    return;
+                }
                 setRegistrations(res.data || []);
                 setMeta(res.meta);
             } else {
@@ -122,6 +152,33 @@ const VehicleRegistrations = () => {
     }, [filters]);
 
     useEffect(() => { fetchRegistrations(filters); }, [filters, fetchRegistrations]);
+
+    async function submitAction(event) {
+        event.preventDefault();
+        if (saving) return;
+        setSaving(true);
+        setActionError('');
+        const { kind, registration, status } = action;
+        try {
+            const result = kind === 'edit'
+                ? await updateAdminVehicleRegistration(registration.id, { ...draft, plate_raw: draft.plate_raw.trim() })
+                : kind === 'delete'
+                    ? await deleteAdminVehicleRegistration(registration.id)
+                    : await updateAdminVehicleRegistrationStatus(registration.id, status);
+            if (result?.success === false) throw new Error(result.message);
+            setAction(null);
+            await fetchRegistrations(filters, true);
+        } catch (err) {
+            setActionError(err?.message || 'Không thể cập nhật đăng ký phương tiện.');
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    const actionTitle = action?.kind === 'edit' ? 'Sửa đăng ký phương tiện'
+        : action?.kind === 'delete' ? 'Xóa đăng ký phương tiện'
+            : action?.status === 'active' ? 'Kích hoạt lại phương tiện' : 'Tạm dừng phương tiện';
+
 
     // Đẩy hàng loạt xe chưa đồng bộ (đăng ký trước khi có tính năng / lỗi / lúc cờ ghi tắt).
     const handleResyncAll = async () => {
@@ -255,7 +312,7 @@ const VehicleRegistrations = () => {
         [],
     );
     const statusCounts = useFacetCounts(filters, 'status', ['active', 'disabled'], countTotal);
-    const vehicleTypeCounts = useFacetCounts(filters, 'vehicleType', ['car', 'motorbike', 'bicycle'], countTotal);
+    const vehicleTypeCounts = useFacetCounts(filters, 'vehicleType', ['car', 'motorbike'], countTotal);
 
     const handleFilterChange = (key, value) => setFilters(prev => ({ ...prev, [key]: value, ...(key !== 'page' ? { page: 1 } : {}) }));
 
@@ -382,7 +439,6 @@ const VehicleRegistrations = () => {
                             <option value="">Tất cả loại xe</option>
                             <option value="car">Ô tô</option>
                             <option value="motorbike">Xe máy</option>
-                            <option value="bicycle">Xe đạp</option>
                         </FilterMultiSelect>
                     </div></FilterField>
                 </div>
@@ -395,11 +451,12 @@ const VehicleRegistrations = () => {
                         <colgroup>
                             <col style={{ width: '11%' }} />
                             <col style={{ width: '7%' }} />
-                            <col style={{ width: '29%' }} />
+                            <col style={{ width: showActions ? '23%' : '29%' }} />
                             <col style={{ width: '15%' }} />
                             <col style={{ width: '11%' }} />
-                            <col style={{ width: '13%' }} />
+                            <col style={{ width: showActions ? '9%' : '13%' }} />
                             <col style={{ width: '14%' }} />
+                        {showActions && <col style={{ width: '10%' }} />}
                         </colgroup>
                         <thead className="bg-cloud-mist/60 border-b border-platinum-tint">
                             <tr>
@@ -410,6 +467,7 @@ const VehicleRegistrations = () => {
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider text-center">Loại xe</th>
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider">Ghi chú</th>
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider text-center">Trạng thái</th>
+                                {showActions && <th className="px-3 py-4 text-xs font-extrabold uppercase text-center">Thao tác</th>}
                             </tr>
                         </thead>
                         <tbody className={`divide-y divide-platinum-tint transition-opacity ${refreshing ? 'camai-refreshing' : ''}`} aria-busy={loading || undefined}>
@@ -431,12 +489,12 @@ const VehicleRegistrations = () => {
                                         <td className="px-6 py-4 text-center"><div className="h-6 bg-gray-200 rounded-full w-20 mx-auto" /></td>
                                         <td className="px-6 py-4"><div className="h-3.5 bg-gray-200 rounded w-40" /></td>
                                         <td className="px-6 py-4 text-center"><div className="h-6 bg-gray-200 rounded-full w-20 mx-auto" /></td>
-                                        <td className="px-6 py-4 text-center"><div className="h-6 bg-gray-200 rounded-full w-20 mx-auto" /></td>
+                                        {showActions && <td className="px-3 py-4" />}
                                     </tr>
                                 ))
                             ) : registrations.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="px-6 py-16 text-center">
+                                    <td colSpan={showActions ? 8 : 7} className="px-6 py-16 text-center">
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="w-14 h-14 rounded-2xl bg-cloud-mist flex items-center justify-center">
                                                 <Car className="w-7 h-7 text-slate-blue" />
@@ -557,6 +615,25 @@ const VehicleRegistrations = () => {
                                                         </div>
                                                     )}
                                                 </td>
+                                                {showActions && (
+                                                    <td className="px-3 py-4" data-label="Thao tác">
+                                                        <div className="flex flex-wrap justify-end gap-1">
+                                                            {canSync && <>
+                                                                <button type="button" className="rounded-lg p-2 hover:bg-cloud-mist" aria-label="Sửa" title="Sửa" onClick={() => openAction('edit', reg)}>
+                                                                    <Pencil size={16} />
+                                                                </button>
+                                                                <button type="button" className="rounded-lg p-2 hover:bg-cloud-mist" aria-label={reg.status === 'active' ? 'Tạm dừng' : 'Kích hoạt lại'} title={reg.status === 'active' ? 'Tạm dừng' : 'Kích hoạt lại'} onClick={() => openAction('status', reg)}>
+                                                                    {reg.status === 'active' ? <PauseCircle size={16} /> : <PlayCircle size={16} />}
+                                                                </button>
+                                                            </>}
+                                                            {canDelete && (
+                                                                <button type="button" className="rounded-lg p-2 text-red-600 hover:bg-red-50" aria-label="Xóa" title="Xóa" onClick={() => openAction('delete', reg)}>
+                                                                    <Trash2 size={16} />
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                )}
                                             </motion.tr>
                                         );
                                     })}
@@ -577,6 +654,56 @@ const VehicleRegistrations = () => {
                         loading={loading}
                      onPageSizeChange={size => { setFilters(previous => ({ ...previous, limit: size, page: 1 })); }} /></PaginationRegion>}
             </div>
+
+            {action && (
+                <SimpleModal
+                    isOpen
+                    size="sm"
+                    title={actionTitle}
+                    onClose={() => { if (!saving) setAction(null); }}
+                    footer={
+                        <>
+                            <button type="button" className="rounded-xl border border-platinum-tint px-4 py-2" disabled={saving} onClick={() => setAction(null)}>Hủy</button>
+                            <button type="submit" form="vehicle-registration-action" disabled={saving} className={`rounded-xl px-4 py-2 font-semibold text-white disabled:opacity-50 ${action.kind === 'delete' ? 'bg-red-700' : 'bg-midnight-indigo'}`}>
+                                {saving ? 'Đang lưu…' : action.kind === 'edit' ? 'Lưu thay đổi' : 'Xác nhận'}
+                            </button>
+                        </>
+                    }
+                >
+                    <form id="vehicle-registration-action" onSubmit={submitAction} className="space-y-4">
+                        {action.kind === 'edit' ? (
+                            <>
+                                <label className="block font-semibold">
+                                    Biển số
+                                    <input className="mt-1 w-full rounded-xl border border-platinum-tint bg-white p-2" required maxLength={20} placeholder="VD: 30A-123.45" value={draft.plate_raw} onChange={(event) => setDraft({ ...draft, plate_raw: event.target.value.toUpperCase() })} />
+                                </label>
+                                <fieldset className="vehicle-registration-type-picker">
+                                    <legend>Loại phương tiện *</legend>
+                                    <div className="mt-1 grid grid-cols-2 gap-3">
+                                        {['car', 'motorbike'].map(value => {
+                                            const { Icon, label } = VEHICLE_META[value];
+                                            return (
+                                                <label key={value} className={`vehicle-registration-type-option vehicle-registration-type-option--${value}`} data-selected={draft.vehicle_type === value}>
+                                                    <input type="radio" name="admin-vehicle-type" value={value} required checked={draft.vehicle_type === value} onChange={() => setDraft({ ...draft, vehicle_type: value })} className="sr-only" />
+                                                    <Icon aria-hidden="true" />
+                                                    <span>{label}</span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                </fieldset>
+                                <label className="block font-semibold">
+                                    Ghi chú (Tùy chọn)
+                                    <textarea className="mt-1 w-full rounded-xl border border-platinum-tint bg-white p-2" maxLength={255} value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />
+                                </label>
+                            </>
+                        ) : (
+                            <p>Bạn có muốn {actionTitle.toLowerCase()} biển số <strong>{action.registration.plate_raw || action.registration.plate_number}</strong>?</p>
+                        )}
+                        {actionError && <p role="alert" className="text-red-700">{actionError}</p>}
+                    </form>
+                </SimpleModal>
+            )}
 
             {/* ── Owner Detail Modal ── */}
             {isOwnerModalOpen && selectedOwner && createPortal(

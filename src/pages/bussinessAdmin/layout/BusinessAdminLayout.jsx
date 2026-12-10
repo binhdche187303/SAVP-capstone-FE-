@@ -46,7 +46,7 @@ const STATIC_NAVIGATION_ITEMS = [
         isDropdown: true,
         icon: Layers,
         children: [
-            { label: 'Phòng họp', to: '/business-admin/rooms', icon: Video },
+            { label: 'Quản lý phòng', to: '/business-admin/rooms', icon: Video },
             { label: 'Trang thiết bị', to: '/business-admin/equipments', icon: Monitor },
         ],
     },

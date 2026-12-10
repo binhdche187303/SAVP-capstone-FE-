@@ -487,41 +487,43 @@ const EquipmentManagement = () => {
                         <Monitor className="w-3.5 h-3.5" />
                         Thiết bị
                     </span>
-                    <div className="flex items-center justify-between gap-3">
-                        <h1 className="min-w-0 text-2xl font-bold text-midnight-indigo tracking-tight">Quản lý trang thiết bị</h1>
-                        <RefreshButton
-                            onClick={fetchEquipments}
-                            title="Làm mới"
-                            busy={loading}
-                        />
-                    </div>
+                    <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Quản lý trang thiết bị</h1>
                     <p className="text-sm text-slate-blue mt-1">Quản lý danh sách, điều phối phòng và theo dõi tình trạng thiết bị.</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    <button
-                        onClick={() => setIsGapPanelOpen(true)}
-                        className={`relative inline-flex items-center whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all shadow-sm hover:shadow hover:-translate-y-0.5 ${
-                            gapRooms.length > 0
-                                ? 'bg-orange-50 border-orange-200 text-orange-600 hover:bg-orange-100'
-                                : 'bg-white border-platinum-tint text-slate-blue hover:bg-cloud-mist'
-                        }`}
-                        title="Phòng đã đăng ký thiết bị nhưng chưa được gán đủ"
-                    >
-                        <Bell className={`w-4 h-4 mr-2 ${gapRooms.length > 0 ? 'animate-pulse' : ''}`} />
-                        Phòng thiếu thiết bị
-                        {gapRooms.length > 0 && (
-                            <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 flex items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold shadow-sm">
-                                {gapRooms.length}
-                            </span>
-                        )}
-                    </button>
-                    <button
-                        onClick={() => setIsCreateModalOpen(true)}
-                        className="inline-flex items-center whitespace-nowrap px-4 py-2.5 bg-action-blue text-white rounded-xl text-sm font-semibold hover:bg-glacier-blue transition-all shadow-sm hover:shadow hover:-translate-y-0.5"
-                    >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Thêm thiết bị
-                    </button>
+                <div className="max-w-full [&_.camai-refresh-row]:max-w-full [&_.camai-refresh-row]:flex-wrap">
+                    <RefreshButton
+                        onClick={fetchEquipments}
+                        title="Làm mới"
+                        busy={loading}
+                        before={
+                            <>
+                                <button
+                                    onClick={() => setIsGapPanelOpen(true)}
+                                    className={`relative inline-flex items-center whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all shadow-sm hover:shadow hover:-translate-y-0.5 ${
+                                        gapRooms.length > 0
+                                            ? 'bg-orange-50 border-orange-200 text-orange-600 hover:bg-orange-100'
+                                            : 'bg-white border-platinum-tint text-slate-blue hover:bg-cloud-mist'
+                                    }`}
+                                    title="Phòng đã đăng ký thiết bị nhưng chưa được gán đủ"
+                                >
+                                    <Bell className={`w-4 h-4 mr-2 ${gapRooms.length > 0 ? 'animate-pulse' : ''}`} />
+                                    Phòng thiếu thiết bị
+                                    {gapRooms.length > 0 && (
+                                        <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 flex items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold shadow-sm">
+                                            {gapRooms.length}
+                                        </span>
+                                    )}
+                                </button>
+                                <button
+                                    onClick={() => setIsCreateModalOpen(true)}
+                                    className="inline-flex items-center whitespace-nowrap px-4 py-2.5 bg-action-blue text-white rounded-xl text-sm font-semibold hover:bg-glacier-blue transition-all shadow-sm hover:shadow hover:-translate-y-0.5"
+                                >
+                                    <Plus className="w-4 h-4 mr-2" />
+                                    Thêm thiết bị
+                                </button>
+                            </>
+                        }
+                    />
                 </div>
             </div>
 

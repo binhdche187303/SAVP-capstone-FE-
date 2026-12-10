@@ -828,3 +828,12 @@ export const getZonePresenceTimeline = async (zoneId, params = {}) => {
     const query = buildQuery(params);
     return await get(`/campus-dashboard/zones/${zoneId}/timeline${query}`);
 };
+
+export const updateAdminVehicleRegistration = (id, data) =>
+    patch(`/anpr/admin/vehicle-registrations/${id}`, data);
+
+export const updateAdminVehicleRegistrationStatus = (id, status) =>
+    patch(`/anpr/admin/vehicle-registrations/${id}/status`, { status });
+
+export const deleteAdminVehicleRegistration = (id) =>
+    dele(`/anpr/admin/vehicle-registrations/${id}`);

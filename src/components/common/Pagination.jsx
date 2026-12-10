@@ -49,7 +49,11 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
             if (currentPage >= totalPages - 1) visible.add(totalPages - 1);
             const numbers = [...visible].sort((a, b) => a - b);
             numbers.forEach((page, index) => {
-                if (index > 0 && page - numbers[index - 1] > 1) pages.push('...');
+                if (index > 0) {
+                    const gap = page - numbers[index - 1];
+                    if (gap === 2) pages.push(page - 1);
+                    else if (gap > 2) pages.push('...');
+                }
                 pages.push(page);
             });
             return pages;
@@ -70,13 +74,17 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
             }
 
             pages.push(1);
-            if (start > 2) {
+            if (start === 3) {
+                pages.push(2);
+            } else if (start > 3) {
                 pages.push('...');
             }
             for (let i = start; i <= end; i++) {
                 pages.push(i);
             }
-            if (end < totalPages - 1) {
+            if (end === totalPages - 2) {
+                pages.push(totalPages - 1);
+            } else if (end < totalPages - 2) {
                 pages.push('...');
             }
             pages.push(totalPages);
@@ -102,7 +110,7 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
             {pages.map((p, idx) => (
                 <React.Fragment key={idx}>
                     {p === '...' ? (
-                        <span className="px-1 text-slate-blue font-bold tracking-widest text-[10.5px]">...</span>
+                        <span className="inline-flex items-center justify-center h-7 px-1 text-slate-blue font-bold tracking-widest text-[10.5px] leading-none">...</span>
                     ) : (
                         <button
                             type="button"
