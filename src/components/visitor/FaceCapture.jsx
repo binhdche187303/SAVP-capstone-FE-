@@ -8,7 +8,7 @@ const SHRINK_ABOVE_BYTES = 150 * 1024;
 
 // Không dùng FileReader: thư viện pptxviewjs (nạp ở InMeetingRoom) ghi đè window.FileReader toàn cục bằng bản
 // không có readAsDataURL, nên ở bản build mọi `new FileReader().readAsDataURL` đều hỏng.
-const readFile = async (file) => {
+export const readFaceImage = async (file) => {
     if (typeof file.arrayBuffer !== 'function') {
         // Môi trường cũ (và jsdom khi chạy test) chưa có Blob.arrayBuffer: dùng FileReader gốc.
         return new Promise((resolve, reject) => {
@@ -25,7 +25,7 @@ const readFile = async (file) => {
 };
 
 // Thu nhỏ ảnh tải lên còn rộng tối đa 320 px để không làm đầy localStorage.
-const shrink = (dataUrl) => new Promise((resolve) => {
+export const shrinkFaceImage = (dataUrl) => new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
         try {
@@ -95,8 +95,8 @@ const FaceCapture = ({ value, onChange }) => {
             return;
         }
         setCameraError(null);
-        const dataUrl = await readFile(file);
-        onChange(file.size > SHRINK_ABOVE_BYTES ? await shrink(dataUrl) : dataUrl);
+        const dataUrl = await readFaceImage(file);
+        onChange(file.size > SHRINK_ABOVE_BYTES ? await shrinkFaceImage(dataUrl) : dataUrl);
         stopCamera();
     };
 

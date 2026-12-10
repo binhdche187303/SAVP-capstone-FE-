@@ -59,7 +59,9 @@ function cameraErrorMessage(e) {
   return "Không mở được camera. Vui lòng thử lại hoặc dùng trình duyệt khác (Chrome, Safari).";
 }
 
-export default function FaceScanner({ poses, initialBaseline = null, debug = false, onComplete, onCancel }) {
+export default function FaceScanner({ poses, initialBaseline = null, debug = false, onComplete, onCancel, size = RING_SIZE }) {
+  const ringSize = Math.min(RING_SIZE, size);
+  const videoDiameter = VIDEO_DIAMETER * ringSize / RING_SIZE;
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const landmarkerRef = useRef(null);
@@ -409,15 +411,15 @@ export default function FaceScanner({ poses, initialBaseline = null, debug = fal
         </span>
       </div>
 
-      <div className="relative mt-4" style={{ width: RING_SIZE, height: RING_SIZE }}>
+      <div className="relative mt-4" style={{ width: ringSize, height: ringSize }}>
         <div aria-hidden className="absolute inset-3 rounded-full bg-gradient-to-b from-blue-50 to-blue-100/60" />
         <div
           className="absolute overflow-hidden rounded-full bg-slate-800 shadow-[0_12px_32px_-12px_rgba(29,78,216,0.55)]"
           style={{
-            width: VIDEO_DIAMETER,
-            height: VIDEO_DIAMETER,
-            left: (RING_SIZE - VIDEO_DIAMETER) / 2,
-            top: (RING_SIZE - VIDEO_DIAMETER) / 2,
+            width: videoDiameter,
+            height: videoDiameter,
+            left: (ringSize - videoDiameter) / 2,
+            top: (ringSize - videoDiameter) / 2,
             ...CIRCLE_CLIP,
           }}
         >
@@ -448,8 +450,8 @@ export default function FaceScanner({ poses, initialBaseline = null, debug = fal
           )}
         </div>
         <PoseRing
-          size={RING_SIZE}
-          innerDiameter={VIDEO_DIAMETER}
+          size={ringSize}
+          innerDiameter={videoDiameter}
           captured={captured}
           target={status === "scanning" ? target : null}
           progress={view.progress}

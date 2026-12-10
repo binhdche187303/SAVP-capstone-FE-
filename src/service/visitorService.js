@@ -36,7 +36,7 @@ export const getVisitorLookups = () => call(() => mock.getVisitorLookups(), () =
 export const getPublicPurposes = () => call(() => ({ purposes: mock.getVisitorLookups().purposes }), () => get('/public/visitor-purposes'));
 export const searchHosts = (q) => call(() => mock.searchHosts(q), () => get(`/public/visitor-hosts${qs({ q })}`));
 export const getPublicHost = (id) => call(() => mock.getPublicHost(id), () => get(`/public/visitor-hosts/${encodeURIComponent(id)}`));
-export const createPublicRegistration = (payload) => call(() => mock.createPublicRegistration(payload), () => post('/public/visitor-registrations', payload));
+export const createPublicRegistration = (payload) => call(() => mock.createPublicRegistration(payload), () => post('/public/visitor-registrations', payload.visitor?.faceScan?.length ? { ...payload, visitor: { ...payload.visitor, photo: undefined, photoPreview: undefined } } : payload));
 export const requestReturningVisitorVerification = (contact) => call(() => mock.requestReturningVisitorVerification(contact), () => post('/public/visitor-verifications/request', contact));
 export const verifyReturningVisitor = (payload) => call(() => mock.verifyReturningVisitor(payload), () => post('/public/visitor-verifications/verify', payload));
 // Có SĐT đã đăng ký → BE trả đủ chi tiết; không có → chỉ trạng thái + giờ hẹn (chống dò mã tuần tự).

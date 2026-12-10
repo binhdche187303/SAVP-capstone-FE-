@@ -9,6 +9,7 @@ import {
 } from './visitStateMachine';
 import { hashSeed, mulberry32 } from './prng';
 import { emitVisitorAlertChanged } from '../../utils/visitorRealtime';
+import { filterHosts } from '../../utils/hostSearch';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -207,14 +208,12 @@ export const getVisitorLookups = () =>
 export const searchHosts = (q) =>
     read((state) => {
         const needle = normalizeText(q).trim();
-        return state.hosts
-            .map((h) => ({
+        return filterHosts(state.hosts.map((h) => ({
                 id: h.id,
                 fullName: hostName(h),
                 departmentId: h.departmentId,
                 departmentName: state.departments.find((d) => d.id === h.departmentId)?.name || '',
-            }))
-            .filter((h) => !needle || normalizeText(`${h.fullName} ${h.departmentName}`).includes(needle))
+            })), needle)
             .slice(0, 10);
     });
 

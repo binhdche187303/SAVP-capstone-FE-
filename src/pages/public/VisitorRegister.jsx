@@ -3,11 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Check, CheckCircle2 } from 'lucide-react';
 import { getPublicPurposes, getPublicHost, createPublicRegistration, requestReturningVisitorVerification, verifyReturningVisitor } from '../../service/visitorService';
 import PublicShell from '../../components/visitor/PublicShell';
-import FaceCapture from '../../components/visitor/FaceCapture';
+import VisitorFaceScan from '../../components/visitor/VisitorFaceScan';
 import HostPicker from '../../components/visitor/HostPicker';
 import VisitQr from '../../components/visitor/VisitQr';
 import VisitStatusBadge from '../../components/visitor/VisitStatusBadge';
-import { Field, defaultSchedule, emptyVisitor, CONSENT_TEXT } from '../../components/visitor/formKit';
+import { Field, defaultSchedule, emptyVisitor } from '../../components/visitor/formKit';
 import { fmtTimeRange, fromLocalInput } from '../../components/visitor/visitLabels';
 import { cardCls, inputCls, btnPrimary, btnGhost } from '../../components/common/uiClasses';
 import { STEP_FIELDS, validateVisitorFields } from '../../components/visitor/visitorValidation';
@@ -17,8 +17,8 @@ const STEPS = ['Thông tin khách', 'Chuyến thăm', 'Ảnh khuôn mặt', 'Xá
 // Bước 1–2 (ô nhập liệu): lỗi riêng dưới từng ô — xem visitorValidation.js.
 // Bước ảnh khuôn mặt: không có ô nhập, giữ một thông báo chung.
 const validateFaceStep = ({ visitor, consent }) => {
-    if (!visitor.photo && !visitor.reuseFaceProfile) return 'Vui lòng chụp hoặc tải ảnh khuôn mặt';
     if (!consent) return 'Cần đồng ý xử lý dữ liệu sinh trắc để tiếp tục';
+    if ((!visitor.photo || visitor.faceScan?.length !== 5) && !visitor.reuseFaceProfile) return 'Vui lòng quét đủ 5 góc khuôn mặt';
     return null;
 };
 
@@ -332,7 +332,7 @@ const VisitorRegister = () => {
                                     className={btnGhost}
                                     onClick={() => setForm((prev) => ({
                                         ...prev,
-                                        visitor: { ...prev.visitor, reuseFaceProfile: false, photo: null, photoPreview: null },
+                                        visitor: { ...prev.visitor, reuseFaceProfile: false, photo: null, photoPreview: null, faceScan: [] },
                                         consent: false,
                                     }))}
                                 >
@@ -340,12 +340,10 @@ const VisitorRegister = () => {
                                 </button>
                             </div>
                         ) : (
-                            <FaceCapture value={form.visitor.photo} onChange={(photo) => setV({ photo })} />
+                            <VisitorFaceScan value={form.visitor.photo} onChange={(photo, faceScan, consent) => setForm(prev => ({
+                                ...prev, consent, visitor: { ...prev.visitor, photo, faceScan },
+                            }))} />
                         )}
-                        <label className="flex items-start gap-2 text-xs text-midnight-indigo">
-                            <input type="checkbox" className="mt-0.5" checked={form.consent} onChange={(e) => patch({ consent: e.target.checked })} />
-                            {CONSENT_TEXT}
-                        </label>
                     </div>
                 )}
 

@@ -2,24 +2,30 @@ import { useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { searchHosts } from '../../service/visitorService';
 import { searchInputCls } from '../common/uiClasses';
+import { filterHosts, hostMatchRank } from '../../utils/hostSearch';
 
 // Ô gõ tìm người cần gặp. value: { id, fullName, departmentName } hoặc null.
 const HostPicker = ({ value, onChange, inputId = 'host-picker' }) => {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState([]);
     const [open, setOpen] = useState(false);
+    const [loading, setLoading] = useState(false);
     const boxRef = useRef(null);
 
     useEffect(() => {
         setResults([]);
-        if (!open || query.trim().length < 2) return undefined;
+        setLoading(false);
+        if (!open || query.trim().length < 1) return undefined;
+        setLoading(true);
         let cancelled = false;
         const timer = setTimeout(async () => {
             try {
                 const res = await searchHosts(query.trim());
-                if (!cancelled) setResults(res?.success ? res.data : []);
+                if (!cancelled) setResults(res?.success ? filterHosts(res.data || [], query) : []);
             } catch {
                 if (!cancelled) setResults([]);
+            } finally {
+                if (!cancelled) setLoading(false);
             }
         }, 300);
         return () => { cancelled = true; clearTimeout(timer); };
@@ -49,21 +55,24 @@ const HostPicker = ({ value, onChange, inputId = 'host-picker' }) => {
                 id={inputId}
                 type="text"
                 value={query}
-                onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+                onChange={(e) => { setResults([]); setQuery(e.target.value); setOpen(true); }}
                 onFocus={() => setOpen(true)}
                 placeholder="Gõ tên cán bộ hoặc đơn vị…"
                 autoComplete="off"
                 className={`${searchInputCls} w-full`}
             />
-            {open && query.trim().length >= 2 && (
+            {open && query.trim().length >= 1 && (
                 <ul className="absolute top-full left-0 right-0 z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-platinum-tint rounded-xl shadow-sm-2">
-                    {results.length === 0 ? (
+                    {loading ? (
+                        <li className="px-3 py-2 text-xs text-slate-blue" role="status">Đang tìm người cần gặp…</li>
+                    ) : results.length === 0 ? (
                         <li className="px-3 py-2 text-xs text-slate-blue">Không tìm thấy cán bộ phù hợp</li>
                     ) : results.map((host) => (
                         <li key={host.id}>
                             <button type="button" className="w-full text-left px-3 py-2 text-xs hover:bg-cloud-mist" onClick={() => { onChange(host); setOpen(false); setQuery(''); }}>
                                 <span className="font-semibold text-midnight-indigo">{host.fullName}</span>
                                 <span className="text-slate-blue"> — {host.departmentName}</span>
+                                {hostMatchRank(host, query) === 2 && <span className="ml-2 text-[10px] text-slate-blue">(Khớp đơn vị)</span>}
                             </button>
                         </li>
                     ))}
