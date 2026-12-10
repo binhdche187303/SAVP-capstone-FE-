@@ -58,7 +58,7 @@ const STATIC_NAVIGATION_ITEMS = [
         isDropdown: true,
         icon: RiOrganizationChart,
         children: [
-            { label: 'Phòng họp',                     to: '/system-admin/rooms',                icon: RiVideoChatLine },
+            { label: 'Quản lý phòng',                     to: '/system-admin/rooms',                icon: RiVideoChatLine },
             { label: 'Trang thiết bị',                to: '/system-admin/equipments',           icon: RiComputerLine },
             { label: 'Phòng ban',                     to: '/system-admin/departments',          icon: RiBriefcaseLine },
             { label: 'Danh sách định danh',           to: '/system-admin/biometric-submissions', icon: RiFingerprintLine },

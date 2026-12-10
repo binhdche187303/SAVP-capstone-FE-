@@ -2,20 +2,27 @@ import { changeFilter } from '../../testUtils/filterSelection';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import RoomManagement from './RoomManagement';
-import { getRooms, getRoomFilterOptions } from '../../service/businessAdminServices';
+import { getRooms, getRoomFilterOptions, createRoom } from '../../service/businessAdminServices';
 
-jest.mock('../../service/businessAdminServices', () => ({ getRooms: jest.fn(), getRoomFilterOptions: jest.fn() }));
+jest.mock('../../service/businessAdminServices', () => ({ getRooms: jest.fn(), getRoomFilterOptions: jest.fn(), createRoom: jest.fn() }));
 
 const rooms = [
-    { id: 'a1', roomName: 'Phòng A1', roomCode: 'RM-A1', siteName: 'Tòa nhà A', areaName: 'Tầng 1', capacity: 8, currentStatus: 'available' },
-    { id: 'a2', roomName: 'Phòng A2', roomCode: 'RM-A2', siteName: 'Tòa nhà A', areaName: 'Tầng 2', capacity: 20, currentStatus: 'available' },
-    { id: 'b1', roomName: 'Phòng B1', roomCode: 'RM-B1', siteName: 'Tòa nhà B', areaName: 'Tầng 3', capacity: 50, currentStatus: 'available' },
+    { id: 'a1', roomType: 'meeting_room', roomName: 'Phòng A1', roomCode: 'RM-A1', siteName: 'Tòa nhà A', areaName: 'Tầng 1', capacity: 8, currentStatus: 'available' },
+    { id: 'a2', roomType: 'training_room', roomName: 'Phòng A2', roomCode: 'RM-A2', siteName: 'Tòa nhà A', areaName: 'Tầng 2', capacity: 20, currentStatus: 'available' },
+    { id: 'b1', roomType: 'training_room', roomName: 'Phòng B1', roomCode: 'RM-B1', siteName: 'Tòa nhà B', areaName: 'Tầng 3', capacity: 50, currentStatus: 'available' },
 ];
 
 test('one location field filters by building or by a specific floor across the whole list', async () => {
     getRoomFilterOptions.mockResolvedValue({ success: true, data: rooms });
     getRooms.mockImplementation(async params => {
-        const data = rooms.filter(room => !params.locations || params.locations.some(raw => { const location = JSON.parse(raw); return (!location.siteName || room.siteName === location.siteName) && (!location.areaName || room.areaName === location.areaName); }));
+        const roomTypes = [].concat(params.roomType || []);
+        const data = rooms.filter(room => {
+            if (roomTypes.length && !roomTypes.includes(room.roomType)) return false;
+            return !params.locations || params.locations.some(raw => {
+                const { siteName, areaName } = JSON.parse(raw);
+                return (!siteName || room.siteName === siteName) && (!areaName || room.areaName === areaName);
+            });
+        });
         return { success: true, data, meta: { total: data.length, totalPages: 1 } };
     });
     render(<MemoryRouter initialEntries={['/business-admin/rooms']}><RoomManagement /></MemoryRouter>);
@@ -30,8 +37,67 @@ test('one location field filters by building or by a specific floor across the w
     changeFilter(screen.getByLabelText('Vị trí'), { target: { value: JSON.stringify({ siteName: 'Tòa nhà A' }) } });
     await screen.findByText('Phòng A1');
     expect(screen.queryByText('Phòng B1')).not.toBeInTheDocument();
+    changeFilter(screen.getByLabelText('Loại phòng'), { target: { value: 'training_room' } });
+    await waitFor(() => expect(screen.queryByText('Phòng A1')).not.toBeInTheDocument());
+    expect(screen.getByText('Phòng A2')).toBeInTheDocument();
+    expect(screen.queryByText('Phòng B1')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').slice(0, 3).map(header => header.textContent))
+        .toEqual(['Tên phòng', 'Loại phòng', 'Vị trí']);
     changeFilter(screen.getByLabelText('Vị trí'), { target: { value: '' } });
     await screen.findByText('Phòng B1');
     expect(screen.queryByLabelText('Sức chứa')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Loại phòng')).not.toBeInTheDocument();
+});
+
+
+test('creates a room without forcing the RM prefix', async () => {
+    getRoomFilterOptions.mockResolvedValue({ success: true, data: [] });
+    getRooms.mockResolvedValue({ success: true, data: [], meta: { total: 0, totalPages: 1 } });
+    createRoom.mockResolvedValue({ success: true });
+    render(<MemoryRouter><RoomManagement /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /Thêm phòng/ }));
+    const code = screen.getByPlaceholderText('Ví dụ: A102, P-ONLINE');
+    expect(code).toHaveValue('');
+    fireEvent.change(code, { target: { value: 'a102' } });
+    expect(code).toHaveValue('A102');
+    fireEvent.change(screen.getByPlaceholderText('Ví dụ: Phòng Apollo 101'), { target: { value: 'Phòng A102' } });
+    fireEvent.change(screen.getByPlaceholderText('Số người'), { target: { value: '10' } });
+    fireEvent.submit(code.closest('form'));
+    await waitFor(() => expect(createRoom).toHaveBeenCalledWith(expect.objectContaining({ roomCode: 'A102', roomName: 'Phòng A102', capacity: 10 })));
+});
+
+test('merges board_room into meeting_room and omits board_room and open_space options in filter and modal', async () => {
+    const mixedRooms = [
+        ...rooms,
+        { id: 'b301', roomType: 'board_room', roomName: 'Phòng họp Ban Giám đốc B301', roomCode: 'B301', siteName: 'Tòa nhà B', areaName: 'Tầng 3', capacity: 16, currentStatus: 'available' },
+    ];
+    getRoomFilterOptions.mockResolvedValue({ success: true, data: mixedRooms });
+    getRooms.mockImplementation(async params => {
+        const roomTypes = [].concat(params.roomType || []);
+        const data = mixedRooms.filter(room => !roomTypes.length || roomTypes.includes(room.roomType));
+        return { success: true, data, meta: { total: data.length, totalPages: 1 } };
+    });
+
+    render(<MemoryRouter initialEntries={['/business-admin/rooms']}><RoomManagement /></MemoryRouter>);
+    await screen.findByText('Phòng họp Ban Giám đốc B301');
+
+    // Legacy board_room displays as "Phòng họp"
+    const b301Row = screen.getByText('Phòng họp Ban Giám đốc B301').closest('tr');
+    expect(b301Row.querySelectorAll('td')[1]).toHaveTextContent(/^Phòng họp$/);
+
+    // Filter dropdown omits "Phòng họp ban" and "Không gian mở", and selecting "Phòng họp" includes board_room
+    fireEvent.click(screen.getByLabelText('Loại phòng'));
+    expect(screen.queryByRole('option', { name: /Phòng họp ban/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Không gian mở/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /Phòng họp/ }));
+    await waitFor(() => expect(getRooms).toHaveBeenCalledWith(expect.objectContaining({ roomType: ['meeting_room', 'board_room'] })));
+    await waitFor(() => expect(screen.queryByText('Phòng A2')).not.toBeInTheDocument());
+    expect(screen.getByText('Phòng A1')).toBeInTheDocument();
+    expect(screen.getByText('Phòng họp Ban Giám đốc B301')).toBeInTheDocument();
+
+    // Edit modal normalizes board_room -> meeting_room and keeps only Phòng họp / Phòng đào tạo
+    fireEvent.click(b301Row.querySelector('button[title="Chỉnh sửa"]'));
+    const modalSelect = screen.getByDisplayValue('Phòng họp');
+    expect(modalSelect).toHaveValue('meeting_room');
+    const optionTexts = [...modalSelect.querySelectorAll('option')].map(o => o.textContent);
+    expect(optionTexts).toEqual(['Phòng họp', 'Phòng đào tạo']);
 });

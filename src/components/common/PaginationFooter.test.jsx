@@ -128,3 +128,14 @@ test.each(['teacher', 'student'])('keeps direct pagination styling unchanged in 
     </MemoryRouter>);
     expect(screen.getByRole('navigation', { name: 'Phân trang' })).not.toHaveAttribute('data-pagination');
 });
+
+test('shows the missing page number instead of an ellipsis when only one page is skipped', () => {
+    const { rerender } = render(<PaginationFooter {...defaults} currentPage={4} totalPages={9} totalItems={90} />);
+    const nav = screen.getByRole('navigation', { name: 'Phân trang' });
+    expect(within(nav).getByRole('button', { name: '2', exact: true })).toBeInTheDocument();
+    expect(within(nav).getAllByText('...')).toHaveLength(1);
+
+    rerender(<PaginationFooter {...defaults} currentPage={6} totalPages={9} totalItems={90} />);
+    expect(within(nav).getByRole('button', { name: '8', exact: true })).toBeInTheDocument();
+    expect(within(nav).getAllByText('...')).toHaveLength(1);
+});

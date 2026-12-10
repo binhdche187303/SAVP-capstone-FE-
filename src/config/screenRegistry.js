@@ -109,7 +109,7 @@ export const SCREENS = [
     { key: 'my-visitors', label: 'Khách của tôi', paths: { manager: '/manager/my-visitors', employee: '/employee/my-visitors', teacher: '/teacher/my-visitors' }, permission: 'visitor.host.self' },
 
     // ---------- Cơ sở vật chất ----------
-    { key: 'rooms', label: 'Phòng họp', paths: { 'business-admin': '/business-admin/rooms', 'system-admin': '/system-admin/rooms' }, permission: ['room.create', 'room.update', 'room.detail.read'],
+    { key: 'rooms', label: 'Quản lý phòng', paths: { 'business-admin': '/business-admin/rooms', 'system-admin': '/system-admin/rooms' }, permission: ['room.create', 'room.update', 'room.detail.read'],
         covers: ['room.create', 'room.update', 'room.delete', 'room.detail.read'] },
     { key: 'equipment.manage', label: 'Trang thiết bị', paths: { 'business-admin': '/business-admin/equipments', 'system-admin': '/system-admin/equipments' }, permission: 'equipment.read',
         covers: ['equipment.create', 'equipment.delete', 'equipment.assign', 'equipment.confirm_fault', 'equipment.resolve_fault', 'equipment.report_fault'] },

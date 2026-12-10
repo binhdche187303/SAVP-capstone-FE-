@@ -1,6 +1,6 @@
 import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
-import { filterValues } from '../../utils/filterSelection';
+import { filterValue, filterValues } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import './RoomManagement.css';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
@@ -28,11 +28,21 @@ import useRefreshState from '../../hooks/useRefreshState';
 
 const ROOM_TYPE_LABELS = {
     meeting_room: 'Phòng họp',
-    board_room: 'Phòng họp ban',
-    conference_room: 'Hội trường',
+    board_room: 'Phòng họp',
     training_room: 'Phòng đào tạo',
-    other: 'Khác'
 };
+
+const FILTERABLE_ROOM_TYPES = ['meeting_room', 'training_room'];
+
+const expandRoomTypeFilter = (selection) => {
+    const values = filterValues(selection);
+    if (!values.length) return '';
+    return filterValue(values.flatMap(type => (type === 'meeting_room' ? ['meeting_room', 'board_room'] : [type])));
+};
+
+const normalizeEditableRoomType = (type) => (
+    type === 'training_room' ? 'training_room' : 'meeting_room'
+);
 
 const ADMIN_STATUS_LABELS = {
     available: 'Sẵn sàng',
@@ -100,7 +110,7 @@ const AmenityBadge = ({ active, icon: Icon, label }) => (
 );
 
 const EMPTY_FORM = {
-    roomCode: 'RM-',
+    roomCode: '',
     roomName: '',
     capacity: '',
     roomType: 'meeting_room',
@@ -113,17 +123,11 @@ const EMPTY_FORM = {
     allowRecording: false
 };
 
-// Backend contract: /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/, 3-80 ky tu (create-room.dto.ts).
-// FE further constrains to a mandatory "RM-" prefix, ex: RM-BE312, RM-AL234.
-const ROOM_CODE_REGEX = /^RM-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
+// Khớp quy tắc backend; không bắt buộc tiền tố RM-.
+const ROOM_CODE_REGEX = /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 
 const sanitizeRoomCode = (raw) => {
-    let val = raw.toUpperCase();
-    if (!val.startsWith('RM-')) {
-        val = 'RM-' + val.replace(/^RM-?/, '');
-    }
-    const suffix = val.slice(3).replace(/[^A-Z0-9-]/g, '');
-    return 'RM-' + suffix;
+    return raw.toUpperCase().replace(/[^A-Z0-9-]/g, '');
 };
 
 const RoomManagement = ({ readOnly = false }) => {
@@ -138,6 +142,7 @@ const RoomManagement = ({ readOnly = false }) => {
     const [checkingDeleteImpactId, setCheckingDeleteImpactId] = useState(null);
 
     const [search, setSearch] = useState('');
+    const [roomTypeFilter, setRoomTypeFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
     const [locationFilter, setLocationFilter] = useState('');
     const [filterCatalog, setFilterCatalog] = useState([]);
@@ -221,10 +226,12 @@ const RoomManagement = ({ readOnly = false }) => {
         setLoading(true);
         setError(null);
         try {
+            const expandedRoomType = expandRoomTypeFilter(roomTypeFilter);
             const params = {
                 page,
                 limit: LIMIT,
                 ...(search.trim() && { q: search.trim() }),
+                ...(expandedRoomType && { roomType: expandedRoomType }),
                 ...(statusFilter && { status: statusFilter }),
                 ...(locationFilter && { locations: filterValues(locationFilter) })
             };
@@ -238,23 +245,28 @@ const RoomManagement = ({ readOnly = false }) => {
                 throw new Error(res?.error?.message || 'Không thể tải danh sách phòng.');
             }
         } catch (err) {
-            if (currentRequest === requestId.current) { setError(err?.message || 'Không thể tải danh sách phòng họp.'); setRoomsList([]); }
+            if (currentRequest === requestId.current) { setError(err?.message || 'Không thể tải danh sách phòng.'); setRoomsList([]); }
         } finally {
             if (currentRequest === requestId.current) setLoading(false);
         }
-    }, [page, search, statusFilter, locationFilter, LIMIT]);
+    }, [page, search, roomTypeFilter, statusFilter, locationFilter, LIMIT]);
 
     useEffect(() => { fetchRoomsList(); return () => { requestId.current += 1; }; }, [fetchRoomsList]);
 
     // Số đếm cạnh lựa chọn của từng ô lọc (mỗi ô đếm theo các bộ lọc khác).
-    const roomFilters = useMemo(() => ({ q: search.trim(), status: statusFilter, location: locationFilter }), [search, statusFilter, locationFilter]);
-    const roomTotal = useCallback((f) => getRooms({
-        page: 1,
-        limit: 1,
-        ...(f.q && { q: f.q }),
-        ...(f.status && { status: f.status }),
-        ...(filterValues(f.location).length && { locations: filterValues(f.location) }),
-    }).then(totalOf), []);
+    const roomFilters = useMemo(() => ({ q: search.trim(), roomType: roomTypeFilter, status: statusFilter, location: locationFilter }), [search, roomTypeFilter, statusFilter, locationFilter]);
+    const roomTotal = useCallback((f) => {
+        const expandedRoomType = expandRoomTypeFilter(f.roomType);
+        return getRooms({
+            page: 1,
+            limit: 1,
+            ...(f.q && { q: f.q }),
+            ...(expandedRoomType && { roomType: expandedRoomType }),
+            ...(f.status && { status: f.status }),
+            ...(filterValues(f.location).length && { locations: filterValues(f.location) }),
+        }).then(totalOf);
+    }, []);
+    const roomTypeCounts = useFacetCounts(roomFilters, 'roomType', FILTERABLE_ROOM_TYPES, roomTotal);
     const roomStatusCounts = useFacetCounts(roomFilters, 'status', ['available', 'occupied', 'reserved', 'maintenance', 'inactive'], roomTotal);
     const roomLocationCounts = useFacetCounts(roomFilters, 'location', locationOptions.map(o => o.value), roomTotal);
 
@@ -276,7 +288,7 @@ const RoomManagement = ({ readOnly = false }) => {
                 roomCode: room.roomCode || '',
                 roomName: room.roomName || '',
                 capacity: room.capacity ?? '',
-                roomType: room.roomType || 'meeting_room',
+                roomType: normalizeEditableRoomType(room.roomType),
                 siteName: room.siteName || '',
                 areaName: room.areaName || '',
                 description: room.description || '',
@@ -294,8 +306,8 @@ const RoomManagement = ({ readOnly = false }) => {
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
-        if (modalMode === 'create' && !ROOM_CODE_REGEX.test(formData.roomCode.trim())) {
-            setError('Mã phòng không hợp lệ. Định dạng bắt buộc: RM-XXXX (chữ hoa/số sau dấu -), ví dụ RM-BE312.');
+        if (modalMode === 'create' && (!ROOM_CODE_REGEX.test(formData.roomCode.trim()) || formData.roomCode.trim().length < 3 || formData.roomCode.trim().length > 80)) {
+            setError('Mã phòng phải từ 3 đến 80 ký tự, gồm chữ A-Z, số và dấu gạch ngang (-). Ví dụ: A102, P-ONLINE.');
             return;
         }
         setSaving(true);
@@ -439,22 +451,26 @@ const RoomManagement = ({ readOnly = false }) => {
                 <div>
                     <span data-ui-text="badge" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-action-blue mb-2">
                         <DoorOpen className="w-3.5 h-3.5" />
-                        Phòng họp
+                        Phòng
                     </span>
-                    <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Quản lý phòng họp</h1>
+                    <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Quản lý phòng</h1>
                     <p className="text-slate-blue text-sm mt-1">
-                        Cấu hình cơ sở vật chất, sức chứa và kiểm tra trạng thái khả dụng của các phòng họp thông minh.
+                        Quản lý danh sách phòng, vị trí, sức chứa, trang thiết bị và trạng thái sử dụng.
                     </p>
                 </div>
-                {!readOnly && (
-                    <motion.button
-                        whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-                        onClick={() => handleOpenModal('create')}
-                        className="inline-flex items-center justify-center px-4 py-2.5 bg-action-blue text-white hover:bg-glacier-blue rounded-xl text-sm font-semibold shadow-sm transition-all"
-                    >
-                        <Plus className="w-4 h-4 mr-2" /> Thêm phòng họp
-                    </motion.button>
-                )}
+                <RefreshButton
+                    onClick={() => Promise.all([fetchRoomsList(), fetchFilterOptions()])}
+                    busy={loading}
+                    before={!readOnly && (
+                        <motion.button
+                            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                            onClick={() => handleOpenModal('create')}
+                            className="inline-flex items-center justify-center whitespace-nowrap px-4 py-2.5 bg-action-blue text-white hover:bg-glacier-blue rounded-xl text-sm font-semibold shadow-sm transition-all"
+                        >
+                            <Plus className="w-4 h-4 mr-2" /> Thêm phòng
+                        </motion.button>
+                    )}
+                />
             </div>
 
             {/* Alerts */}
@@ -479,6 +495,10 @@ const RoomManagement = ({ readOnly = false }) => {
                             onChange={e => { setSearch(e.target.value); setPage(1); }}
                             className="px-4 py-2 flex-1 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue"
                         /></FilterField>
+                        <FilterField label="Loại phòng"><FilterMultiSelect counts={roomTypeCounts} value={roomTypeFilter} onChange={e => { setRoomTypeFilter(e.target.value); setPage(1); }}>
+                            <option value="">Tất cả loại phòng</option>
+                            {FILTERABLE_ROOM_TYPES.map(type => <option key={type} value={type}>{ROOM_TYPE_LABELS[type]}</option>)}
+                        </FilterMultiSelect></FilterField>
                         <FilterField label="Vị trí"><FilterMultiSelect counts={roomLocationCounts} value={locationFilter} onChange={e => { setLocationFilter(e.target.value); setPage(1); }}>
                             <option value="">Tất cả vị trí</option>
                             {locationOptions.map(location => <option key={location.value} value={location.value}>{location.label}</option>)}
@@ -495,20 +515,16 @@ const RoomManagement = ({ readOnly = false }) => {
                             <option value="maintenance">Bảo trì</option>
                             <option value="inactive">Ngừng hoạt động</option>
                         </FilterMultiSelect></FilterField>
-                        <RefreshButton
-                            onClick={() => { fetchRoomsList(); fetchFilterOptions(); }}
-                            busy={loading}
-                        />
                     </FilterBar>
 
                     {/* Table */}
                     <div className={`bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden${refreshing ? ' camai-refreshing' : ''}`}>
                         {initialLoading ? (
-                            <div className="flex flex-col items-center justify-center p-12 min-h-[240px]"><LoadingState compact label="Đang tải danh sách phòng họp..." /></div>
+                            <div className="flex flex-col items-center justify-center p-12 min-h-[240px]"><LoadingState compact label="Đang tải danh sách phòng..." /></div>
                         ) : roomsList.length === 0 ? (
                             <div className="flex flex-col items-center justify-center p-12 min-h-[240px] text-center">
                                 <Home className="w-10 h-10 text-platinum-tint mb-2" />
-                                <p className="text-sm font-bold text-midnight-indigo">Không tìm thấy phòng họp nào</p>
+                                <p className="text-sm font-bold text-midnight-indigo">Không tìm thấy phòng nào</p>
                                 <p className="text-xs text-slate-blue mt-1">Thử thay đổi bộ lọc hoặc thêm phòng mới.</p>
                             </div>
                         ) : (
@@ -516,15 +532,17 @@ const RoomManagement = ({ readOnly = false }) => {
                                 <ResponsiveTable className="w-full text-left border-collapse">
 <colgroup>
 <col style={{ width: '23%' }} />
-<col style={{ width: '18%' }} />
+<col style={{ width: '12%' }} />
+<col style={{ width: '19%' }} />
 <col style={{ width: '10%' }} />
-<col style={{ width: '20%' }} />
-<col style={{ width: '14%' }} />
-<col style={{ width: '15%' }} />
+<col style={{ width: '10%' }} />
+<col style={{ width: '13%' }} />
+<col style={{ width: '13%' }} />
 </colgroup>
                                     <thead>
                                         <tr className="border-b border-platinum-tint bg-cloud-mist/50">
-                                            <th className="py-3 px-3 text-[11px] font-bold text-slate-blue uppercase tracking-wide whitespace-nowrap">Phòng họp</th>
+                                            <th className="py-3 px-3 text-[11px] font-bold text-slate-blue uppercase tracking-wide whitespace-nowrap">Tên phòng</th>
+                                            <th className="py-3 px-3 text-[11px] font-bold text-slate-blue uppercase tracking-wide whitespace-nowrap">Loại phòng</th>
                                             <th className="py-3 px-3 text-[11px] font-bold text-slate-blue uppercase tracking-wide whitespace-nowrap">Vị trí</th>
                                             <th className="py-3 px-3 text-[11px] font-bold text-slate-blue uppercase tracking-wide whitespace-nowrap">Sức chứa</th>
                                             <th className="py-3 px-3 text-[11px] font-bold text-slate-blue uppercase tracking-wide whitespace-nowrap">Thiết bị</th>
@@ -538,33 +556,31 @@ const RoomManagement = ({ readOnly = false }) => {
                                             const sc = STATUS_CONFIG[status] || STATUS_CONFIG.available;
                                             return (
                                                 <tr key={room.id || room.roomId || idx} className="border-b border-platinum-tint/40 hover:bg-cloud-mist/30 transition-colors">
-                                                    {/* Phòng họp */}
-                                                    <td className="py-3 px-3 whitespace-nowrap">
+                                                    {/* Tên phòng */}
+                                                    <td className="py-3 px-3">
                                                         <div className="flex items-center gap-2">
                                                             <div className="p-1 bg-blue-50 rounded-lg shrink-0">
                                                                 <Home className="w-3.5 h-3.5 text-action-blue" />
                                                             </div>
-                                                            <div>
-                                                                <p data-ui-text="primary" className="text-xs font-bold text-midnight-indigo leading-tight whitespace-nowrap">{room.roomName}</p>
+                                                            <div className="min-w-0">
+                                                                <p data-ui-text="primary" className="text-xs font-bold text-midnight-indigo leading-tight break-words">{room.roomName}</p>
                                                                 <div className="flex items-center gap-1 mt-0.5 whitespace-nowrap">
                                                                     {room.roomCode && (
                                                                         <span data-ui-text="code" className="text-[9px] font-mono font-bold text-slate-blue bg-cloud-mist px-1.5 py-0.5 rounded border border-platinum-tint shrink-0">
                                                                             {room.roomCode}
                                                                         </span>
                                                                     )}
-                                                                    {room.roomType && (
-                                                                        <span data-ui-text="secondary" className="text-[9px] text-steel-gray shrink-0">
-                                                                            {ROOM_TYPE_LABELS[room.roomType] || room.roomType}
-                                                                        </span>
-                                                                    )}
                                                                 </div>
                                                             </div>
                                                         </div>
                                                     </td>
+                                                    <td className="py-3 px-3 text-xs text-slate-blue">
+                                                        {ROOM_TYPE_LABELS[room.roomType] || room.roomType || '—'}
+                                                    </td>
                                                     {/* Vị trí */}
-                                                    <td className="py-3 px-3 whitespace-nowrap">
+                                                    <td className="py-3 px-3">
                                                         {(room.siteName || room.areaName) ? (
-                                                            <div className="flex items-center gap-1.5 text-xs text-midnight-indigo whitespace-nowrap">
+                                                            <div className="flex items-center flex-wrap gap-1.5 text-xs text-midnight-indigo">
                                                                 <MapPin className="w-3.5 h-3.5 text-steel-gray shrink-0" />
                                                                 <span className="font-semibold">{room.siteName || 'Chưa cung cấp'}</span>
                                                                 {room.areaName && <span data-ui-text="secondary" className="text-steel-gray text-[11px]">({room.areaName})</span>}
@@ -670,18 +686,18 @@ const RoomManagement = ({ readOnly = false }) => {
                             <div>
                                 <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Mã phòng họp <span className="text-red-500">*</span></label>
                                 <input
-                                    type="text" required
+                                    type="text" required minLength={3} maxLength={80}
                                     disabled={modalMode === 'edit'}
                                     value={formData.roomCode}
                                     onChange={e => setField('roomCode', sanitizeRoomCode(e.target.value))}
-                                    placeholder="RM-BE312"
+                                    placeholder="Ví dụ: A102, P-ONLINE"
                                     className={`w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm font-mono focus:outline-none focus:border-action-blue ${modalMode === 'edit' ? 'bg-cloud-mist/60 text-slate-blue cursor-not-allowed' : ''
                                         }`}
                                 />
                                 <p data-ui-text="secondary" className="text-[10px] text-slate-blue/70 mt-1">
                                     {modalMode === 'edit'
                                         ? 'Mã phòng không thể thay đổi sau khi tạo.'
-                                        : 'Định dạng bắt buộc: RM-XXXX (chữ hoa và số sau dấu gạch ngang). Ví dụ: RM-BE312, RM-AL234.'}
+                                        : 'Từ 3 đến 80 ký tự, gồm chữ A-Z, số và dấu gạch ngang (-). Không bắt buộc tiền tố RM-.'}
                                 </p>
                             </div>
 
@@ -713,13 +729,10 @@ const RoomManagement = ({ readOnly = false }) => {
                                     <select
                                         value={formData.roomType}
                                         onChange={e => setField('roomType', e.target.value)}
-                                        className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue font-medium"
+                                        className="w-full px-3 py-2 bg-white border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue font-medium"
                                     >
                                         <option value="meeting_room">Phòng họp</option>
-                                        <option value="board_room">Phòng họp ban</option>
-                                        <option value="conference_room">Hội trường</option>
                                         <option value="training_room">Phòng đào tạo</option>
-                                        <option value="other">Khác</option>
                                     </select>
                                 </div>
                             </div>
