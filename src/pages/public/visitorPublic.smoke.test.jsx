@@ -1,13 +1,21 @@
 jest.mock('../../config/featureFlags', () => ({ VISITOR_MOCK_ENABLED: true, REPORT_MOCK_ENABLED: true, ANY_DEMO_DATA: true }));
 
 // Test render thay cho bước kiểm tra tay của các trang công khai (S1, S2).
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { resetState } from '../../mocks/visitorReport/store';
 import VisitorRegister from './VisitorRegister';
 import VisitorStatus from './VisitorStatus';
 import VisitorGate from './VisitorGate';
 import * as visitorService from '../../service/visitorService';
+
+jest.mock('../../components/biometric/faceScan/FaceScanner', () => ({
+    __esModule: true,
+    default: ({ onComplete, onCancel }) => <div>
+        <button onClick={() => onComplete(Object.fromEntries(['front', 'left', 'right', 'up', 'down'].map(pose => [pose, { blob: new Blob(['face'], { type: 'image/jpeg' }) }])))}>Hoàn tất quét 5 góc</button>
+        <button onClick={onCancel}>Hủy quét</button>
+    </div>,
+}));
 
 const renderAt = (path, routes) => render(
     <MemoryRouter initialEntries={[path]}>
@@ -77,7 +85,7 @@ describe('VisitorRegister', () => {
         expect(screen.getByRole('button', { name: 'Chọn người khác' })).toBeInTheDocument();
     });
 
-    test('đi hết 4 bước, không có camera vẫn tải ảnh lên được, nhận mã lượt và QR', async () => {
+    test('đi hết 4 bước, quét đủ 5 góc rồi nhận mã lượt và QR', async () => {
         renderAt('/visitor/register', route);
         type(/Họ tên/, 'Trần Thị Demo');
         type(/Số điện thoại/, '0912345678');
@@ -88,20 +96,22 @@ describe('VisitorRegister', () => {
         expect(screen.getByText('Vui lòng chọn người cần gặp')).toBeInTheDocument();
         expect(screen.getByText('Vui lòng chọn mục đích')).toBeInTheDocument();
         fireEvent.focus(screen.getByLabelText(/Người cần gặp/));
+        type(/Người cần gặp/, 'Tài khoản');
         fireEvent.click(await screen.findByText('Tài khoản đang đăng nhập'));
         type(/Mục đích/, 'Làm việc với đơn vị');
         next();
 
         next();
-        expect(screen.getByRole('alert')).toHaveTextContent('Vui lòng chụp hoặc tải ảnh khuôn mặt');
-        fireEvent.click(screen.getByText('Bật camera'));
-        expect(await screen.findByText(/Không truy cập được camera/)).toBeInTheDocument();
-        const file = new File(['anh'], 'mat.png', { type: 'image/png' });
-        fireEvent.change(screen.getByLabelText('Tải ảnh khuôn mặt'), { target: { files: [file] } });
-        expect(await screen.findByAltText('Ảnh khuôn mặt đã chụp')).toBeInTheDocument();
-        next();
         expect(screen.getByRole('alert')).toHaveTextContent('Cần đồng ý xử lý dữ liệu sinh trắc để tiếp tục');
-        fireEvent.click(screen.getByLabelText(/Tôi đồng ý/));
+        expect(screen.queryByText('Tải ảnh lên')).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('Bắt đầu quét khuôn mặt'));
+        await screen.findByRole('checkbox');
+        expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Bắt đầu quét khuôn mặt', exact: true })).toBeDisabled();
+        fireEvent.click(screen.getByLabelText(/Tôi đã đọc/));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Bắt đầu quét khuôn mặt', exact: true }));
+        fireEvent.click(await screen.findByText('Hoàn tất quét 5 góc'));
+        expect(await screen.findByAltText('Ảnh khuôn mặt đã chụp')).toBeInTheDocument();
         next();
 
         expect(screen.getByText('Trần Thị Demo')).toBeInTheDocument();

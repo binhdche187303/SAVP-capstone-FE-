@@ -87,7 +87,7 @@ const isTouchDevice = () =>
     typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
 /** Link mở trên điện thoại: đăng nhập xong vào thẳng trang quét FaceID của vai trò. */
-const phoneLink = () => `${window.location.origin}/login?next=face`;
+const phoneLink = () => 'https://checkin.uel.edu.vn/login?next=face';
 
 const StateBadge = ({ state }) => (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${FACE_STATE[state].badge}`}>
@@ -95,14 +95,13 @@ const StateBadge = ({ state }) => (
     </span>
 );
 
-const PhoneQr = () => (
+const PhoneQr = ({ url, instructions }) => (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-platinum-tint bg-cloud-mist/30 p-4 text-center">
         <div className="rounded-xl bg-white p-2 shadow-sm">
-            <QRCodeSVG value={phoneLink()} size={176} />
+            <QRCodeSVG value={url || phoneLink()} size={176} />
         </div>
         <p className="max-w-xs text-xs leading-relaxed text-slate-blue">
-            Dùng camera điện thoại quét mã, đăng nhập bằng tài khoản của bạn rồi làm theo hướng dẫn quét khuôn mặt.
-            Xong trên điện thoại, trang này tự cập nhật.
+            {instructions || 'Dùng camera điện thoại quét mã, đăng nhập bằng tài khoản của bạn rồi làm theo hướng dẫn quét khuôn mặt. Xong trên điện thoại, trang này tự cập nhật.'}
         </p>
     </div>
 );
@@ -113,7 +112,11 @@ const PhoneQr = () => (
  * @param {() => void} [props.onDone] bấm "Hoàn tất" sau khi đăng ký
  * @param {() => void} [props.onCancel] nút "Quay lại hồ sơ" ở màn cam kết PDPA (ẩn khi không truyền)
  */
-const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
+const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel, onCapture, onScanStart, consentCopy, cancelLabel = 'Quay lại hồ sơ', phoneFallback = true, scanSize, phoneUrl, phoneInstructions }) => {
+    const captureMode = typeof onCapture === 'function';
+    const mountedRef = useRef(true);
+    const scanGeneration = useRef(0);
+    useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
     const [status, setStatus] = useState(null);
     const [loading, setLoading] = useState(true);
     // intro | scan | review | processing | result | (null = màn trạng thái)
@@ -126,9 +129,10 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
     onStateChangeRef.current = onStateChange;
     const debug = useMemo(() => new URLSearchParams(window.location.search).get('debug') === '1', []);
     const touch = useMemo(isTouchDevice, []);
-    const pdpa = useMemo(pdpaCopyForUser, []);
+    const pdpa = useMemo(() => consentCopy || pdpaCopyForUser(), [consentCopy]);
 
     const load = useCallback(async () => {
+        if (captureMode) { setLoading(false); return null; }
         try {
             const res = await getBiometricStatus();
             if (res?.success && res.data) {
@@ -142,7 +146,7 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
             setLoading(false);
         }
         return null;
-    }, []);
+    }, [captureMode]);
 
     useEffect(() => { load(); }, [load]);
 
@@ -156,9 +160,9 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
     }, []);
 
     // Đang hiện QR → kiểm tra lại định kỳ để biết người dùng đã đăng ký xong trên điện thoại.
-    const qrVisible = showQr || (!hasCamera && !touch && (view === 'intro' || resolveState(status) === 'not_uploaded'));
+    const qrVisible = phoneFallback && (showQr || (!hasCamera && !touch && (view === 'intro' || resolveState(status) === 'not_uploaded')));
     useEffect(() => {
-        if (!qrVisible) return undefined;
+        if (!qrVisible || captureMode) return undefined;
         const before = status?.profile?.faceProfileId ?? null;
         const t = setInterval(async () => {
             const d = await load();
@@ -172,14 +176,22 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
     }, [qrVisible, status?.profile?.faceProfileId]);
 
     const startScan = () => {
+        if (!consent) return;
+        scanGeneration.current += 1;
+        onScanStart?.();
         setError(null);
         setView('scan');
     };
 
     // Quét đủ 5 góc → gửi luôn (tự duyệt), không có bước xem lại ảnh.
-    const handleScanComplete = async (caps) => {
+    const handleScanComplete = async (caps, generation) => {
+        if (!mountedRef.current || generation !== scanGeneration.current) {
+            Object.values(caps || {}).forEach(c => c?.url && URL.revokeObjectURL(c.url));
+            return;
+        }
         const list = POSE_KEYS.map((pose) => ({ pose, ...caps[pose] }));
         if (list.some((c) => !c.blob)) {
+            list.forEach(c => c.url && URL.revokeObjectURL(c.url));
             setError(ERROR_MAP.BIOMETRIC_SCAN_INCOMPLETE);
             setView('intro');
             return;
@@ -187,6 +199,10 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
         setError(null);
         setView('processing');
         try {
+            if (captureMode) {
+                await onCapture(list, consent);
+                return;
+            }
             await submitBiometricScan(list, consent);
             setView('result');
             await load();
@@ -206,7 +222,7 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
     const state = resolveState(status);
     const profile = status?.profile ?? null;
     const errorBox = error && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
         </div>
@@ -214,12 +230,14 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
 
     // ── Quét ────────────────────────────────────────────────────────────────
     if (view === 'scan') {
+        const generation = scanGeneration.current;
         return (
             <FaceScanner
                 poses={POSE_KEYS}
+                size={scanSize}
                 debug={debug}
-                onComplete={handleScanComplete}
-                onCancel={() => setView('intro')}
+                onComplete={caps => handleScanComplete(caps, generation)}
+                onCancel={() => { scanGeneration.current += 1; setView('intro'); }}
             />
         );
     }
@@ -253,11 +271,11 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
 
     // ── Giới thiệu + đồng ý ─────────────────────────────────────────────────
     if (view === 'intro' || state === 'not_uploaded') {
-        const qrFirst = !hasCamera && !touch;
+        const qrFirst = phoneFallback && !hasCamera && !touch;
         return (
             <div className="space-y-4">
-                {state !== 'not_uploaded' && (
-                    <button type="button" onClick={() => setView(null)} className="text-xs font-semibold text-action-blue hover:underline">
+                {(state !== 'not_uploaded' || onCancel) && (
+                    <button type="button" onClick={() => onCancel ? onCancel() : setView(null)} className="text-xs font-semibold text-action-blue hover:underline">
                         ← Quay lại
                     </button>
                 )}
@@ -277,7 +295,7 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
                     <p data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo">1. Mục đích thu thập dữ liệu:</p>
                     <p className="text-xs">{pdpa.purpose}</p>
                     <p data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo">2. Bảo mật và lưu trữ:</p>
-                    <p className="text-xs">{PDPA_STORAGE}</p>
+                    <p className="text-xs">{pdpa.storage || PDPA_STORAGE}</p>
                     <p data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo">3. Quyền rút lại sự đồng thuận:</p>
                     <p className="text-xs">{pdpa.revoke}</p>
                 </div>
@@ -307,7 +325,7 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
                             onClick={onCancel}
                             className="flex-1 rounded-xl border border-platinum-tint py-2.5 text-sm font-semibold text-slate-blue transition-all hover:bg-cloud-mist"
                         >
-                            Quay lại hồ sơ
+                            {cancelLabel}
                         </button>
                     )}
                     <button
@@ -326,9 +344,9 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
                         <p className="flex items-center gap-2 text-xs font-semibold text-amber-700">
                             <AlertTriangle className="h-4 w-4 shrink-0" /> Không tìm thấy webcam trên máy này — có thể quét bằng điện thoại.
                         </p>
-                        <PhoneQr />
+                        <PhoneQr url={phoneUrl} instructions={phoneInstructions} />
                     </div>
-                ) : (
+                ) : phoneFallback ? (
                     <>
                         {!touch && (
                             <div className="text-center">
@@ -341,9 +359,9 @@ const FaceEnrollmentPanel = ({ onStateChange, onDone, onCancel }) => {
                                 </button>
                             </div>
                         )}
-                        {showQr && <PhoneQr />}
+                        {showQr && <PhoneQr url={phoneUrl} instructions={phoneInstructions} />}
                     </>
-                )}
+                ) : null}
                 </div>
                 </div>
             </div>
