@@ -721,6 +721,11 @@ export const getAllZonesAccessLog = async (params = {}) => {
     return await get(`/ivss/zones/access-log${buildQuery(params)}`);
 };
 
+/** Tên camera HGVision (hgvision.camera_channel_map) cho mục "Tùy chỉnh" của Tìm gần đây. */
+export const getZoneAccessCameras = async () => {
+    return await get('/ivss/zones/access-log/cameras', { skipToast: true });
+};
+
 // ── Analytics endpoints (Dashboard charts) ────────────────────────────────────
 
 /**
