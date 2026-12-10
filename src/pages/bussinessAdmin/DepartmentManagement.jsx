@@ -3,10 +3,10 @@ import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
-import { Building, RefreshCw, Power, Lock,  AlertTriangle } from 'lucide-react';
+import { Building, RefreshCw, Power, Lock,  AlertTriangle, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { PARTNER_DEPARTMENT_ID } from '../../constants/partnerAccount';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 
 import { createPortal } from 'react-dom';
 import UserAvatar from '../../components/common/UserAvatar';
@@ -32,6 +32,7 @@ import {
 import useRefreshState from '../../hooks/useRefreshState';
 import { displayDepartmentCode } from '../../utils/departmentCode';
 import fetchAllPages from '../../utils/fetchAllPages';
+import { buildDepartmentTree, subtreeTotals, visibleRows } from '../../utils/departmentTree';
 
 /**
  * DepartmentManagement Component
@@ -64,10 +65,8 @@ const DepartmentManagement = () => {
 
     // Search and filter states
     const [search, setSearch] = useState('');
-    const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(10);
-    const [totalPages, setTotalPages] = useState(1);
-    const [totalDepartments, setTotalDepartments] = useState(0);
+    // Cây phòng ban: id các đơn vị đang mở; null = chưa bấm lần nào (mở sẵn cấp gốc).
+    const [expanded, setExpanded] = useState(null);
 
     // Modal control states (Department)
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -169,31 +168,43 @@ const DepartmentManagement = () => {
         ? `${dept.staffCount || 0} cán bộ · ${dept.studentCount} SV`
         : `${dept.staffCount || 0} cán bộ`);
 
+    // Phòng ban hiển thị theo cây (đơn vị nằm trong đơn vị) ⇒ cần đủ danh sách, không phân trang;
+    // tìm kiếm lọc ngay trên cây (giữ cấp trên của đơn vị khớp).
     const fetchDepartments = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
-            const params = {
-                page,
-                limit,
-                search: search.trim() || undefined
-            };
-            const res = await getDepartments(params);
+            const res = await fetchAllPages(getDepartments);
             if (res?.success) {
                 setDepartmentsList((res.data || []).map(normalizeDept));
-                setTotalPages(res.meta?.totalPages || 1);
-                setTotalDepartments(res.meta?.total || (res.data?.length || 0));
             } else {
                 throw new Error('API request failed');
             }
         } catch (err) {
             setDepartmentsList([]);
-            setTotalPages(1);
-            setTotalDepartments(0);
         } finally {
             setLoading(false);
         }
-    }, [page, limit, search]);
+    }, []);
+
+    const deptTree = useMemo(() => buildDepartmentTree(departmentsList), [departmentsList]);
+    const deptTotals = useMemo(() => subtreeTotals(deptTree), [deptTree]);
+    // Chưa bấm mở/thu gọn lần nào: mở sẵn cấp gốc (vd Trường → thấy các Khoa, Phòng).
+    const openIds = useMemo(
+        () => expanded ?? new Set(deptTree.roots.filter((r) => deptTree.childrenOf.has(r.id)).map((r) => r.id)),
+        [expanded, deptTree],
+    );
+    const treeRows = useMemo(
+        () => visibleRows(deptTree, openIds, search, (d) => displayDepartmentCode(d.departmentCode)),
+        [deptTree, openIds, search],
+    );
+    const toggleExpand = (id) => {
+        const next = new Set(openIds);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        setExpanded(next);
+    };
+    const allExpanded = deptTree.childrenOf.size > 0 && [...deptTree.childrenOf.keys()].every((id) => openIds.has(id));
+    const toggleExpandAll = () => setExpanded(allExpanded ? new Set() : new Set(deptTree.childrenOf.keys()));
 
     const fetchAllActiveDepartments = useCallback(async () => {
         try {
@@ -691,10 +702,17 @@ const DepartmentManagement = () => {
                         type="text"
                         placeholder="Tên hoặc mã phòng ban..." title="Tìm kiếm theo tên hoặc mã phòng ban"
                         value={search}
-                        onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                        onChange={(e) => setSearch(e.target.value)}
                         className="pl-10 pr-4 py-2 w-full border border-platinum-tint rounded-xl text-sm text-midnight-indigo placeholder:text-steel-gray focus:outline-none focus:border-action-blue"
                     />
                 </div></FilterField>
+                {!search.trim() && deptTree.childrenOf.size > 0 && (
+                    <button type="button" onClick={toggleExpandAll}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-platinum-tint text-sm font-semibold text-slate-blue hover:text-action-blue hover:border-action-blue/50 self-end md:self-auto">
+                        {allExpanded ? <ChevronsDownUp className="w-4 h-4" /> : <ChevronsUpDown className="w-4 h-4" />}
+                        {allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}
+                    </button>
+                )}
             </FilterBar>
 
             {/* Departments Table Card */}
@@ -721,17 +739,29 @@ const DepartmentManagement = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {departmentsList.length === 0 ? (
+                                {treeRows.length === 0 ? (
                                     <tr>
                                         <td colSpan="5" className="py-12 text-center text-slate-blue text-sm">
                                             Không tìm thấy phòng ban nào phù hợp.
                                         </td>
                                     </tr>
                                 ) : (
-                                    departmentsList.map((dept) => (
-                                        <tr key={dept.id} className="border-b border-platinum-tint/40 hover:bg-cloud-mist/30 transition-colors">
+                                    treeRows.map(({ dept, depth, hasChildren, expanded: isOpen }) => {
+                                        const total = deptTotals.get(dept.id);
+                                        const childCount = deptTree.childrenOf.get(dept.id)?.length || 0;
+                                        return (
+                                        <tr key={dept.id} className={`border-b border-platinum-tint/40 hover:bg-cloud-mist/30 transition-colors${depth === 0 ? '' : ' bg-cloud-mist/10'}`}>
                                             <td className="align-middle py-4 px-6">
-                                                <div className="flex min-w-0 items-center gap-3">
+                                                <div className="flex min-w-0 items-center gap-3" style={{ paddingLeft: depth * 24 }}>
+                                                    {hasChildren ? (
+                                                        <button type="button" onClick={() => toggleExpand(dept.id)} aria-expanded={isOpen}
+                                                            title={isOpen ? 'Thu gọn' : 'Xem đơn vị trực thuộc'}
+                                                            aria-label={isOpen ? `Thu gọn ${dept.name}` : `Mở ${dept.name}`}
+                                                            disabled={!!search.trim()}
+                                                            className="w-6 h-6 shrink-0 -mr-1 inline-flex items-center justify-center rounded-md text-slate-blue hover:bg-blue-50 hover:text-action-blue disabled:opacity-50">
+                                                            <ChevronRight className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                                                        </button>
+                                                    ) : <span className="w-6 shrink-0 -mr-1" aria-hidden="true" />}
                                                     <div className="w-9 h-9 shrink-0 rounded-lg bg-blue-50 text-action-blue flex items-center justify-center font-bold text-sm">
                                                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -743,6 +773,9 @@ const DepartmentManagement = () => {
                                                     >
                                                         {dept.name}
                                                     </span>
+                                                    {childCount > 0 && (
+                                                        <span title={`${childCount} đơn vị trực thuộc`} className="shrink-0 px-1.5 py-0.5 rounded-md border border-platinum-tint text-[11px] font-semibold text-slate-blue">{childCount}</span>
+                                                    )}
                                                 </div>
                                             </td>
                                             <td className="align-middle py-4 px-6 text-sm text-slate-blue truncate">
@@ -755,6 +788,11 @@ const DepartmentManagement = () => {
                                                 >
                                                     {memberCountLabel(dept)}
                                                 </button>
+                                                {total?.descendants > 0 && (total.staff !== dept.staffCount || total.students !== dept.studentCount) && (
+                                                    <p className="mt-1 text-[11px] font-normal text-slate-blue" title="Gồm cả các đơn vị trực thuộc">
+                                                        Cả đơn vị con: {memberCountLabel({ staffCount: total.staff, studentCount: total.students })}
+                                                    </p>
+                                                )}
                                             </td>
                                             <td className="align-middle py-4 px-6">
                                                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
@@ -801,23 +839,21 @@ const DepartmentManagement = () => {
                                                 </div>
                                             </td>
                                         </tr>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </ResponsiveTable>
                     </div>
                 )}
 
-                {/* Pagination Footer */}
-                {<PaginationRegion legacyVisible={!loading}><PaginationFooter
-                        currentPage={page}
-                        totalPages={totalPages}
-                        totalItems={totalDepartments}
-                        pageSize={limit}
-                        onPageChange={setPage}
-                        itemLabel={"phòng ban"}
-                        loading={loading}
-                     onPageSizeChange={size => { setLimit(size); setPage(1); }} /></PaginationRegion>}
+                {!initialLoading && (
+                    <div className="px-6 py-3 border-t border-platinum-tint text-xs text-slate-blue">
+                        {search.trim()
+                            ? `Tìm thấy ${treeRows.length} / ${departmentsList.length} phòng ban (kèm đơn vị cấp trên)`
+                            : `${departmentsList.length} phòng ban`}
+                    </div>
+                )}
             </div>
 
             {/* CREATE DEPT MODAL */}

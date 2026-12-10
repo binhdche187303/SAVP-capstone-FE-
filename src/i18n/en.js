@@ -187,6 +187,14 @@ const en = {
     'Đang tải thêm...': 'Loading more...',
     'Cuộn để tải thêm': 'Scroll to load more',
     'người khớp "': 'matches for "',
+
+    // ── Phòng ban dạng cây ──
+    'Cả đơn vị con': 'Incl. sub-units',
+    'Gồm cả các đơn vị trực thuộc': 'Including all sub-units',
+    'đơn vị trực thuộc': 'sub-units',
+    'Xem đơn vị trực thuộc': 'Show sub-units',
+    'Tìm thấy': 'Found',
+    'kèm đơn vị cấp trên': 'with parent units',
 };
 
 export default en;

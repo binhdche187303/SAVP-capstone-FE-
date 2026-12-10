@@ -144,3 +144,29 @@ test('phòng ban đồng bộ từ UEL: không hiện mã UUID', async () => {
     expect(screen.queryByText(uelId)).not.toBeInTheDocument();
     expect(screen.queryByText(/Mã đơn vị/)).not.toBeInTheDocument();
 });
+
+test('bảng phòng ban dạng cây: bộ môn nằm trong khoa, mở khoa mới thấy; tìm bộ môn hiện kèm cấp trên', async () => {
+    svc.getDepartments.mockResolvedValue({ success: true, data: [
+        { id: 'uel', departmentCode: 'UEL', departmentName: 'Trường Đại học Kinh tế - Luật', isActive: true, staffCount: 1, studentCount: 0 },
+        { id: 'k-ht', departmentCode: 'KHTTT', departmentName: 'Khoa Hệ thống thông tin', isActive: true, staffCount: 57, studentCount: 0, parentDepartmentId: 'uel' },
+        { id: 'bm-tmdt', departmentCode: 'BMTMDT', departmentName: 'Bộ môn Thương mại điện tử', isActive: true, staffCount: 6, studentCount: 0, parentDepartmentId: 'k-ht' },
+        { id: 'ttnn', departmentCode: 'TTNN', departmentName: 'Trung tâm Ngoại ngữ', isActive: true, staffCount: 2, studentCount: 0 },
+    ], meta: { total: 4, totalPages: 1 } });
+    render(<MemoryRouter><DepartmentManagement /></MemoryRouter>);
+
+    // Mặc định mở cấp gốc: thấy Khoa, chưa thấy Bộ môn.
+    await screen.findByRole('button', { name: 'Mở Khoa Hệ thống thông tin' });
+    expect(screen.queryByText('Bộ môn Thương mại điện tử')).not.toBeInTheDocument();
+    expect(screen.getByText('Cả đơn vị con: 63 cán bộ')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở Khoa Hệ thống thông tin' }));
+    expect(await screen.findByText('Bộ môn Thương mại điện tử')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Thu gọn Khoa Hệ thống thông tin' }));
+    expect(screen.queryByText('Bộ môn Thương mại điện tử')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Tên hoặc mã phòng ban...'), { target: { value: 'thuong mai' } });
+    expect(await screen.findByText('Bộ môn Thương mại điện tử')).toBeInTheDocument();
+    expect(screen.getAllByText('Khoa Hệ thống thông tin').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Trường Đại học Kinh tế - Luật').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Trung tâm Ngoại ngữ')).not.toBeInTheDocument();
+});
