@@ -36,10 +36,23 @@
     }
 }
 
-@media (max-width: 767px) {
+@media screen and (max-width: 559px) {
+    .camai-table-container[data-table-layout="cards"] > .vehicle-registrations-table > tbody > tr:has(> td:nth-child(8)) {
+        grid-template-areas:
+            "date date date date date date time time time time time time"
+            "owner owner owner owner owner owner owner owner type type type type"
+            "plate plate plate plate plate plate status status status status status status"
+            "note note note note note note note note note note note note"
+            "actions actions actions actions actions actions actions actions actions actions actions actions";
+    }
+    .camai-table-container[data-table-layout="cards"] > .vehicle-registrations-table > tbody > tr:has(> td:nth-child(8)) > td:nth-child(8) {
+        grid-area: actions;
+    }
+}
+
+@media (min-width: 560px) and (max-width: 767px) {
     .camai-table-container[data-table-layout="cards"] > .vehicle-registrations-table > tbody > tr > td:nth-child(8) {
         grid-column: 1 / -1;
-        grid-row: 5;
     }
 }
 
