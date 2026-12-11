@@ -36,7 +36,6 @@ import CameraGroups from '../pages/systemAdmin/CameraGroups';
 import CameraLayout from '../pages/systemAdmin/CameraLayout';
 import CameraTwin from '../pages/systemAdmin/CameraTwin';
 import CameraRecording from '../pages/systemAdmin/CameraRecording';
-import EquipmentManagement from '../pages/systemAdmin/EquipmentManagement';
 import ZoneManagement from '../pages/systemAdmin/ZoneManagement';
 import RolePermissionManagement from '../pages/systemAdmin/RolePermissionManagement';
 import SystemSettings from '../pages/systemAdmin/SystemSettings';
@@ -80,7 +79,6 @@ import PersonalCalendar from '../pages/employee/PersonalCalendar';
 import FaceRegistration from '../pages/shared/FaceRegistration';
 import MeetingDetailRoute from '../pages/employee/MeetingDetailRoute';
 import EmployeeRecordings from '../pages/employee/Recordings';
-import EmployeeEquipmentReport from '../pages/employee/EquipmentReport';
 import InMeetingRoom from '../pages/shared/InMeetingRoom';
 import AttendancePenaltyReport from '../pages/shared/AttendancePenaltyReport';
 import LegalAndSupport from '../pages/public/LegalAndSupport';
@@ -207,7 +205,6 @@ export const router = [
             },
             // SysAdmin có đủ tính năng nghiệp vụ — dùng lại màn của BizAdmin.
             { path: 'rooms', element: <BusinessRoomManagement /> },
-            { path: 'equipments', element: <EquipmentManagement /> },
             { path: 'departments', element: <BusinessDepartmentManagement /> },
             { path: 'calendar-roles', element: <CalendarRolesConfig /> },
             { path: 'biometric-submissions', element: <BiometricSubmissionsReview /> },
@@ -371,10 +368,6 @@ export const router = [
             {
                 path: 'rooms',
                 element: <BusinessRoomManagement />
-            },
-            {
-                path: 'equipments',
-                element: <EquipmentManagement />
             },
             {
                 path: 'biometric-submissions',
@@ -554,10 +547,6 @@ export const router = [
                 element: <BusinessRoomManagement readOnly />
             },
             {
-                path: 'equipments',
-                element: <EmployeeEquipmentReport />
-            },
-            {
                 path: 'minutes',
                 element: MEETING_FEATURES_ENABLED
                     ? <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
@@ -644,10 +633,6 @@ export const router = [
                 element: <UserJourney />
             },
             {
-                path: 'equipments',
-                element: <EmployeeEquipmentReport />
-            },
-            {
                 path: 'visitors/desk',
                 element: <VisitorDesk />
             },
@@ -716,7 +701,7 @@ export const router = [
                 path: 'notifications',
                 element: <Notifications />
             },
-            // Giảng viên dùng chung các trang cuộc họp / báo hỏng / khách với Nhân viên
+            // Giảng viên dùng chung các trang cuộc họp / khách với Nhân viên
             {
                 path: 'book',
                 element: TEACHER_MEETING_FEATURES_ENABLED ? <BookMeeting /> : <Navigate to="/teacher" replace />
@@ -762,10 +747,6 @@ export const router = [
             {
                 path: 'meeting-documents',
                 element: TEACHER_MEETING_FEATURES_ENABLED ? <EmployeeRecordings /> : <Navigate to="/teacher" replace />
-            },
-            {
-                path: 'equipments',
-                element: <EmployeeEquipmentReport />
             },
             {
                 path: 'my-visitors',
@@ -879,10 +860,6 @@ export const router = [
             {
                 path: 'rooms',
                 element: <BusinessRoomManagement readOnly />
-            },
-            {
-                path: 'equipments',
-                element: <EmployeeEquipmentReport />
             },
             {
                 path: 'minutes',

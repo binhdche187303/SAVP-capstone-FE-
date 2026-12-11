@@ -4,7 +4,7 @@ import TableColumns from '../../components/common/TableColumns';
 import DateInput from '../../components/common/DateInput';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
-import { AlertTriangle, ArrowLeft, Building, Calendar, CalendarPlus, Check, CheckCircle2, ChevronRight, ChevronDown, Clock, Download, FileSpreadsheet, HelpCircle, Info, Mic, Paperclip, Plus, Search, ShieldAlert, Trash2, Upload, Users, Video, X, Edit2, GripVertical, Wrench, Monitor, Bell, Mail, MessageSquare, Smartphone, Repeat, FileText, PenLine, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Building, Calendar, CalendarPlus, Check, CheckCircle2, ChevronRight, ChevronDown, Clock, Download, FileSpreadsheet, HelpCircle, Info, Mic, Paperclip, Plus, Search, ShieldAlert, Trash2, Upload, Users, Video, X, Edit2, GripVertical, Monitor, Bell, Mail, MessageSquare, Smartphone, Repeat, FileText, PenLine, Loader2 } from 'lucide-react';
 import RichTextEditor from '../../components/common/RichTextEditor';
 import { useState, useEffect, useMemo, useRef } from 'react';
 
@@ -69,49 +69,13 @@ const handleDateChangeRaw = (e) => {
     }
 };
 
-const EQUIPMENT_TYPE_LABELS = {
-    camera: 'Camera',
-    microphone: 'Micro',
-    display: 'Màn hình',
-    speaker: 'Loa',
-    capture_agent: 'Thiết bị ghi',
-    sensor: 'Cảm biến',
-    other: 'Thiết bị khác',
-};
-
-// Thiết bị hỏng/mất kết nối của phòng (API rooms/available trả kèm) — hiện ngay
-// trên card để người đặt chọn phòng hợp nhu cầu, không phải đợi tới lúc bấm đặt.
-const hasFaultyType = (room, type) =>
-    (room.faultyEquipments || []).some(eq => eq.equipmentType === type);
-
-const RoomFaultNote = ({ room }) => {
-    const faults = room.faultyEquipments || [];
-    if (faults.length === 0) return null;
-    const text = faults
-        .map(eq => `${EQUIPMENT_TYPE_LABELS[eq.equipmentType] || eq.equipmentType} ${eq.healthStatus === 'offline' ? 'mất kết nối' : 'hỏng'}`)
-        .join(', ');
-    const detail = faults
-        .map(eq => `${eq.equipmentName}${eq.lastIssueNote ? `: ${eq.lastIssueNote}` : ''}`)
-        .join('; ');
-    return (
-        <p data-ui-text="secondary" className="text-[10px] text-red-600 mt-1 flex items-center gap-1" title={detail}>
-            <Wrench className="w-3 h-3 shrink-0" />
-            <span className="line-clamp-1">Thiết bị lỗi: {text}</span>
-        </p>
-    );
-};
-
-const RoomEquipmentIcons = ({ room, showDisplay = true }) => {
-    const iconCls = (type) => `w-3.5 h-3.5 ${hasFaultyType(room, type) ? 'text-red-500' : ''}`;
-    const tip = (type, label) => (hasFaultyType(room, type) ? `${label} đang lỗi` : `Có ${label}`);
-    return (
-        <>
-            {(room.hasCamera || room.has_camera) && <Video className={iconCls('camera')} title={tip('camera', 'Camera')} />}
-            {(room.hasMicrophone || room.has_microphone) && <Mic className={iconCls('microphone')} title={tip('microphone', 'Mic')} />}
-            {showDisplay && (room.hasDisplay || room.has_display) && <Monitor className={iconCls('display')} title={tip('display', 'Màn hình')} />}
-        </>
-    );
-};
+const RoomEquipmentIcons = ({ room, showDisplay = true }) => (
+    <>
+        {(room.hasCamera || room.has_camera) && <Video className="w-3.5 h-3.5" title="Có Camera" />}
+        {(room.hasMicrophone || room.has_microphone) && <Mic className="w-3.5 h-3.5" title="Có Mic" />}
+        {showDisplay && (room.hasDisplay || room.has_display) && <Monitor className="w-3.5 h-3.5" title="Có Màn hình" />}
+    </>
+);
 
 const REMINDER_CHANNELS = [
     { key: 'in_app', label: 'Thông báo (web & app)', icon: Bell },
@@ -231,7 +195,6 @@ const BookMeeting = () => {
     const [successMessage, setSuccessMessage] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
     const [conflictInfo, setConflictInfo] = useState(null);
-    const [faultyEquipmentWarning, setFaultyEquipmentWarning] = useState(null);
     const [alternativeRooms, setAlternativeRooms] = useState([]);
 
     useEffect(() => {
@@ -1209,27 +1172,20 @@ const BookMeeting = () => {
             navigate(homePath, { state: { successMessage: msg } });
         } catch (err) {
             console.error('Booking failed', err);
-            if (err?.error?.code === 'ROOM_HAS_FAULTY_EQUIPMENT') {
-                setFaultyEquipmentWarning({
-                    faultyEquipments: err.error.details?.faultyEquipments || [],
-                    payload: payload
-                });
-            } else {
-                const message = err?.error?.message
-                    || 'Rất tiếc, phòng họp này hoặc người tham dự đã bị trùng lịch trong khung giờ được chọn. Vui lòng chọn phòng khác hoặc điều chỉnh khung giờ.';
-                setConflictInfo({ message });
+            const message = err?.error?.message
+                || 'Rất tiếc, phòng họp này hoặc người tham dự đã bị trùng lịch trong khung giờ được chọn. Vui lòng chọn phòng khác hoặc điều chỉnh khung giờ.';
+            setConflictInfo({ message });
 
-                try {
-                    const { isoStart, isoEnd } = buildIsoRange();
-                    const params = { startTime: isoStart, endTime: isoEnd };
-                    if (expectedAttendeeCount) params.minCapacity = expectedAttendeeCount;
-                    const altRes = await getAvailableRooms(params);
-                    const alts = (altRes?.data || []).filter(r => (r.id || r.roomId) !== selectedRoomId);
-                    setAlternativeRooms(alts);
-                } catch (altErr) {
-                    console.error('Failed to fetch alternative rooms', altErr);
-                    setAlternativeRooms([]);
-                }
+            try {
+                const { isoStart, isoEnd } = buildIsoRange();
+                const params = { startTime: isoStart, endTime: isoEnd };
+                if (expectedAttendeeCount) params.minCapacity = expectedAttendeeCount;
+                const altRes = await getAvailableRooms(params);
+                const alts = (altRes?.data || []).filter(r => (r.id || r.roomId) !== selectedRoomId);
+                setAlternativeRooms(alts);
+            } catch (altErr) {
+                console.error('Failed to fetch alternative rooms', altErr);
+                setAlternativeRooms([]);
             }
         } finally {
             setSubmitting(false);
@@ -1241,111 +1197,6 @@ const BookMeeting = () => {
         setCapacityOverrideConfirmed(false);
         setConflictInfo(null);
         setAlternativeRooms([]);
-    };
-
-    const handleConfirmFaultyEquipmentBooking = async () => {
-        if (!faultyEquipmentWarning) return;
-        const retryPayload = {
-            ...faultyEquipmentWarning.payload,
-            equipmentWarningConfirmed: true
-        };
-        setFaultyEquipmentWarning(null);
-        setSubmitting(true);
-        try {
-            const res = await createMeeting(retryPayload);
-            if (!res?.success) {
-                const failure = new Error(res?.message || 'Tạo cuộc họp thất bại.');
-                failure.error = { message: res?.message || 'Tạo cuộc họp thất bại.' };
-                throw failure;
-            }
-
-            const meetingId = res.data?.id;
-            const subWarnings = [];
-
-            if (meetingId && (recordingEnabled || audioRecordingEnabled)) {
-                try {
-                    await addRecordingConfig(meetingId, {
-                        enableVideo: recordingEnabled,
-                        enableAudio: audioRecordingEnabled,
-                        consentRequired: pdpaConsent,
-                    });
-                } catch (subErr) {
-                    console.error('Failed to save recording config', subErr);
-                    subWarnings.push('cấu hình ghi âm/ghi hình');
-                }
-            }
-
-            if (meetingId && agendaList.length > 0) {
-                try {
-                    const payloadAgendas = agendaList.map(item => ({
-                        title: item.title,
-                        plannedDurationMinutes: Number(item.durationMin)
-                    }));
-                    const agendaRes = await replaceAgendas(meetingId, payloadAgendas);
-
-                    if (agendaRes?.success && agendaRes.data?.items) {
-                        const savedItems = agendaRes.data.items;
-                        for (let i = 0; i < agendaList.length; i++) {
-                            if (agendaList[i].file && savedItems[i]) {
-                                const formData = new FormData();
-                                formData.append('file', agendaList[i].file);
-                                try {
-                                    await uploadAgendaAttachment(meetingId, savedItems[i].id, formData);
-                                } catch (uploadErr) {
-                                    console.error('Failed to upload attachment', uploadErr);
-                                    subWarnings.push(`file đính kèm cho "${agendaList[i].title}"`);
-                                }
-                            }
-                        }
-                    }
-                } catch (subErr) {
-                    console.error('Failed to save agenda', subErr);
-                    subWarnings.push('chương trình họp (agenda)');
-                }
-            }
-
-            const isScheduled = res.data?.status === 'scheduled';
-            let msg = isScheduled
-                ? 'Đặt phòng họp thành công! Lịch họp đã được lên lịch.'
-                : 'Đăng ký đặt phòng họp thành công! Yêu cầu của bạn đã được gửi tới Quản lý phê duyệt.';
-            if (subWarnings.length > 0) {
-                msg += ` (Lưu ý: lưu ${subWarnings.join(', ')} thất bại, vui lòng cập nhật lại ở trang chi tiết cuộc họp.)`;
-            }
-
-            let homePath = '/employee';
-            if (currentUser?.roles) {
-                const roles = currentUser.roles.map(r => (typeof r === 'string' ? r : r.roleCode || '').toUpperCase());
-                if (roles.includes('SYSTEM_ADMIN') || roles.includes('ADMIN')) homePath = '/system-admin';
-                else if (roles.includes('BUSINESS_ADMIN')) homePath = '/business-admin';
-                else if (roles.includes('MANAGER')) homePath = '/manager';
-                else if (roles.includes('TEACHER')) homePath = '/teacher';
-            }
-
-            // Clear form and reset
-            setTitle('');
-            setDescription('');
-            setSelectedRoomId('');
-            setExpectedAttendeeCount('');
-            setCapacityOverrideConfirmed(false);
-            setSelectedParticipantIds([]);
-            setExternalParticipants([]);
-            setSearchEmail('');
-            setAgendaList([]);
-            setRecordingEnabled(false);
-            setAudioRecordingEnabled(false);
-            setPdpaConsent(false);
-            setCurrentStep(1);
-            setSearchPerformed(false);
-            setAvailableRooms([]);
-
-            navigate(homePath, { state: { successMessage: msg } });
-        } catch (err) {
-            console.error('Booking failed on retry', err);
-            const message = err?.error?.message || 'Tạo cuộc họp thất bại.';
-            setConflictInfo({ message });
-        } finally {
-            setSubmitting(false);
-        }
     };
 
     // Lịch tuần UEL: người duyệt theo nhóm lịch (khớp BE resolveCalendarApproverIds) —
@@ -1612,7 +1463,6 @@ const BookMeeting = () => {
                                                                 {room.pendingConflicts.length} yêu cầu khác đang chờ duyệt cùng giờ
                                                             </p>
                                                         )}
-                                                        <RoomFaultNote room={room} />
                                                     </div>
 
                                                     {/* Facilities Icons */}
@@ -2792,7 +2642,6 @@ const BookMeeting = () => {
                                                             <p className="text-xs text-slate-blue mt-1 line-clamp-1">
                                                                 {room.siteName || room.site_name} • {room.areaName || room.area_name || 'Khu vực'}
                                                             </p>
-                                                            <RoomFaultNote room={room} />
                                                         </div>
 
                                                         <div className="flex items-center justify-between border-t border-platinum-tint/40 pt-2.5 mt-3">
@@ -3126,78 +2975,6 @@ const BookMeeting = () => {
                     )}
                 </AnimatePresence>
                 , document.body)}
-
-                        {faultyEquipmentWarning && ReactDOM.createPortal(
-                <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md animate-fade-in">
-                    <div className="bg-white rounded-2xl shadow-2xl border border-platinum-tint max-w-md w-full overflow-hidden flex flex-col animate-fade-in-up">
-                        <div className="px-6 py-4 border-b border-platinum-tint flex items-center justify-between bg-amber-50">
-                            <div className="flex items-center gap-2 text-amber-600">
-                                <AlertTriangle className="w-5 h-5 animate-pulse" />
-                                <h3 className="font-extrabold text-midnight-indigo text-base">Cảnh báo thiết bị phòng họp</h3>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setFaultyEquipmentWarning(null)}
-                                className="text-slate-blue hover:text-midnight-indigo font-bold"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        <div className="p-6 space-y-4">
-                            <p className="text-sm text-slate-blue leading-relaxed">
-                                Phòng họp bạn chọn hiện đang có một số thiết bị gặp sự cố hoặc ngoại tuyến. Bạn có chắc chắn vẫn muốn tiếp tục đặt phòng này không?
-                            </p>
-
-                            <PaginatedCollection items={faultyEquipmentWarning?.faultyEquipments} itemLabel="thiết bị">
-{(camaiPageItems, camaiStartIndex) => (
-<div className="bg-cloud-mist/40 rounded-xl border border-platinum-tint p-4 space-y-3 max-h-48 overflow-y-auto">
-                                <span className="text-xs font-bold text-slate-blue uppercase block mb-1">
-                                    Danh sách thiết bị sự cố:
-                                </span>
-                                {camaiPageItems.map((camaiRecord, camaiIndex) => ((eq) => (
-                                    <div key={eq.id} className="flex items-start gap-2.5 text-xs bg-white p-2.5 rounded-lg border border-platinum-tint shadow-sm">
-                                        <div className="w-6 h-6 rounded-md bg-red-50 text-red-500 flex items-center justify-center shrink-0">
-                                            <Wrench className="w-3.5 h-3.5" />
-                                        </div>
-                                        <div>
-                                            <p className="font-bold text-midnight-indigo">{eq.equipmentName}</p>
-                                            <p data-ui-text="secondary" className="text-[11px] text-slate-blue mt-0.5">
-                                                Loại: <span className="font-semibold">{eq.equipmentType}</span> • Trạng thái: <span className="text-red-500 font-semibold">{eq.healthStatus === 'faulty' ? 'Lỗi' : 'Ngoại tuyến'}</span>
-                                            </p>
-                                            {eq.lastIssueNote && (
-                                                <p data-ui-text="badge" className="text-[11px] text-slate-blue mt-0.5 italic bg-cloud-mist/50 p-1 rounded border border-platinum-tint/30">
-                                                    Chi tiết: "{eq.lastIssueNote}"
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))(camaiRecord, camaiStartIndex + camaiIndex, (faultyEquipmentWarning.faultyEquipments)))}
-                            </div>
-)}
-</PaginatedCollection>
-                        </div>
-
-                        <div className="px-6 py-4 border-t border-platinum-tint bg-cloud-mist/35 flex justify-end gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setFaultyEquipmentWarning(null)}
-                                className="px-4 py-2 rounded-xl border border-platinum-tint text-xs font-bold text-slate-blue hover:bg-cloud-mist transition-colors"
-                            >
-                                Hủy đặt phòng
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmFaultyEquipmentBooking}
-                                className="px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-action-blue hover:bg-blue-700 transition-colors shadow-sm"
-                            >
-                                Vẫn tiếp tục đặt
-                            </button>
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
 
 {selectedDetailUserId && ReactDOM.createPortal(
                 <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 backdrop-blur-xl p-4">

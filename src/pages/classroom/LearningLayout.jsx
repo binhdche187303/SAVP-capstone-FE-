@@ -1,7 +1,7 @@
 import SchoolFooter from '../../components/common/SchoolFooter';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, Archive, Award, BarChart2, Calendar, CalendarDays, Car, ChevronDown, ClipboardCheck, FileText, GraduationCap, Home, KeyRound, LayoutGrid, LogOut, MapPin, Menu, Monitor, PlusCircle, ScanFace, User, UserCheck, X } from 'lucide-react';
+import { Activity, Archive, Award, BarChart2, Calendar, CalendarDays, Car, ChevronDown, ClipboardCheck, FileText, GraduationCap, Home, KeyRound, LayoutGrid, LogOut, MapPin, Menu, PlusCircle, ScanFace, User, UserCheck, X } from 'lucide-react';
 import { filterStaticNavigation } from '../../utils/buildDynamicNavigation';
 import logo from '../../assets/images/logo.png';
 import { getCurrentUser, logout } from '../../service/authService';
@@ -76,7 +76,7 @@ const LearningLayout = ({ role = 'teacher' }) => {
     }, []);
 
     // Thanh trên chỉ giữ việc dùng hằng ngày; mục cài đặt một lần (khuôn mặt, xe) nằm trong menu tài khoản.
-    // Giảng viên là cán bộ: ngoài giảng dạy còn họp, báo hỏng thiết bị, đón khách như Nhân viên.
+    // Giảng viên là cán bộ: ngoài giảng dạy còn họp, đón khách như Nhân viên.
     const rawNavItems = role === 'teacher' ? [
         { label: 'Trang chủ', to: basePath, end: true, icon: Home },
         {
@@ -112,7 +112,6 @@ const LearningLayout = ({ role = 'teacher' }) => {
                 { label: 'Thống kê cá nhân', to: `${basePath}/personal-statistics`, icon: BarChart2 },
                 { label: 'Lịch sử di chuyển', to: `${basePath}/user-journey`, icon: MapPin },
                 { label: 'Khách của tôi', to: `${basePath}/my-visitors`, icon: UserCheck },
-                { label: 'Báo hỏng thiết bị', to: `${basePath}/equipments`, icon: Monitor },
             ],
         },
     ] : [

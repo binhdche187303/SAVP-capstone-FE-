@@ -30,6 +30,10 @@ export const createMyVehicle = async (data) => {
     return await post(`/anpr/vehicle-registrations`, data);
 };
 
+export const getVehicleEditWindow = () => get('/anpr/vehicle-edit-window', { skipToast: true });
+export const getMyVehicleChangeRequests = () => get('/anpr/vehicle-change-requests');
+export const requestMyVehicleChange = (id, data) => post(`/anpr/vehicle-registrations/${id}/change-requests`, data);
+
 /**
  * Sửa thông tin xe (note/loại xe)
  * PATCH /anpr/vehicle-registrations/:id

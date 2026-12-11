@@ -1,4 +1,5 @@
 import { getVisiblePermissionCodes, filterVisiblePermissions } from './permissionVisibility';
+import { PERMISSION_DEPENDENCIES } from './permissionDependencies';
 
 test.each(['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'EMPLOYEE', 'TEACHER', 'GUARD'])(
     '%s excludes disabled internal booking and meeting documents', role => {
@@ -21,8 +22,9 @@ test.each([
     expect(codes.has(excluded)).toBe(false);
 });
 
-test('keeps dependencies needed for a visible action', () => {
-    expect(getVisiblePermissionCodes('EMPLOYEE').has('equipment.read')).toBe(true);
+test.each(['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'EMPLOYEE', 'GUARD'])('%s keeps dependencies needed for a visible action', role => {
+    const codes = getVisiblePermissionCodes(role);
+    [...codes].forEach(code => (PERMISSION_DEPENDENCIES[code] || []).forEach(dep => expect(codes.has(dep)).toBe(true)));
 });
 
 test('custom roles can use the active union catalog', () => {

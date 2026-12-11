@@ -68,7 +68,6 @@ const TYPE_CATEGORIES = [
         ],
     },
     { key: 'visitor', label: 'Khách', types: ['visitor_pending_approval', 'visitor_registered', 'visitor_arrived', 'visitor_left', 'visitor_overstay', 'visitor_must_leave', 'visitor_zone_violation'] },
-    { key: 'equipment', label: 'Thiết bị', types: ['equipment_fault_reported', 'equipment_fault_confirmed', 'equipment_fault_resolved', 'equipment_auto_unassigned'] },
 ];
 
 // Tên nhóm hiển thị (gom theo loại); loại khác dùng tiêu đề thông báo mới nhất.
@@ -131,8 +130,6 @@ const getIcon = (type) => {
         case 'meeting_request_created':
             return <Clock className="w-5 h-5 text-action-blue" />;
         case 'no_show_alert':
-        case 'equipment_fault_reported':
-        case 'equipment_fault_confirmed':
             return <AlertTriangle className="w-5 h-5 text-sunset-gold" />;
         case 'unknown_vehicle_alert':
         case 'vehicle_control_list_match':
@@ -157,8 +154,6 @@ const getBgColor = (type, read) => {
         case 'meeting_request_created':
             return 'bg-blue-50/40 border-blue-150';
         case 'no_show_alert':
-        case 'equipment_fault_reported':
-        case 'equipment_fault_confirmed':
             return 'bg-yellow-50/40 border-yellow-150';
         case 'unknown_face_alert':
         case 'vehicle_control_list_match':

@@ -111,9 +111,6 @@ export const SCREENS = [
     // ---------- Cơ sở vật chất ----------
     { key: 'rooms', label: 'Quản lý phòng', paths: { 'business-admin': '/business-admin/rooms', 'system-admin': '/system-admin/rooms' }, permission: ['room.create', 'room.update', 'room.detail.read'],
         covers: ['room.create', 'room.update', 'room.delete', 'room.detail.read'] },
-    { key: 'equipment.manage', label: 'Trang thiết bị', paths: { 'business-admin': '/business-admin/equipments', 'system-admin': '/system-admin/equipments' }, permission: 'equipment.read',
-        covers: ['equipment.create', 'equipment.delete', 'equipment.assign', 'equipment.confirm_fault', 'equipment.resolve_fault', 'equipment.report_fault'] },
-    { key: 'equipment.report', label: 'Báo hỏng thiết bị', paths: { manager: '/manager/equipments', employee: '/employee/equipments', teacher: '/teacher/equipments', guard: '/guard/equipments' }, permission: 'equipment.report_fault', covers: ['equipment.read'] },
     { key: 'room-analytics', label: 'Hiệu suất phòng họp', paths: { 'business-admin': '/business-admin/room-analytics', 'system-admin': '/system-admin/room-analytics' }, permission: 'analytics.room.read',
         covers: ['room.utilization.read', 'room.noshow.read', 'room.noshow.release', 'room.noshow.update', 'room.booking.read'] },
 

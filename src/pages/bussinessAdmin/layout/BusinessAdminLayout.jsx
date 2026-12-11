@@ -12,7 +12,6 @@ import {
     LayoutTemplate,
     Home,
     Layers,
-    Monitor,
     Video,
     Users,
     Briefcase,
@@ -47,7 +46,6 @@ const STATIC_NAVIGATION_ITEMS = [
         icon: Layers,
         children: [
             { label: 'Quản lý phòng', to: '/business-admin/rooms', icon: Video },
-            { label: 'Trang thiết bị', to: '/business-admin/equipments', icon: Monitor },
         ],
     },
     {

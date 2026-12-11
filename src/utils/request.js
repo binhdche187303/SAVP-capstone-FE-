@@ -247,7 +247,6 @@ const ERROR_TRANSLATIONS = {
     'meeting has already ended': 'Cuộc họp này đã kết thúc.',
     'room is already booked during this time range': 'Phòng họp đã được đặt trong khung giờ này. Vui lòng chọn phòng khác.',
     'pdpa consent is required': 'Bạn phải đồng ý với cam kết bảo vệ dữ liệu cá nhân (PDPA) khi kích hoạt ghi âm/ghi hình.',
-    'room has faulty equipment': 'Phòng họp hiện có thiết bị gặp sự cố kỹ thuật.',
     'cannot book meeting in the past': 'Không thể đặt cuộc họp trong quá khứ.',
     'meeting time range is invalid': 'Khung giờ cuộc họp không hợp lệ.',
 };

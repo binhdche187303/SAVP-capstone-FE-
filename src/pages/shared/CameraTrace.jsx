@@ -9,8 +9,9 @@ import PaginationFooter from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, Camera, DoorOpen, Layers, MapPin, Route, Search, UserRound, Video } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Camera, DoorOpen, Layers, MapPin, Play, Route, Search, UserRound, Video } from 'lucide-react';
 import EventSnapshotModal from '../../components/security/EventSnapshotModal';
+import EventPlaybackModal from '../../components/anpr/EventPlaybackModal';
 import ThumbnailImage from '../../components/common/ThumbnailImage';
 import ExportMenu from '../../components/report/ExportMenu';
 import { getCameraTrace } from '../../service/campusService';
@@ -122,7 +123,8 @@ const CameraTrace = () => {
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const [snapshotEventId, setSnapshotEventId] = useState(null);
+    const [snapshotEvent, setSnapshotEvent] = useState(null);
+    const [playbackEvent, setPlaybackEvent] = useState(null);
     const [busyFormat, setBusyFormat] = useState(null);
 
     // Tiền tố đường dẫn hiện tại (system-admin / business-admin) để link sang trang theo người.
@@ -570,7 +572,7 @@ const CameraTrace = () => {
                                             <td className="px-[1rem] py-[0.75rem] text-center">
                                                 {e.snapshotEventId ? (
                                                     <ThumbnailImage eventId={e.snapshotEventId} className="w-10 h-10 mx-auto" alt="Ảnh bằng chứng"
-                                                        onClick={() => setSnapshotEventId(e.snapshotEventId)} />
+                                                        onClick={() => setSnapshotEvent(e)} />
                                                 ) : <span className="text-slate-300">—</span>}
                                             </td>
                                         </tr>
@@ -594,7 +596,36 @@ const CameraTrace = () => {
                 </div>
             )}
 
-            <EventSnapshotModal isOpen={!!snapshotEventId} onClose={() => setSnapshotEventId(null)} eventId={snapshotEventId} />
+            <EventSnapshotModal
+                isOpen={!!snapshotEvent}
+                onClose={() => setSnapshotEvent(null)}
+                eventId={snapshotEvent?.snapshotEventId}
+                showPlate={snapshotEvent?.kind === 'gate'}
+                details={snapshotEvent ? [
+                    { label: 'Loại sự kiện', value: KIND_LABEL[snapshotEvent.kind] || snapshotEvent.kind },
+                    { label: 'Camera', value: snapshotEvent.deviceName },
+                    { label: 'Thời gian', value: fmtDateTime(snapshotEvent.time) },
+                    { label: 'Hướng', value: directionText(snapshotEvent) },
+                    ...(snapshotEvent.plateNumber ? [{ label: 'Biển số xe', value: snapshotEvent.plateNumber, plate: true }] : []),
+                    ...(snapshotEvent.userName ? [{ label: 'Người được nhận diện', value: snapshotEvent.userName }] : []),
+                    ...(snapshotEvent.roomName ? [{ label: 'Phòng họp', value: snapshotEvent.roomName }] : []),
+                    { label: 'Khu vực/cổng', value: snapshotEvent.zoneName },
+                    ...(snapshotEvent.groupNames?.length ? [{ label: 'Nhóm camera', value: snapshotEvent.groupNames.join(', ') }] : []),
+                ] : null}
+                actions={snapshotEvent?.kind === 'gate' ? (
+                    <button type="button" title={snapshotEvent.deviceName ? 'Xem lại video' : 'Không rõ camera'}
+                        disabled={!snapshotEvent.deviceName}
+                        onClick={() => {
+                            const device = devices.find((item) => item.id === snapshotEvent.deviceId);
+                            const cameraName = device?.metadata_json?.camera_name || device?.metadataJson?.camera_name || snapshotEvent.deviceName;
+                            setPlaybackEvent({ cameraName, eventTime: snapshotEvent.time });
+                        }}
+                        className="p-2 rounded-lg border border-orange-200 bg-orange-50 text-orange-600 hover:bg-orange-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                        <Play className="w-4 h-4" />
+                    </button>
+                ) : null}
+            />
+            <EventPlaybackModal item={playbackEvent} onClose={() => setPlaybackEvent(null)} />
         </div>
     );
 };

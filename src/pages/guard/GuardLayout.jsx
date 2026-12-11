@@ -1,7 +1,7 @@
 import SchoolFooter from '../../components/common/SchoolFooter';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Bell, BellRing, LayoutGrid, Monitor, Search, Car, ChevronDown, History, KeyRound, Map as MapIcon, LogOut, Menu, Shield, ShieldAlert, User, UserCheck, UserRound, Video, X } from 'lucide-react';
+import { AlertTriangle, Bell, BellRing, LayoutGrid, Search, Car, ChevronDown, History, KeyRound, Map as MapIcon, LogOut, Menu, Shield, ShieldAlert, User, UserCheck, UserRound, Video, X } from 'lucide-react';
 import logo from '../../assets/images/logo.png';
 import UserAvatar from '../../components/common/UserAvatar';
 import NotificationBell from '../../components/common/NotificationBell';
@@ -44,7 +44,6 @@ const NAV_ITEMS = [
         isDropdown: true, label: 'Tiện ích', icon: LayoutGrid,
         children: [
             { to: '/guard/user-journey', label: 'Tra cứu người', icon: Search },
-            { to: '/guard/equipments', label: 'Báo hỏng thiết bị', icon: Monitor },
         ],
     },
 ];

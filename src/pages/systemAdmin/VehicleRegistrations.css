@@ -84,3 +84,20 @@
     outline: 2px solid currentColor;
     outline-offset: 3px;
 }
+.vehicle-approval-compact {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.vehicle-approval-compact[open] {
+    width: 100%;
+}
+
+.vehicle-approval-date-field {
+    width: 208px;
+    max-width: 100%;
+}
+
+@media (max-width: 640px) {
+    .vehicle-approval-date-field { width: 100%; }
+}

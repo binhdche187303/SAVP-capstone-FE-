@@ -1,5 +1,5 @@
 import SchoolFooter from '../../../components/common/SchoolFooter';
-import { Calendar, ChevronDown, FileText, Home, PlusCircle, Menu, X, MapPin, Archive, Monitor, UserCheck, ClipboardCheck, Award, BarChart2, LayoutGrid } from 'lucide-react';
+import { Calendar, ChevronDown, FileText, Home, PlusCircle, Menu, X, MapPin, Archive, UserCheck, ClipboardCheck, Award, BarChart2, LayoutGrid } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { logout, getCurrentUser } from '../../../service/authService';
@@ -76,7 +76,6 @@ const STATIC_NAVIGATION_ITEMS = [
             { label: 'Thống kê cá nhân', to: '/employee/personal-statistics', icon: BarChart2 },
             { label: 'Lịch sử di chuyển', to: '/employee/user-journey', icon: MapPin },
             { label: 'Khách của tôi', to: '/employee/my-visitors', icon: UserCheck },
-            { label: 'Báo hỏng thiết bị', to: '/employee/equipments', icon: Monitor },
         ]
     }
 ];
