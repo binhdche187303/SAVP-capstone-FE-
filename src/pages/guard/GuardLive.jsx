@@ -21,6 +21,64 @@ export const NO_ZONE = 'Chưa gán khu vực';
 /** Khu vực hiển thị: khu vực SAVP gán cho camera, sau đó nhóm HGVision, cuối cùng là "chưa gán". */
 export const zoneOf = (cam) => cam.zoneName || cam.group || NO_ZONE;
 
+/** Danh sách tag vai trò/phòng của camera (vd: ["Phòng họp 103", "Hành lang"]). */
+export const tagsOf = (cam) => {
+    const raw = Array.isArray(cam?.tags) ? cam.tags : [];
+    const cleaned = raw.map((t) => String(t || '').trim()).filter(Boolean);
+    if (cam?.roomName && !cleaned.some((t) => /ph[oò]ng/i.test(t))) {
+        return [cam.roomName, ...cleaned];
+    }
+    return cleaned;
+};
+
+const isMeetingTag = (tag) => /ph[oò]ng/i.test(String(tag || ''));
+
+const tagBadgeClass = (tag) => {
+    const t = String(tag || '');
+    if (isMeetingTag(t)) return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+    if (/c[oổ]ng/i.test(t)) return 'bg-amber-50 text-amber-700 border-amber-200';
+    if (/h[oộ]i\s*tr[uư][oờ]ng/i.test(t)) return 'bg-sky-50 text-sky-700 border-sky-200';
+    return 'bg-slate-100 text-slate-600 border-slate-200';
+};
+
+const ROLE_OPTIONS = [
+    {
+        value: 'meeting',
+        label: 'Phòng họp',
+        idleCls: 'bg-indigo-50/70 text-indigo-700 border-indigo-200 hover:bg-indigo-100',
+        activeCls: 'bg-indigo-600 text-white border-indigo-600 shadow-sm',
+    },
+    {
+        value: 'corridor',
+        label: 'Hành lang',
+        idleCls: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/70',
+        activeCls: 'bg-slate-700 text-white border-slate-700 shadow-sm',
+    },
+    {
+        value: 'hall',
+        label: 'Hội trường',
+        idleCls: 'bg-sky-50/70 text-sky-700 border-sky-200 hover:bg-sky-100',
+        activeCls: 'bg-sky-600 text-white border-sky-600 shadow-sm',
+    },
+    {
+        value: 'gate',
+        label: 'Cổng',
+        idleCls: 'bg-amber-50/70 text-amber-700 border-amber-200 hover:bg-amber-100',
+        activeCls: 'bg-amber-600 text-white border-amber-600 shadow-sm',
+    },
+];
+
+const matchesRole = (role, cam) => {
+    if (!role) return true;
+    const tags = tagsOf(cam);
+    const has = (re) => tags.some((t) => re.test(t));
+    if (role === 'meeting') return has(/ph[oò]ng/i) || Boolean(cam.roomId || cam.roomName);
+    if (role === 'corridor') return has(/h[aà]nh\s*lang/i);
+    if (role === 'hall') return has(/h[oộ]i\s*tr[uư][oờ]ng/i);
+    if (role === 'gate') return has(/c[oổ]ng/i);
+    return true;
+};
+
 /** online | weak | offline — dùng cho thẻ thống kê và bộ lọc trạng thái. */
 export const stateOf = (cam) => (cam.status !== 'online' ? 'offline' : cam.health?.level === 'weak' ? 'weak' : 'online');
 
@@ -154,6 +212,7 @@ const GuardLive = () => {
     const [error, setError] = useState(null);
     const [zone, setZone] = useState('');
     const [status, setStatus] = useState('');
+    const [roleFilter, setRoleFilter] = useState('');
     // Khu vực đang mở trong danh sách: mặc định đóng, bấm vào khu vực mới liệt kê camera.
     const [openZones, setOpenZones] = useState({});
     const [capturing, setCapturing] = useState(null);
@@ -165,7 +224,7 @@ const GuardLive = () => {
     const [gridZone, setGridZone] = useState(null);
     const [gridSize, setGridSize] = useState(GRID_SIZES[0]);
     // Đổi bộ lọc / cỡ lưới → về trang 1 của lưới.
-    useEffect(() => { setGridPage(1); }, [keyword, zone, status, gridZone, gridSize]);
+    useEffect(() => { setGridPage(1); }, [keyword, zone, status, roleFilter, gridZone, gridSize]);
     const [selected, setSelected] = useState(null);
     // Mở từ Sơ đồ camera (?camera=<tên>&code=<mã>): chọn đúng camera nếu khớp tên/mã,
     // không khớp thì điền ô tìm kiếm bằng tên để bảo vệ thấy ứng viên gần nhất.
@@ -196,30 +255,34 @@ const GuardLive = () => {
     const zones = useMemo(() => [...new Set(cameras.map(zoneOf))]
         .sort((a, b) => (a === NO_ZONE) - (b === NO_ZONE) || a.localeCompare(b, 'vi')), [cameras]);
 
-    // Tìm không phân biệt dấu, theo tên camera hoặc khu vực; bỏ qua khoảng trắng thừa.
+    // Tìm không phân biệt dấu, theo tên camera, khu vực, phòng hoặc tag; bỏ qua khoảng trắng thừa.
     const searched = useMemo(() => {
         const words = normalize(keyword).split(/\s+/).filter(Boolean);
         if (!words.length) return cameras;
         return cameras.filter((c) => {
-            const text = normalize(`${c.name} ${zoneOf(c)}`);
+            const text = normalize(`${c.name} ${zoneOf(c)} ${c.roomName || ''} ${tagsOf(c).join(' ')}`);
             return words.every((w) => text.includes(w));
         });
     }, [cameras, keyword]);
 
-    const filtered = useMemo(() => searched.filter((c) => matchesFilter(zone, zoneOf(c)) && matchesFilter(status, stateOf(c))),
-        [searched, zone, status]);
+    const filtered = useMemo(() => searched.filter((c) => matchesFilter(zone, zoneOf(c)) && matchesFilter(status, stateOf(c)) && matchesRole(roleFilter, c)),
+        [searched, zone, status, roleFilter]);
 
-    const zoneCounts = useMemo(() => searched.filter((c) => matchesFilter(status, stateOf(c)))
-        .reduce((acc, c) => ({ ...acc, [zoneOf(c)]: (acc[zoneOf(c)] || 0) + 1 }), {}), [searched, status]);
-    const statusCounts = useMemo(() => searched.filter((c) => matchesFilter(zone, zoneOf(c)))
-        .reduce((acc, c) => ({ ...acc, [stateOf(c)]: (acc[stateOf(c)] || 0) + 1 }), {}), [searched, zone]);
+    const zoneCounts = useMemo(() => searched.filter((c) => matchesFilter(status, stateOf(c)) && matchesRole(roleFilter, c))
+        .reduce((acc, c) => ({ ...acc, [zoneOf(c)]: (acc[zoneOf(c)] || 0) + 1 }), {}), [searched, status, roleFilter]);
+    const statusCounts = useMemo(() => searched.filter((c) => matchesFilter(zone, zoneOf(c)) && matchesRole(roleFilter, c))
+        .reduce((acc, c) => ({ ...acc, [stateOf(c)]: (acc[stateOf(c)] || 0) + 1 }), {}), [searched, zone, roleFilter]);
+    const roleCounts = useMemo(() => {
+        const base = searched.filter((c) => matchesFilter(zone, zoneOf(c)) && matchesFilter(status, stateOf(c)));
+        return Object.fromEntries(ROLE_OPTIONS.map((r) => [r.value, base.filter((c) => matchesRole(r.value, c)).length]));
+    }, [searched, zone, status]);
 
     const grouped = useMemo(() => zones
         .map((z) => ({ zone: z, items: filtered.filter((c) => zoneOf(c) === z) }))
         .filter((g) => g.items.length > 0), [zones, filtered]);
 
-    const hasFilter = !!(keyword.trim() || zone || status);
-    const clearFilters = () => { setKeyword(''); setZone(''); setStatus(''); };
+    const hasFilter = !!(keyword.trim() || zone || status || roleFilter);
+    const clearFilters = () => { setKeyword(''); setZone(''); setStatus(''); setRoleFilter(''); };
 
     useEffect(() => {
         const { camera, code } = deepLink.current;
@@ -240,8 +303,8 @@ const GuardLive = () => {
 
     const current = cameras.find((c) => c.name === selected) || null;
     const currentZone = current ? zoneOf(current) : null;
-    // Đang tìm kiếm hoặc lọc khu vực thì mở sẵn các khu vực khớp để thấy ngay kết quả.
-    const autoOpen = !!keyword.trim() || !!zone;
+    // Đang tìm kiếm hoặc lọc khu vực/vai trò thì mở sẵn các khu vực khớp để thấy ngay kết quả.
+    const autoOpen = !!keyword.trim() || !!zone || !!roleFilter;
     const isZoneOpen = (z) => openZones[z] ?? (autoOpen || z === currentZone);
     const canCapture = !!current && current.status === 'online' && !!current.liveUrl;
     // Chụp ảnh 1 camera (camera đang xem, hoặc 1 ô trong lưới). capturing = tên camera đang chụp.
@@ -331,7 +394,7 @@ const GuardLive = () => {
                             type="search"
                             value={keyword}
                             onChange={(e) => setKeyword(e.target.value)}
-                            placeholder="Tên camera hoặc khu vực…"
+                            placeholder="Tên camera, khu vực hoặc tag (VD: 103, phòng họp)…"
                             className="w-full pl-9 pr-3"
                         />
                     </div>
@@ -425,7 +488,9 @@ const GuardLive = () => {
                                                     <WifiOff className="w-6 h-6" /> Mất kết nối
                                                 </div>
                                             )}
-                                            <span className={`absolute left-1.5 top-1.5 max-w-[calc(100%-48px)] truncate px-2 py-0.5 rounded-md bg-black/60 text-white font-bold ${gridSize === 9 ? 'text-[10px]' : 'text-[11px]'}`}>{c.name}</span>
+                                            <span className={`absolute left-1.5 top-1.5 max-w-[calc(100%-48px)] truncate px-2 py-0.5 rounded-md bg-black/60 text-white font-bold ${gridSize === 9 ? 'text-[10px]' : 'text-[11px]'}`}>
+                                                {c.name}{tagsOf(c).find(isMeetingTag) ? ` · ${tagsOf(c).find(isMeetingTag)}` : ''}
+                                            </span>
                                         </button>
                                         {/* Chụp ảnh ngay trên ô (không phải mở từng camera); hiện khi rê chuột, luôn hiện khi toàn màn hình. */}
                                         {tileOnline && (
@@ -463,8 +528,15 @@ const GuardLive = () => {
                         </div>
                     ) : current ? (
                         <>
-                            <div className="flex items-center justify-between gap-2">
-                                <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2"><Camera className="w-5 h-5 text-action-blue" /> {current.name}</h2>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                    <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2"><Camera className="w-5 h-5 text-action-blue" /> {current.name}</h2>
+                                    {tagsOf(current).map((tag) => (
+                                        <span key={tag} className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-bold ${tagBadgeClass(tag)}`}>
+                                            {tag}
+                                        </span>
+                                    ))}
+                                </div>
                                 <div className="flex items-center gap-2 text-xs text-slate-blue">
                                     <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{zoneOf(current)}</span>
                                     <StatusBadge cam={current} />
@@ -497,7 +569,35 @@ const GuardLive = () => {
                 </section>
 
                 <section aria-label="Danh sách camera" className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 p-4">
-                    <h2 className="text-base font-bold text-midnight-indigo mb-3">Danh sách camera ({filtered.length})</h2>
+                    <div className="mb-3 space-y-2.5">
+                        <h2 className="text-base font-bold text-midnight-indigo">Danh sách camera ({filtered.length})</h2>
+                        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo tag camera">
+                            <button
+                                type="button"
+                                aria-pressed={!roleFilter}
+                                onClick={() => setRoleFilter('')}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold transition-colors ${!roleFilter ? 'bg-action-blue text-white border-action-blue shadow-sm' : 'bg-white text-slate-blue border-platinum-tint hover:bg-cloud-mist'}`}
+                            >
+                                Tất cả
+                                <span className="opacity-80 tabular-nums">({searched.filter((c) => matchesFilter(zone, zoneOf(c)) && matchesFilter(status, stateOf(c))).length})</span>
+                            </button>
+                            {ROLE_OPTIONS.map((r) => {
+                                const active = roleFilter === r.value;
+                                return (
+                                    <button
+                                        key={r.value}
+                                        type="button"
+                                        aria-pressed={active}
+                                        onClick={() => setRoleFilter((cur) => (cur === r.value ? '' : r.value))}
+                                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold transition-colors ${active ? r.activeCls : r.idleCls}`}
+                                    >
+                                        {r.label}
+                                        <span className="opacity-80 tabular-nums">({roleCounts[r.value] ?? 0})</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
                     <div className="space-y-3 max-h-[640px] overflow-auto pr-1">
                         {grouped.map(({ zone: z, items }) => {
                             const isOpen = isZoneOpen(z);
@@ -535,11 +635,13 @@ const GuardLive = () => {
                                                         aria-current={selected === c.name && layout === 'single' ? 'true' : undefined}
                                                         className={`w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${selected === c.name && layout === 'single' ? 'border-action-blue bg-blue-50/60' : c.status !== 'online' ? 'border-red-200 bg-red-50/70 hover:bg-red-100/70' : 'border-platinum-tint hover:bg-cloud-mist'}`}
                                                     >
-                                                        <span className="min-w-0">
-                                                            <span className="block text-sm font-bold text-midnight-indigo truncate">{c.name}</span>
-                                                            <span className="block text-[11px] text-slate-blue truncate">
-                                                                {[c.fps != null && c.status === 'online' ? `${c.fps} fps` : null, c.usingFace ? 'Khuôn mặt' : null, c.usingPlate ? 'Biển số' : null].filter(Boolean).join(' · ')}
-                                                            </span>
+                                                        <span className="min-w-0 flex flex-wrap items-center gap-1.5">
+                                                            <span className="text-sm font-bold text-midnight-indigo truncate">{c.name}</span>
+                                                            {tagsOf(c).map((tag) => (
+                                                                <span key={tag} className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-bold leading-none ${tagBadgeClass(tag)}`}>
+                                                                    {tag}
+                                                                </span>
+                                                            ))}
                                                         </span>
                                                         <StatusBadge cam={c} />
                                                     </button>
