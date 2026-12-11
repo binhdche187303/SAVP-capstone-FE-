@@ -74,7 +74,7 @@ const RoomUsageAnalytics = () => {
 
     // Danh sach toa nha lay tu danh sach phong (BE chua co API rieng cho toa nha).
     useEffect(() => {
-        fetchAllPages(getRooms)
+        fetchAllPages(getRooms, { roomType: 'meeting_room' })
             .then((res) => {
                 if (!res?.success) return;
                 const sites = [...new Set((res.data || []).map((r) => r.siteName).filter(Boolean))];
@@ -88,6 +88,7 @@ const RoomUsageAnalytics = () => {
         setLoading(true);
         setError(null);
         const params = {
+            roomType: 'meeting_room',
             preset: preset === 'year' ? 'custom' : preset,
             ...(preset === 'year' ? reportPresetRange('year') : preset === 'custom' ? { from, to } : {}),
             ...(siteName && { siteName })

@@ -30,7 +30,6 @@ test('thẻ dùng số liệu thật, lọc chế độ xem và cập nhật s�
     await within(peopleCard).findByText('2', { exact: true });
     const meetingsCard = screen.getByRole('button', { name: 'Theo cuộc họp', exact: true });
     expect(within(meetingsCard).getByText('3', { exact: true })).toBeInTheDocument();
-    fireEvent.click(meetingsCard);
     expect(meetingsCard).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByText('Cuộc họp 1', { exact: true })).toBeInTheDocument();
     expect(screen.queryByText('Nguyễn An')).not.toBeInTheDocument();
@@ -85,6 +84,7 @@ test('personal cards filter actual categories and negative scores, keep totals, 
 
 test('tab Theo nhân sự và Theo cuộc họp có thẻ tổng hợp từ totals, bấm thẻ để lọc bảng', async () => {
     render(<MemoryRouter initialEntries={['/business-admin/attendance-points']}><AttendancePenaltyReport /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tổng hợp toàn trường · Theo nhân sự' }));
     const peopleCard = await screen.findByRole('button', { name: 'Nhân sự' });
     expect(peopleCard).toHaveTextContent('2');
     expect(screen.getByRole('button', { name: 'Vắng mặt' })).toHaveTextContent('2');
@@ -127,7 +127,9 @@ test('mở từng nhật ký ra vào nhiều lần và thu gọn mà không đ�
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Xem', exact: true }));
     const history = screen.getByRole('region', { name: 'Lịch sử · Nguyễn An' });
-    expect(within(history).getAllByRole('listitem')).toHaveLength(4);
+    const historyTable = within(history).getByRole('table', { name: 'Nhật ký ra/vào · Nguyễn An' });
+    expect(within(historyTable).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual(['Thời gian', 'Hướng', 'Ảnh', 'Camera']);
+    expect(within(historyTable).getAllByRole('row')).toHaveLength(5);
     expect(within(history).getByText('Camera cửa A.102 (CAM-A102)')).toHaveAttribute('title', 'cam-1');
     expect(within(history).getByText('Camera chưa xác định')).toBeInTheDocument();
     expect(within(history).getAllByText('Điểm danh', { exact: true })).toHaveLength(2);

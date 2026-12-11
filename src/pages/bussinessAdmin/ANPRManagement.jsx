@@ -19,13 +19,11 @@ import 'react-datepicker/dist/react-datepicker.css';
 
 import {
     getAdminVehicleHistory,
-    adminRegisterVehicle,
     getUnknownVehicles,
     mockAnprVehicleEvent,
     setupMockAnprCamera,
     getVehicleHistoryCameras,
 } from '../../service/anprService';
-import { getUsers } from '../../service/employeeServices'; // Để lấy danh sách nhân viên
 import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import CameraMapModal from '../../components/anpr/CameraMapModal';
 import EventPlaybackModal from '../../components/anpr/EventPlaybackModal';
@@ -74,7 +72,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     // Bảo vệ: trang Xe lạ riêng (/guard/unknown-vehicles) — chỉ xem, dùng lại tab Xe lạ của admin.
     const guardUnknown = guardMode && guardView === 'unknown';
     const [itemsPerPage, setItemsPerPage] = useState(10);
-    const [activeTab, setActiveTab] = useState('history'); // 'history', 'register', 'unknown'
+    const [activeTab, setActiveTab] = useState('history'); // 'history', 'unknown'
     useEffect(() => { if (guardMode) setActiveTab(guardUnknown ? 'unknown' : 'history'); }, [guardMode, guardUnknown]);
     const [loading, setLoading] = useState(false);
     const [isExportOpen, setIsExportOpen] = useState(false);
@@ -237,9 +235,8 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
             }
             if (rangeFrom) params.from = rangeFrom;
             if (rangeTo) params.to = rangeTo;
-            // Guard cards show totals across the current date/search/camera scope,
-            // rather than counting only the rows on the displayed page.
-            const summaryStates = guardMode ? ['ALL', 'matched', 'unmatched'].filter(state => state !== filterMatchState) : [];
+            // Cards count all matching records across pages, keeping the other filters.
+            const summaryStates = ['ALL', 'matched', 'unmatched'].filter(state => state !== filterMatchState);
             const summaryParams = { ...params, page: 1, limit: 1 };
             delete summaryParams.matchState;
             const [res, ...summaries] = await Promise.all([
@@ -252,15 +249,13 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
             if (res?.success) {
                 setHistoryList(res.data);
                 setHistoryTotal(res.meta?.total || 0);
-                if (guardMode) {
-                    setRecognitionCounts(previous => {
-                        const next = { ...previous, [filterMatchState]: res.meta?.total ?? 0 };
-                        summaryStates.forEach((state, index) => {
-                            if (summaries[index]?.success) next[state] = summaries[index].meta?.total ?? 0;
-                        });
-                        return next;
+                setRecognitionCounts(previous => {
+                    const next = { ...previous, [filterMatchState]: res.meta?.total ?? 0 };
+                    summaryStates.forEach((state, index) => {
+                        next[state] = summaries[index]?.success ? summaries[index].meta?.total ?? 0 : null;
                     });
-                }
+                    return next;
+                });
             } else {
                 setHistoryList([]);
                 setHistoryTotal(0);
@@ -302,48 +297,6 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
             toast.error(err?.error?.message || err?.message || 'Không thể mock sự kiện ANPR.');
         } finally {
             setMockLoading(false);
-        }
-    };
-
-    // ============================================
-    // TAB 2: ĐĂNG KÝ HỘ (ADMIN)
-    // ============================================
-    const [users, setUsers] = useState([]);
-    const [selectedUser, setSelectedUser] = useState('');
-    const [ownerType, setOwnerType] = useState('personal');
-    const [userSearch, setUserSearch] = useState('');
-    const [includeStudents, setIncludeStudents] = useState(false);
-    const [regPlate, setRegPlate] = useState('');
-    const [regType, setRegType] = useState('car');
-    const [regNote, setRegNote] = useState('');
-    const [regSubmitting, setRegSubmitting] = useState(false);
-
-    const handleRegisterVehicle = async (e) => {
-        e.preventDefault();
-        if (regSubmitting) return;
-        const trimmedPlate = regPlate.trim();
-        const trimmedNote = regNote.trim();
-        if (!trimmedPlate) {
-            toast.error('Vui lòng nhập biển số xe.');
-            return;
-        }
-        setRegSubmitting(true);
-        try {
-            await adminRegisterVehicle({
-                user_id: ownerType === 'personal' ? selectedUser : undefined,
-                owner_type: ownerType,
-                plate_raw: trimmedPlate,
-                vehicle_type: regType,
-                note: trimmedNote || undefined
-            });
-            toast.success('Đăng ký phương tiện thành công!');
-            setRegPlate('');
-            setRegNote('');
-            setSelectedUser('');
-        } catch (err) {
-            if (!err?.error) toast.error('Lỗi đăng ký xe: ' + (err?.message || 'Thất bại'));
-        } finally {
-            setRegSubmitting(false);
         }
     };
 
@@ -431,24 +384,6 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     const visibleUnknown = useInstantFilter(unknownList, unknownSearch, unknownSearch !== debouncedUnknownSearch || loading);
 
     useEffect(() => {
-        if (guardMode || activeTab !== 'register') return undefined;
-        let cancelled = false;
-        const timer = setTimeout(async () => {
-            try {
-                const res = await getUsers({
-                    search: userSearch.trim() || undefined,
-                    limit: 20,
-                    ...(includeStudents ? {} : { staffOnly: true }),
-                });
-                if (!cancelled) setUsers(res?.success ? res.data || [] : []);
-            } catch {
-                if (!cancelled) setUsers([]);
-            }
-        }, 300);
-        return () => { cancelled = true; clearTimeout(timer); };
-    }, [guardMode, activeTab, userSearch, includeStudents]);
-
-    useEffect(() => {
         // Auto-refresh logic for Dashboard (history/unknown)
         let interval;
         if (activeTab === 'history' || activeTab === 'unknown') {
@@ -480,6 +415,20 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
         unknownTo,
     ]);
 
+    const recognitionCards = (
+        <StatisticGrid columns={3} aria-label="Thống kê lượt xe">
+            <StatisticCard label="Tất cả lượt xe" aria-label="Tất cả lượt xe" icon={Car} tone="blue"
+                value={recognitionCounts.ALL} selected={filterMatchState === 'ALL'}
+                onClick={() => selectRecognitionFilter('ALL')} />
+            <StatisticCard label="Khớp dữ liệu" aria-label="Khớp dữ liệu" icon={CheckCircle2} tone="success"
+                value={recognitionCounts.matched} selected={filterMatchState === 'matched'}
+                onClick={() => selectRecognitionFilter(filterMatchState === 'matched' ? 'ALL' : 'matched')} />
+            <StatisticCard label="Biển lạ" aria-label="Biển lạ" icon={AlertTriangle} tone="danger"
+                value={recognitionCounts.unmatched} selected={filterMatchState === 'unmatched'}
+                onClick={() => selectRecognitionFilter(filterMatchState === 'unmatched' ? 'ALL' : 'unmatched')} />
+        </StatisticGrid>
+    );
+
     return (
         <div data-page-surface="wide" className="max-w-6xl mx-auto space-y-6 animate-fade-in-up pb-10">
             <div>
@@ -497,20 +446,8 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                 </p>
             </div>
 
-            {/* Guard cards filter the history table; administrators retain their tabs. */}
-            {guardUnknown ? null : guardMode ? (
-                <StatisticGrid columns={3}>
-                    <StatisticCard label="Tất cả lượt xe" aria-label="Tất cả lượt xe" icon={Car}
-                        value={recognitionCounts.ALL} selected={filterMatchState === 'ALL'}
-                        onClick={() => selectRecognitionFilter('ALL')} />
-                    <StatisticCard label="Khớp dữ liệu" aria-label="Khớp dữ liệu" icon={CheckCircle2} tone="success"
-                        value={recognitionCounts.matched} selected={filterMatchState === 'matched'}
-                        onClick={() => selectRecognitionFilter(filterMatchState === 'matched' ? 'ALL' : 'matched')} />
-                    <StatisticCard label="Biển lạ" aria-label="Biển lạ" icon={AlertTriangle} tone="danger"
-                        value={recognitionCounts.unmatched} selected={filterMatchState === 'unmatched'}
-                        onClick={() => selectRecognitionFilter(filterMatchState === 'unmatched' ? 'ALL' : 'unmatched')} />
-                </StatisticGrid>
-            ) : (
+            {/* Guards show cards directly; admin history keeps the navigation tabs. */}
+            {guardUnknown ? null : guardMode ? recognitionCards : (
             <div className="flex bg-white rounded-2xl border border-platinum-tint p-1 shadow-sm-2">
                 <button
                     onClick={() => setActiveTab('history')}
@@ -525,13 +462,6 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                         }`}
                 >
                     ⚠️ Biển số lạ
-                </button>
-                <button
-                    onClick={() => setActiveTab('register')}
-                    className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all ${activeTab === 'register' ? 'bg-cloud-mist text-action-blue shadow-sm border border-outline-gray' : 'text-slate-blue hover:bg-cloud-mist/50 hover:text-midnight-indigo'
-                        }`}
-                >
-                    📝 Đăng ký phương tiện
                 </button>
             </div>
             )}
@@ -563,6 +493,8 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                             </ReportActions>
                         </div>
                     </div>
+
+                    {!guardMode && recognitionCards}
 
                     {/* Filter bar */}
                     <FilterBar data-filter-grid variant="card" className="anpr-history-filters grid gap-4">
@@ -969,114 +901,6 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                             pageSize={unknownPageSize}
                             onPageChange={setUnknownPage}
                             itemLabel={unknownView ? 'biển số' : 'lượt biển lạ'} /></PaginationRegion>}
-                </div>
-            )}
-
-            {/* TAB CONTENT: REGISTER */}
-            {!guardMode && activeTab === 'register' && (
-                <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 p-8 animate-fade-in max-w-2xl mx-auto">
-                    <div className="mb-6">
-                        <h2 className="text-lg font-bold text-midnight-indigo">Đăng ký phương tiện</h2>
-                        <p className="text-xs text-slate-blue mt-1">Đăng ký xe cá nhân hoặc xe nhà trường để đối chiếu khi ra vào cổng.</p>
-                    </div>
-
-                    <form onSubmit={handleRegisterVehicle} className="space-y-5">
-                        <div>
-                            <label htmlFor="vehicle-owner-type" className="block text-sm font-bold text-midnight-indigo mb-1.5">Chủ sở hữu *</label>
-                            <select id="vehicle-owner-type" value={ownerType} onChange={(e) => { setOwnerType(e.target.value); setSelectedUser(''); setUserSearch(''); }} className="w-full bg-white px-4 py-2.5 rounded-xl border border-platinum-tint text-sm outline-none">
-                                <option value="personal">Cá nhân</option>
-                                <option value="school">Nhà trường</option>
-                            </select>
-                        </div>
-                        {ownerType === 'school' ? (
-                            <div>
-                                <label htmlFor="school-vehicle-owner" className="block text-sm font-bold text-midnight-indigo mb-1.5">Tên chủ sở hữu</label>
-                                <input id="school-vehicle-owner" readOnly value="Trường Đại học Kinh tế – Luật" className="w-full bg-white px-4 py-2.5 rounded-xl border border-platinum-tint text-sm" />
-                            </div>
-                        ) : <div>
-                            <div className="flex items-center justify-between gap-2 mb-1.5">
-                                <label className="block text-sm font-bold text-midnight-indigo">Chọn chủ xe *</label>
-                                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-blue cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={includeStudents}
-                                        onChange={(e) => { setIncludeStudents(e.target.checked); setSelectedUser(''); }}
-                                        className="rounded border-platinum-tint text-action-blue focus:ring-action-blue"
-                                    />
-                                    Bao gồm sinh viên
-                                </label>
-                            </div>
-                            <input
-                                type="search"
-                                value={userSearch}
-                                onChange={(e) => setUserSearch(e.target.value)}
-                                placeholder="Gõ tên, email hoặc mã nhân viên..."
-                                className="w-full mb-2 bg-white px-4 py-2.5 rounded-xl border border-platinum-tint focus:border-action-blue focus:ring-1 focus:ring-action-blue text-sm outline-none"
-                            />
-                            <select
-                                required
-                                value={selectedUser}
-                                onChange={(e) => setSelectedUser(e.target.value)}
-                                className="w-full bg-white px-4 py-2.5 rounded-xl border border-platinum-tint focus:border-action-blue focus:ring-1 focus:ring-action-blue text-sm outline-none"
-                            >
-                                <option value="" disabled>-- Nhấn để chọn chủ xe --</option>
-                                {users.map(u => (
-                                    <option key={u.id} value={u.id}>
-                                        {u.fullName} - {u.email}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>}
-
-                        <div>
-                            <label className="block text-sm font-bold text-midnight-indigo mb-1.5">Biển số xe *</label>
-                            <input
-                                type="text"
-                                required
-                                maxLength={20}
-                                value={regPlate}
-                                onChange={(e) => setRegPlate(e.target.value.toUpperCase())}
-                                placeholder="VD: 30A-123.45"
-                                className="w-full px-4 py-2.5 rounded-xl border border-platinum-tint focus:border-action-blue focus:ring-1 focus:ring-action-blue text-sm font-mono outline-none"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-bold text-midnight-indigo mb-1.5">Loại phương tiện *</label>
-                            <div className="grid grid-cols-2 gap-3">
-                                <label className={`flex items-center justify-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${regType === 'car' ? 'border-action-blue bg-blue-50 text-action-blue font-bold shadow-sm' : 'border-platinum-tint text-slate-blue hover:bg-cloud-mist'}`}>
-                                    <input type="radio" name="admin-reg-vtype" value="car" checked={regType === 'car'} onChange={() => setRegType('car')} className="hidden" />
-                                    <span>🚗 Ô tô</span>
-                                </label>
-                                <label className={`flex items-center justify-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${regType === 'motorbike' ? 'border-action-blue bg-blue-50 text-action-blue font-bold shadow-sm' : 'border-platinum-tint text-slate-blue hover:bg-cloud-mist'}`}>
-                                    <input type="radio" name="admin-reg-vtype" value="motorbike" checked={regType === 'motorbike'} onChange={() => setRegType('motorbike')} className="hidden" />
-                                    <span>🏍 Xe máy</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-bold text-midnight-indigo mb-1.5">Ghi chú (Tùy chọn)</label>
-                            <input
-                                type="text"
-                                maxLength={255}
-                                value={regNote}
-                                onChange={(e) => setRegNote(e.target.value)}
-                                placeholder="Ghi chú thêm..."
-                                className="w-full px-4 py-2.5 rounded-xl border border-platinum-tint focus:border-action-blue focus:ring-1 focus:ring-action-blue text-sm outline-none"
-                            />
-                        </div>
-
-                        <div className="pt-4 text-right">
-                            <button
-                                type="submit"
-                                disabled={regSubmitting}
-                                className="px-6 py-2.5 rounded-xl bg-action-blue hover:bg-glacier-blue text-white font-bold shadow-sm transition-colors text-sm disabled:opacity-50"
-                            >
-                                {regSubmitting ? 'Đang xử lý…' : 'Xác nhận Đăng ký'}
-                            </button>
-                        </div>
-                    </form>
                 </div>
             )}
 

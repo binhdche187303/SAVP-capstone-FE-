@@ -223,7 +223,7 @@ export const ParticipantRows = ({ items, alwaysShowHistory = false, showPoints =
                     </tr>
                     {(alwaysShowHistory || expandedUserId === i.userId) && (
                         <tr><td colSpan={columnCount} className="px-4 py-4 bg-cloud-mist/40">
-                            <MeetingAccessHistory person={i} scrollable={!alwaysShowHistory} />
+                            <MeetingAccessHistory person={i} variant="table" showPersonTitle={false} />
                         </td></tr>
                     )}
                     </Fragment>
@@ -245,7 +245,7 @@ const AttendancePenaltyReport = () => {
     const [range, setRange] = useState(monthRange(0));
     const [rangePreset, setRangePreset] = useState('month');
     const [scope, setScope] = useState(null);
-    const [tab, setTab] = useState(isAdminArea ? 'summary' : 'me');
+    const [tab, setTab] = useState(isAdminArea ? 'meetings' : 'me');
     const [mine, setMine] = useState(null);
     const [personalFilter, setPersonalFilter] = useState('all');
     useEffect(() => setPersonalFilter('all'), [range.from, range.to]);
