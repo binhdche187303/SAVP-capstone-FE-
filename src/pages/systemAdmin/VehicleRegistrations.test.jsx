@@ -1,13 +1,14 @@
 import { changeFilter } from '../../testUtils/filterSelection';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import VehicleRegistrations from './VehicleRegistrations';
-import { getAdminVehicleRegistrations, getUsers, getPendingVehicleApprovals, bulkReviewVehicles, reviewVehicleRegistration } from '../../service/sysAdminServices';
+import { getAdminVehicleRegistrations, getUsers, getPendingVehicleApprovals, bulkReviewVehicles, reviewVehicleRegistration, updateVehicleEditWindow } from '../../service/sysAdminServices';
 import { getVehicleEditWindow } from '../../service/anprService';
 
 jest.mock('../../service/sysAdminServices', () => ({
     getAdminVehicleRegistrations: jest.fn(), getUsers: jest.fn(), getUserById: jest.fn(),
     getPendingVehicleApprovals: jest.fn(), bulkReviewVehicles: jest.fn(),
     reviewVehicleRegistration: jest.fn(), reviewVehicleChange: jest.fn(),
+    updateVehicleEditWindow: jest.fn(),
 }));
 jest.mock('../../service/anprService', () => ({ getVehicleEditWindow: jest.fn() }));
 jest.mock('../../components/common/UserAvatar', () => () => <span>Ảnh chủ xe</span>);
@@ -32,8 +33,8 @@ test('Duyệt tất cả mở popup tóm tắt và chỉ gọi API sau xác nh�
     render(<VehicleRegistrations />);
     fireEvent.click(screen.getByText('Duyệt đăng ký và thay đổi xe'));
     expect(await screen.findByText('1 đăng ký, 0 thay đổi đang chờ')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Từ chối' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Duyệt tất cả' }));
+    expect(screen.queryByRole('button', { name: 'Từ chối' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem & duyệt (1)' }));
     const dialog = screen.getByRole('dialog', { name: 'Xác nhận duyệt hàng loạt' });
     expect(dialog).toHaveTextContent('Giảng viên A');
     expect(dialog).toHaveTextContent('1 đăng ký mới, 0 sửa và 0 xóa');
@@ -50,6 +51,8 @@ test('Từ chối bắt buộc ghi lý do và gửi lý do lên API', async () =
     reviewVehicleRegistration.mockResolvedValue({ success: true });
     render(<VehicleRegistrations />);
     fireEvent.click(screen.getByText('Duyệt đăng ký và thay đổi xe'));
+    await screen.findByText('1 đăng ký, 0 thay đổi đang chờ');
+    fireEvent.click(screen.getByRole('button', { name: 'Xem & duyệt (1)' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Từ chối' }));
     const confirm = screen.getByRole('button', { name: 'Xác nhận từ chối' });
     expect(confirm).toBeDisabled();
@@ -147,4 +150,33 @@ test('ảnh chủ xe lấy từ API danh sách xe, không tải trước danh s�
     render(<VehicleRegistrations />);
     expect(await screen.findByText('Zz Chủ xe')).toBeInTheDocument();
     expect(getUsers).not.toHaveBeenCalled();
+});
+
+test('Admin có thể duyệt từng yêu cầu lẻ trong popup duyệt hàng loạt', async () => {
+    localStorage.setItem('user', JSON.stringify({ permissions: ['anpr.vehicle.admin_register'] }));
+    getPendingVehicleApprovals.mockResolvedValue({ success: true, data: {
+        registrations: [{ id: 'v1', full_name: 'Giảng viên A', plate_raw: '30A-12345' }], changes: [],
+    } });
+    reviewVehicleRegistration.mockResolvedValue({ success: true });
+    render(<VehicleRegistrations />);
+    fireEvent.click(screen.getByText('Duyệt đăng ký và thay đổi xe'));
+    await screen.findByText('1 đăng ký, 0 thay đổi đang chờ');
+    fireEvent.click(screen.getByRole('button', { name: 'Xem & duyệt (1)' }));
+    const approveBtn = await screen.findByRole('button', { name: 'Duyệt' });
+    await act(async () => { fireEvent.click(approveBtn); });
+    await waitFor(() => expect(reviewVehicleRegistration).toHaveBeenCalledWith('v1', { decision: 'approved' }));
+});
+
+test('Nút Tắt lịch sửa hiện khi cửa sổ đang mở và gọi API tắt', async () => {
+    localStorage.setItem('user', JSON.stringify({ permissions: ['anpr.vehicle.admin_register'] }));
+    getVehicleEditWindow.mockResolvedValue({
+        success: true,
+        data: { enabled: true, starts_at: '2026-12-11T00:00:00.000Z', ends_at: '2026-12-15T23:59:59.000Z' },
+    });
+    updateVehicleEditWindow.mockResolvedValue({ success: true, data: { enabled: false } });
+    render(<VehicleRegistrations />);
+    fireEvent.click(screen.getByText('Duyệt đăng ký và thay đổi xe'));
+    const disableBtn = await screen.findByRole('button', { name: 'Tắt lịch sửa' });
+    await act(async () => { fireEvent.click(disableBtn); });
+    await waitFor(() => expect(updateVehicleEditWindow).toHaveBeenCalledWith({ enabled: false }));
 });

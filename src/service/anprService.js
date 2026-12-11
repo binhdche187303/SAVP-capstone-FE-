@@ -31,8 +31,12 @@ export const createMyVehicle = async (data) => {
 };
 
 export const getVehicleEditWindow = () => get('/anpr/vehicle-edit-window', { skipToast: true });
-export const getMyVehicleChangeRequests = () => get('/anpr/vehicle-change-requests');
+export const getMyVehicleChangeRequests = () => get('/anpr/vehicle-change-requests', { skipToast: true });
+export const getMyRejectedVehicles = () => get('/anpr/vehicle-rejected-registrations', { skipToast: true });
 export const requestMyVehicleChange = (id, data) => post(`/anpr/vehicle-registrations/${id}/change-requests`, data);
+export const updateMyPendingVehicle = (id, data) => patch(`/anpr/vehicle-registrations/${id}/pending`, data);
+export const cancelMyPendingVehicle = (id) => del(`/anpr/vehicle-registrations/${id}/pending`);
+export const cancelMyVehicleChangeRequest = (id) => del(`/anpr/vehicle-change-requests/${id}`);
 
 /**
  * Sửa thông tin xe (note/loại xe)
