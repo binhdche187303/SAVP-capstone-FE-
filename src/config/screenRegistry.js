@@ -115,6 +115,7 @@ export const SCREENS = [
         covers: ['room.utilization.read', 'room.noshow.read', 'room.noshow.release', 'room.noshow.update', 'room.booking.read'] },
 
     // ---------- Cuộc họp ----------
+    { key: 'my-meeting-history', label: 'Lịch sử cuộc họp', paths: { manager: '/manager/meeting-history', employee: '/employee/meeting-history', teacher: '/teacher/meeting-history' }, permission: 'schedule.read.self' },
     { key: 'schedule', label: 'Lịch cá nhân', paths: { manager: '/manager/schedule', employee: '/employee/schedule', teacher: '/teacher/my-schedule' }, permission: 'schedule.read.self' },
     { key: 'book', label: 'Đăng ký họp', paths: { manager: '/manager/book', employee: '/employee/book', teacher: '/teacher/book' }, permission: 'meeting.create',
         covers: ['scheduling.suggest.rooms', 'scheduling.suggest.times', 'scheduling.conflict.participant.check', 'recording.config.create', 'notification.invite.send'] },

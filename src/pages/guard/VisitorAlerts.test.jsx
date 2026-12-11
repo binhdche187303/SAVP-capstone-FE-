@@ -37,7 +37,7 @@ test('shared filters replace the old header, preserve all-page counts and reset 
     fireEvent.click(screen.getByLabelText('Loại cảnh báo'));
     fireEvent.click(screen.getByRole('option', { name: /^Khách phải rời( \(\d+\))?$/ }));
     fireEvent.keyDown(document, { key: 'Escape' });
-    await screen.findByText('Hiển thị 1–1 / 1 cảnh báo');
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument());
     fireEvent.click(screen.getByLabelText('Mức độ'));
     fireEvent.click(screen.getByRole('option', { name: /^Cao( \(\d+\))?$/ }));
     fireEvent.keyDown(document, { key: 'Escape' });

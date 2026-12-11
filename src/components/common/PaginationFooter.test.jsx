@@ -64,15 +64,28 @@ test('uses hasMore without inventing a total or extra page numbers', () => {
     expect(screen.getByRole('button', { name: 'Sau' })).toBeDisabled();
 });
 
-test('keeps disabled navigation for empty results and single-page lists', () => {
-    const { rerender } = render(<PaginationFooter {...defaults} currentPage={1} totalPages={0} totalItems={0} />);
-    expect(screen.getByText('Hiển thị 0–0 / 0 bản ghi')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Trước' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Sau' })).toBeDisabled();
-    rerender(<PaginationFooter {...defaults} currentPage={1} totalPages={1} totalItems={5} />);
-    expect(screen.getByText('Hiển thị 1–5 / 5 bản ghi')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Sau' })).toBeDisabled();
+test.each(['system-admin', 'business-admin', 'manager', 'employee', 'guard', 'teacher', 'student'])(
+    'hides empty and single-page footers including legacy markup in %s', area => {
+        const { container, rerender } = render(<MemoryRouter initialEntries={[`/${area}/list`]}>
+            <PaginationFooter {...defaults} currentPage={1} totalPages={0} totalItems={0} legacy={<div>Phân trang cũ</div>} />
+        </MemoryRouter>);
+        expect(container).toBeEmptyDOMElement();
+        rerender(<MemoryRouter initialEntries={[`/${area}/list`]}>
+            <PaginationFooter {...defaults} currentPage={1} totalPages={1} totalItems={10} legacy={<div>Phân trang cũ</div>} />
+        </MemoryRouter>);
+        expect(container).toBeEmptyDOMElement();
+    },
+);
+
+test('derives pages from total count and hides an unneeded cursor footer', () => {
+    const { container, rerender } = render(<PaginationFooter currentPage={1} totalItems={11} pageSize={10} onPageChange={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Sau' })).toBeEnabled();
+    rerender(<PaginationFooter currentPage={1} hasNextPage={false} onPageChange={jest.fn()} />);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<PaginationFooter currentPage={1} hasNextPage onPageChange={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Sau' })).toBeEnabled();
+    rerender(<PaginationFooter currentPage={2} hasNextPage={false} onPageChange={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Trước' })).toBeEnabled();
 });
 
 test('fixed card counts retain the correct range without a size picker', () => {
@@ -138,4 +151,29 @@ test('shows the missing page number instead of an ellipsis when only one page is
     rerender(<PaginationFooter {...defaults} currentPage={6} totalPages={9} totalItems={90} />);
     expect(within(nav).getByRole('button', { name: '8', exact: true })).toBeInTheDocument();
     expect(within(nav).getAllByText('...')).toHaveLength(1);
+});
+
+test.each(['system-admin', 'business-admin', 'manager', 'employee', 'guard', 'teacher', 'student'])(
+    'direct Pagination is hidden for a single page in %s', area => {
+        const { container, rerender } = render(<MemoryRouter initialEntries={[`/${area}/list`]}>
+            <Pagination currentPage={1} totalPages={1} onPageChange={jest.fn()} />
+        </MemoryRouter>);
+        expect(container).toBeEmptyDOMElement();
+        rerender(<MemoryRouter initialEntries={[`/${area}/list`]}>
+            <Pagination currentPage={1} hasNextPage={false} onPageChange={jest.fn()} />
+        </MemoryRouter>);
+        expect(container).toBeEmptyDOMElement();
+    },
+);
+
+test('preserves an explanatory note without showing a single-page footer', () => {
+    const { container } = render(<PaginationFooter currentPage={1} totalPages={1} totalItems={2} pageSize={10} note="Gộp sự kiện trong cùng phút" />);
+    expect(screen.getByText('Gộp sự kiện trong cùng phút')).toBeInTheDocument();
+    expect(container.querySelector('[data-pagination-footer]')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+});
+
+test('hasMore keeps the next button available even when the fallback count only covers the current page', () => {
+    render(<PaginationFooter currentPage={1} totalItems={10} pageSize={10} hasNextPage onPageChange={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Sau' })).toBeEnabled();
 });

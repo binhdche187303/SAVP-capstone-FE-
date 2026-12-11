@@ -24,6 +24,8 @@ describe('RoomUtilizationDetailsModal', () => {
         expect(screen.getByText('C.301')).toBeInTheDocument();
         expect(screen.getByText('B.201')).toBeInTheDocument();
         expect(screen.getByText('A.101')).toBeInTheDocument();
+        expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Hiển thị/)).not.toBeInTheDocument();
 
         fireEvent.change(screen.getByPlaceholderText('Tìm theo tên phòng...'), { target: { value: 'B.201' } });
         expect(screen.getByText('B.201')).toBeInTheDocument();

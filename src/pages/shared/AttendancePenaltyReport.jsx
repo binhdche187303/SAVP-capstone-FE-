@@ -1,3 +1,4 @@
+import MeetingAccessHistory from './MeetingAccessHistory';
 import LoadingState from '../../components/common/LoadingState';
 import PageHeading from '../../components/common/PageHeading';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
@@ -10,7 +11,7 @@ import KpiTiles from '../../components/report/KpiTiles';
 import { pageCls } from '../../components/common/uiClasses';
 import './AttendancePenaltyReport.css';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import * as XLSX from 'xlsx';
@@ -26,6 +27,7 @@ import {
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
 
 const CATEGORY_MAP = {
+    not_recorded: { label: 'Chưa ghi nhận', cls: 'bg-slate-50 text-slate-600' },
     present:    { label: 'Có mặt',       cls: 'bg-emerald-50 text-emerald-700' },
     late:       { label: 'Đi trễ',       cls: 'bg-amber-50 text-amber-700' },
     left_early: { label: 'Về sớm',       cls: 'bg-orange-50 text-orange-700' },
@@ -75,7 +77,7 @@ export const matchesCardFilter = (row, filter) => {
 };
 const FILTERED_EMPTY = 'Không có dòng phù hợp với thẻ đang chọn.';
 
-const fmtPoints = (p) => (p > 0 ? `+${p}` : `${p}`);
+const fmtPoints = (p) => (p == null ? '—' : p > 0 ? `+${p}` : `${p}`);
 const pointsCls = (p) => (p < 0 ? 'text-rose-600' : 'text-emerald-600');
 
 const SummaryCards = ({ s, label = 'Số buổi họp', selected, onSelect }) => {
@@ -159,40 +161,40 @@ export const MeetingRows = ({ items, basePath, title, showReason = true, categor
     </div>
 );
 
-const ParticipantRows = ({ items }) => (
+export const ParticipantRows = ({ items, alwaysShowHistory = false, showPoints = true }) => {
+    const [expandedUserId, setExpandedUserId] = useState(null);
+    const columnCount = 5 + Number(showPoints) + Number(!alwaysShowHistory);
+    return (
     <div className="bg-white rounded-2xl border border-platinum-tint overflow-x-auto">
         <PaginatedCollection items={items} itemLabel="người tham gia">
 {(camaiPageItems, camaiStartIndex) => (
-<ResponsiveTable className="w-full text-sm">
+<ResponsiveTable forceStandard={alwaysShowHistory} className="w-full text-sm">
 <colgroup>
-<col style={{ width: '25%' }} />
-<col style={{ width: '12%' }} />
-<col style={{ width: '12%' }} />
-<col style={{ width: '16%' }} />
-<col style={{ width: '26%' }} />
-<col style={{ width: '9%' }} />
+{(alwaysShowHistory && !showPoints ? [28, 16, 16, 16, 24] : [23, 12, 12, 16, 16, ...(showPoints ? [9] : []), ...(!alwaysShowHistory ? [12] : [])]).map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}
 </colgroup>
             <thead className="bg-cloud-mist/50 text-[10px] uppercase text-slate-blue font-bold">
                 <tr>
                     <th className="px-4 py-3 text-left">Nhân sự</th>
-                    <th className="px-3 py-3 text-center">Giờ vào</th>
-                    <th className="px-3 py-3 text-center">Giờ ra</th>
+                    <th className="px-3 py-3 text-center">Vào lần đầu</th>
+                    <th className="px-3 py-3 text-center">Ra lần cuối</th>
                     <th className="px-3 py-3 text-left">Tình trạng</th>
                     <th className="px-3 py-3 text-left">Lý do / ghi chú</th>
-                    <th className="px-4 py-3 text-right">Điểm</th>
+                    {showPoints && <th className="px-4 py-3 text-right">Điểm</th>}
+                    {!alwaysShowHistory && <th className="px-3 py-3 text-right">Lịch sử</th>}
                 </tr>
             </thead>
             <tbody className="divide-y divide-platinum-tint">
                 {items.length === 0 ? (
-                    <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-blue text-sm">Không có thành viên nào.</td></tr>
+                    <tr><td colSpan={columnCount} className="px-4 py-8 text-center text-slate-blue text-sm">Không có thành viên nào.</td></tr>
                 ) : camaiPageItems.map((camaiRecord, camaiIndex) => ((i) => (
-                    <tr key={i.userId} className="hover:bg-cloud-mist/20">
+                    <Fragment key={i.userId}>
+                    <tr className="hover:bg-cloud-mist/20">
                         <td className="px-4 py-3">
                             <p data-ui-text="primary" className="font-semibold text-sm text-midnight-indigo">{i.fullName}</p>
                             <p data-ui-text="secondary" className="text-xs text-slate-blue mt-0.5">{[i.employeeCode, i.departmentName].filter(Boolean).join(' • ') || i.email}</p>
                         </td>
-                        <td className="px-3 py-3 text-center text-sm tabular-nums text-midnight-indigo">{fmtTime(i.checkInTime) || '--'}</td>
-                        <td className="px-3 py-3 text-center text-sm tabular-nums text-midnight-indigo">{fmtTime(i.checkOutTime) || '--'}</td>
+                        <td className="px-3 py-3 text-center text-sm tabular-nums text-midnight-indigo">{fmtTime(i.firstEntryTime ?? i.checkInTime) || 'Chưa ghi nhận'}</td>
+                        <td className="px-3 py-3 text-center text-sm tabular-nums text-midnight-indigo">{fmtTime(i.lastExitTime ?? i.checkOutTime) || 'Chưa ghi nhận'}</td>
                         <td className="px-3 py-3 whitespace-nowrap">
                             <span data-ui-text="badge" className={`text-xs font-semibold px-2 py-0.5 rounded ${CATEGORY_MAP[i.category]?.cls || ''}`}>{categoryText(i)}</span>
                         </td>
@@ -209,15 +211,31 @@ const ParticipantRows = ({ items }) => (
                             {i.note && <span className="block break-words text-slate-blue">Ghi chú: {i.note}</span>}
                             {!i.excuseStatus && !i.note && '--'}
                         </td>
-                        <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${pointsCls(i.points)}`}>{fmtPoints(i.points)}</td>
+                        {showPoints && <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${pointsCls(i.points)}`}>{fmtPoints(i.points)}</td>}
+                        {!alwaysShowHistory && <td className="px-3 py-3 text-right">
+                            <button type="button" aria-expanded={expandedUserId === i.userId}
+                                aria-controls={`access-history-${i.userId}`}
+                                onClick={() => setExpandedUserId(current => current === i.userId ? null : i.userId)}
+                                className="px-3 py-2 text-xs font-semibold text-action-blue rounded-lg border border-platinum-tint bg-white hover:bg-cloud-mist whitespace-nowrap">
+                                {expandedUserId === i.userId ? 'Thu gọn' : 'Xem'}
+                            </button>
+                        </td>}
                     </tr>
+                    {(alwaysShowHistory || expandedUserId === i.userId) && (
+                        <tr><td colSpan={columnCount} className="px-4 py-4 bg-cloud-mist/40">
+                            <MeetingAccessHistory person={i} scrollable={!alwaysShowHistory} />
+                        </td></tr>
+                    )}
+                    </Fragment>
                 ))(camaiRecord, camaiStartIndex + camaiIndex, (items)))}
             </tbody>
         </ResponsiveTable>
 )}
 </PaginatedCollection>
+
     </div>
 );
+};
 
 const AttendancePenaltyReport = () => {
     const location = useLocation();
@@ -339,8 +357,8 @@ const AttendancePenaltyReport = () => {
             'Mã CB': i.employeeCode || '',
             'Email': i.email,
             'Đơn vị': i.departmentName || '',
-            'Giờ vào': fmtDateTime(i.checkInTime),
-            'Giờ ra': fmtDateTime(i.checkOutTime),
+            'Vào lần đầu': fmtDateTime(i.firstEntryTime ?? i.checkInTime),
+            'Ra lần cuối': fmtDateTime(i.lastExitTime ?? i.checkOutTime),
             'Tình trạng': categoryText(i),
             'Lý do': excuseText(i),
             'Ghi chú': i.note || '',
@@ -388,8 +406,8 @@ const AttendancePenaltyReport = () => {
     const tabs = useMemo(() => [
         ...(!isAdminArea ? [{ id: 'me', label: 'Của tôi', title: 'Của tôi', value: mine?.summary?.totalMeetings ?? '—', description: 'Số cuộc họp có điểm danh của bạn.', icon: Award }] : []),
         ...(scope ? [
-            { id: 'summary', label: 'Theo nhân sự', name: `${summaryTitle} · Theo nhân sự`, title: 'Theo nhân sự', value: summary?.totals?.people ?? summary?.rows?.length ?? '—', description: scope === 'school' ? 'Phạm vi toàn trường.' : 'Phạm vi đơn vị.', icon: Users },
             { id: 'meetings', label: 'Theo cuộc họp', title: 'Theo cuộc họp', value: meetingSummary?.totals?.meetings ?? meetingSummary?.rows?.length ?? '—', description: 'Cuộc họp trong bộ lọc hiện tại.', icon: CalendarDays },
+            { id: 'summary', label: 'Theo nhân sự', name: `${summaryTitle} · Theo nhân sự`, title: 'Theo nhân sự', value: summary?.totals?.people ?? summary?.rows?.length ?? '—', description: scope === 'school' ? 'Phạm vi toàn trường.' : 'Phạm vi đơn vị.', icon: Users },
         ] : []),
     ], [isAdminArea, scope, summaryTitle, mine, summary, meetingSummary]);
 
@@ -695,7 +713,7 @@ const AttendancePenaltyReport = () => {
                         ) : (
                             <>
                                 <SummaryCards s={{ ...meetingDetail.data.summary, totalMeetings: meetingDetail.data.items.length }} label="Được mời" />
-                                <ParticipantRows items={meetingDetail.data.items} />
+                                <ParticipantRows key={meetingDetail.row.meetingId} items={meetingDetail.data.items} />
                             </>
                         )}
                     </div>

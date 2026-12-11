@@ -584,7 +584,7 @@ const CameraTrace = () => {
 
                     <PaginationFooter
                         currentPage={page}
-                        totalItems={total}
+                        totalItems={Number.isFinite(result.total) ? result.total : undefined}
                         pageSize={PAGE_SIZE}
                         onPageChange={run}
                         itemLabel={"lượt"}

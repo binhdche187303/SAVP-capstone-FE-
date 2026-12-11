@@ -1,4 +1,5 @@
 import React from 'react';
+import { hasMultiplePages } from '../../utils/paginationVisibility';
 import { useInRouterContext, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import './Pagination.css';
@@ -6,7 +7,8 @@ import './Pagination.css';
 const STANDARD_AREAS = new Set(['system-admin', 'business-admin', 'manager', 'employee', 'guard']);
 
 const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: requestedTotalPages, onPageChange, disabled = false, hasNextPage, standard, compact: compactPreference }) => {
-    const totalPages = standard && Number.isFinite(requestedTotalPages) ? Math.max(1, requestedTotalPages) : requestedTotalPages;
+    const parsedTotalPages = typeof requestedTotalPages === 'string' && requestedTotalPages.trim() ? Number(requestedTotalPages) : requestedTotalPages;
+    const totalPages = standard && Number.isFinite(parsedTotalPages) ? Math.max(1, parsedTotalPages) : parsedTotalPages;
     const currentPage = standard ? Math.max(1, Math.min(requestedPage, Number.isFinite(totalPages) ? totalPages : requestedPage)) : requestedPage;
     const navRef = React.useRef(null);
     const [automaticCompact, setAutomaticCompact] = React.useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 639px)').matches);
@@ -21,6 +23,8 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
         return () => media.removeEventListener?.('change', update);
     }, []);
 
+    if (!hasMultiplePages({ totalPages: requestedTotalPages, currentPage: requestedPage, hasNextPage })) return null;
+
     if (!Number.isFinite(totalPages)) {
         return (
             <nav ref={navRef} data-pagination={standard ? 'standard' : undefined} aria-label="Phân trang" className="flex flex-wrap items-center gap-1.5">
@@ -34,7 +38,6 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
         );
     }
 
-    if (totalPages <= 1 && !standard) return null;
 
     const getPages = () => {
         const pages = [];
@@ -140,9 +143,9 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
     );
 };
 
-const RoutedPagination = props => {
+const RoutedPagination = ({ forceStandard = false, ...props }) => {
     const { pathname } = useLocation();
-    return <PaginationControls {...props} standard={STANDARD_AREAS.has(pathname.split('/')[1])} />;
+    return <PaginationControls {...props} standard={forceStandard || STANDARD_AREAS.has(pathname.split('/')[1])} />;
 };
 
 const Pagination = props => useInRouterContext()

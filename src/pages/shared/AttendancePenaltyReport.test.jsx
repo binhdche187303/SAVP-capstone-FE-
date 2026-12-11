@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import AttendancePenaltyReport, { matchesCardFilter } from './AttendancePenaltyReport';
+import AttendancePenaltyReport, { matchesCardFilter, ParticipantRows } from './AttendancePenaltyReport';
 import { getMyPenaltyReport, getPenaltyMeetingSummary, getPenaltyReportScope, getPenaltySummary } from '../../service/managerServices';
 
 jest.mock('../../service/managerServices', () => ({
@@ -70,7 +70,7 @@ test('personal cards filter actual categories and negative scores, keep totals, 
     expect(await screen.findByText('Đi trễ 12', { exact: true })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Vắng mặt', exact: true }));
     expect(await screen.findByText('Buổi vắng mặt')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
     expect(within(all).getByText('16', { exact: true })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Về sớm', exact: true }));
     expect(await screen.findByText('Buổi về sớm')).toBeInTheDocument();
@@ -109,4 +109,38 @@ test('matchesCardFilter theo loại vi phạm và điểm trừ', () => {
     expect(matchesCardFilter(row, 'late')).toBe(false);
     expect(matchesCardFilter(row, 'deducted')).toBe(true);
     expect(matchesCardFilter({ ...row, totalPoints: 0 }, 'deducted')).toBe(false);
+});
+
+
+test('mở từng nhật ký ra vào nhiều lần và thu gọn mà không đổi điểm danh', () => {
+    const items = [{ userId: 'u1', fullName: 'Nguyễn An', category: 'present', points: 0,
+        firstEntryTime: '2026-12-11T07:00:00Z', lastExitTime: '2026-12-11T09:00:00Z',
+        accessEvents: [
+            { id: '1', source: 'camera', deviceId: 'cam-1', deviceName: 'Camera cửa A.102', deviceCode: 'CAM-A102', direction: 'enter', eventTime: '2026-12-11T07:00:00Z' },
+            { id: '2', source: 'camera', direction: 'leave', eventTime: '2026-12-11T07:30:00Z' },
+            { id: '3', source: 'attendance', direction: 'enter', eventTime: '2026-12-11T08:00:00Z' },
+            { id: '4', source: 'attendance', direction: 'leave', eventTime: '2026-12-11T09:00:00Z' },
+        ] }];
+    render(<MemoryRouter><ParticipantRows items={items} /></MemoryRouter>);
+    expect(screen.getByRole('columnheader', { name: 'Vào lần đầu' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Ra lần cuối' })).toBeInTheDocument();
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem', exact: true }));
+    const history = screen.getByRole('region', { name: 'Lịch sử · Nguyễn An' });
+    expect(within(history).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(history).getByText('Camera cửa A.102 (CAM-A102)')).toHaveAttribute('title', 'cam-1');
+    expect(within(history).getByText('Camera chưa xác định')).toBeInTheDocument();
+    expect(within(history).getAllByText('Điểm danh', { exact: true })).toHaveLength(2);
+    expect(within(history).getAllByText('Vào', { exact: true })).toHaveLength(2);
+    expect(within(history).getAllByText('Ra', { exact: true })).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Thu gọn' }));
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+});
+
+test('thiếu nhật ký thì hiển thị chưa ghi nhận, không dựng lượt vào ra từ cặp giờ tổng hợp', () => {
+    render(<MemoryRouter><ParticipantRows items={[{ userId: 'u2', fullName: 'Trần Bình', category: 'present', points: 0, checkInTime: '2026-12-11T07:00:00Z' }]} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Xem', exact: true }));
+    expect(screen.getByText('Chưa ghi nhận nhật ký ra/vào chi tiết.')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByText('Chưa ghi nhận', { exact: true })).toBeInTheDocument();
 });

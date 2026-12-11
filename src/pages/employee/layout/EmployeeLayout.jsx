@@ -65,6 +65,7 @@ const STATIC_NAVIGATION_ITEMS = [
                 to: '/employee/recordings',
                 icon: FileText
             }] : []),
+            { label: 'Lịch sử cuộc họp', to: '/employee/meeting-history', icon: Calendar, requiredPermission: 'schedule.read.self' },
             { label: 'Điểm chuyên cần cuộc họp', to: '/employee/attendance-points', icon: Award }
         ]
     },

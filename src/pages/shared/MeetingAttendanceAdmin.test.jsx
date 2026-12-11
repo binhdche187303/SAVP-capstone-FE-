@@ -32,7 +32,7 @@ test('cards show all matching meetings and switch status at page one', async () 
     await screen.findByText('Hiển thị 11–20 / 25 cuộc họp');
     expect(cards.getByRole('button', { name: 'Đã kết thúc 25' })).toBeInTheDocument();
     fireEvent.click(cards.getByRole('button', { name: 'Đang diễn ra 4' }));
-    await screen.findByText('Hiển thị 1–4 / 4 cuộc họp');
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument());
     expect(getMeetings).toHaveBeenCalledWith(expect.objectContaining({ status: 'in_progress', page: 1, limit: 10 }));
     expect(cards.getByRole('button', { name: 'Đang diễn ra 4' })).toHaveAttribute('aria-pressed', 'true');
 });
