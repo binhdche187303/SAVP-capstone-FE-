@@ -176,7 +176,9 @@ const EmployeeLayout = () => {
 
     const displayName = currentUser?.fullName || 'Nhân viên';
     // Không hiển thị nhãn Văn thư trên giao diện; tài khoản vẫn được hiển thị như Nhân viên.
-    const displayRole = currentUser?.isUnitClerk ? 'Nhân viên' : (getCalendarRoleLabel(currentUser) || 'Nhân viên');
+    // Chức vụ theo API UEL (positionTitle, vd "Chuyên viên") nếu có.
+    const positionTitle = currentUser?.positionTitle || 'Nhân viên';
+    const displayRole = currentUser?.isUnitClerk ? positionTitle : (getCalendarRoleLabel(currentUser) || positionTitle);
 
     return (
         <div className="min-h-screen flex flex-col bg-cloud-mist">

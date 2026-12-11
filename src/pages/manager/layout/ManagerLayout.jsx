@@ -192,7 +192,7 @@ const ManagerLayout = () => {
     }, []);
 
     const displayName = currentUser?.fullName || 'Trưởng phòng';
-    const displayRole = getLeaderRoleLabel(currentUser) || 'Trưởng đơn vị';
+    const displayRole = getLeaderRoleLabel(currentUser) || currentUser?.positionTitle || 'Trưởng đơn vị';
 
     return (
         <div className="min-h-screen flex flex-col bg-cloud-mist overflow-x-clip">
