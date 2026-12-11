@@ -1,0 +1,22 @@
+.my-meeting-history-filters.camai-filter-bar[data-filter-bar] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 20px;
+}
+.my-meeting-history-period {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(340px, 1.5fr) repeat(2, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 16px;
+}
+.my-meeting-history-filters .camai-filter-field { min-width: 0; }
+.my-meeting-history-period > button { min-height: 36px; }
+@media (max-width: 1100px) {
+    .my-meeting-history-period { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .my-meeting-history-period > .camai-time-field { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+    .my-meeting-history-filters.camai-filter-bar[data-filter-bar],
+    .my-meeting-history-period { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}

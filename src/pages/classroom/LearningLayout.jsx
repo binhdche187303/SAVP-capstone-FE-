@@ -102,6 +102,7 @@ const LearningLayout = ({ role = 'teacher' }) => {
                     { label: 'Kho biên bản', to: `${basePath}/minutes`, icon: Archive },
                     { label: 'Tài liệu họp', to: `${basePath}/meeting-documents`, icon: FileText },
                 ] : []),
+                { label: 'Lịch sử cuộc họp', to: `${basePath}/meeting-history`, icon: CalendarDays, requiredPermission: 'schedule.read.self' },
                 { label: 'Điểm chuyên cần cuộc họp', to: `${basePath}/attendance-points`, icon: Award },
             ],
         },

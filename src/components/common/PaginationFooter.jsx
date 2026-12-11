@@ -29,7 +29,7 @@ const Footer = ({ currentPage = 1, totalPages, onPageChange, totalItems, pageSiz
                     {note && <p className="mt-1 text-xs font-normal">{note}</p>}
                 </div>
             </div>
-            <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={onPageChange} disabled={loading} hasNextPage={hasNextPage} compact={compact} />
+            <Pagination forceStandard currentPage={currentPage} totalPages={totalPages} onPageChange={onPageChange} disabled={loading} hasNextPage={hasNextPage} compact={compact} />
         </div>
     );
 };
@@ -40,9 +40,9 @@ const RoutedFooter = ({ legacy, ...props }) => {
 };
 
 // A shared page can retain its original footer for Teacher and Student.
-const PaginationFooter = ({ legacy, ...props }) => {
+const PaginationFooter = ({ legacy, forceStandard = false, ...props }) => {
     const inRouter = useInRouterContext();
-    return inRouter ? <RoutedFooter {...props} legacy={legacy} /> : <Footer {...props} />;
+    return inRouter && !forceStandard ? <RoutedFooter {...props} legacy={legacy} /> : <Footer {...props} />;
 };
 
 export default PaginationFooter;

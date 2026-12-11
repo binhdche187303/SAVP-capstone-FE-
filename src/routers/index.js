@@ -77,6 +77,8 @@ import EmployeeHomePage from '../pages/employee/homePage';
 import BookMeeting from '../pages/employee/BookMeeting';
 import PersonalCalendar from '../pages/employee/PersonalCalendar';
 import FaceRegistration from '../pages/shared/FaceRegistration';
+import MyMeetingHistoryDetail from '../pages/shared/MyMeetingHistoryDetail';
+import MyMeetingHistory from '../pages/shared/MyMeetingHistory';
 import MeetingDetailRoute from '../pages/employee/MeetingDetailRoute';
 import EmployeeRecordings from '../pages/employee/Recordings';
 import InMeetingRoom from '../pages/shared/InMeetingRoom';
@@ -212,6 +214,7 @@ export const router = [
             { path: 'attendance-analytics', element: <EmployeeOnTimeAnalytics /> },
             { path: 'meeting-attendance', element: <MeetingAttendanceAdmin /> },
             { path: 'attendance-points', element: <AttendancePenaltyReport /> },
+            { path: 'meeting/:id', element: <MeetingDetailRoute /> },
             { path: 'class-attendance', element: <ClassAttendanceAnalytics /> },
             { path: 'attendance-config', element: <AttendanceViolationConfig /> },
             {
@@ -486,6 +489,8 @@ export const router = [
             </ProtectedRoute>
         ),
         children: [
+            { path: 'meeting-history', element: <ProtectedRoute requiredPermission="schedule.read.self"><MyMeetingHistory /></ProtectedRoute> },
+            { path: 'meeting-history/:id', element: <ProtectedRoute requiredPermission="schedule.read.self"><MyMeetingHistoryDetail /></ProtectedRoute> },
             {
                 path: 'attendance-points',
                 element: <AttendancePenaltyReport />
@@ -664,6 +669,8 @@ export const router = [
             </ProtectedRoute>
         ),
         children: [
+            { path: 'meeting-history', element: <ProtectedRoute requiredPermission="schedule.read.self"><MyMeetingHistory /></ProtectedRoute> },
+            { path: 'meeting-history/:id', element: <ProtectedRoute requiredPermission="schedule.read.self"><MyMeetingHistoryDetail /></ProtectedRoute> },
             {
                 index: true,
                 element: <TeacherHome />
@@ -804,6 +811,8 @@ export const router = [
             </ProtectedRoute>
         ),
         children: [
+            { path: 'meeting-history', element: <ProtectedRoute requiredPermission="schedule.read.self"><MyMeetingHistory /></ProtectedRoute> },
+            { path: 'meeting-history/:id', element: <ProtectedRoute requiredPermission="schedule.read.self"><MyMeetingHistoryDetail /></ProtectedRoute> },
             {
                 path: 'attendance-points',
                 element: <AttendancePenaltyReport />

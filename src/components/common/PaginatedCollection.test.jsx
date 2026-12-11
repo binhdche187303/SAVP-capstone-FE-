@@ -64,3 +64,15 @@ test.each(['teacher', 'student'])('%s giữ nguyên danh sách hiện tại', ar
     expect(screen.getByText('Bản ghi 23', { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
 });
+
+
+test.each([0, 4, 10, 11])('hideSinglePage chỉ hiện phân trang khi cần: %i bản ghi', count => {
+    render(<List items={rows.slice(0, count)} hideSinglePage />);
+    if (count <= 10) {
+        expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Hiển thị/)).not.toBeInTheDocument();
+    } else {
+        expect(screen.getByRole('navigation', { name: 'Phân trang' })).toBeInTheDocument();
+        expect(screen.getByText('Hiển thị 1–10 / 11 bản ghi')).toBeInTheDocument();
+    }
+});

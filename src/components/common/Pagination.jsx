@@ -140,9 +140,9 @@ const PaginationControls = ({ currentPage: requestedPage = 1, totalPages: reques
     );
 };
 
-const RoutedPagination = props => {
+const RoutedPagination = ({ forceStandard = false, ...props }) => {
     const { pathname } = useLocation();
-    return <PaginationControls {...props} standard={STANDARD_AREAS.has(pathname.split('/')[1])} />;
+    return <PaginationControls {...props} standard={forceStandard || STANDARD_AREAS.has(pathname.split('/')[1])} />;
 };
 
 const Pagination = props => useInRouterContext()

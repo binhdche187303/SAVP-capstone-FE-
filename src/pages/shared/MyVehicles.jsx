@@ -128,7 +128,7 @@ const MyVehicles = () => {
 
     const MAX_VEHICLES = 3;
     const limitReached = vehicles.length >= MAX_VEHICLES;
-    const limitMessage = 'Bạn đã đăng ký đủ 3 xe (kể cả xe đang chờ duyệt). Muốn thay xe, hãy gửi yêu cầu sửa/xóa khi Admin mở thời gian chỉnh sửa, hoặc liên hệ Admin nếu gấp.';
+    const limitMessage = 'Bạn đã đăng ký đủ 3 xe. Muốn thay xe, hãy gửi yêu cầu sửa/xóa khi Admin mở thời gian chỉnh sửa, hoặc liên hệ Admin nếu gấp.';
 
     const editOpen = Boolean(
         editWindow?.enabled &&
@@ -253,7 +253,7 @@ const MyVehicles = () => {
                 vehicle_type: vehicleType,
                 note: trimmedNote || undefined,
             });
-            toast.success('Đã gửi đăng ký xe, chờ Admin duyệt.');
+            toast.success('Đăng ký xe thành công. Xe đã được kích hoạt.');
             setIsModalOpen(false);
             setCurrentVehicle(null);
             fetchVehicles();
@@ -374,7 +374,7 @@ const MyVehicles = () => {
                         <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Phương tiện cá nhân</h1>
                         <p className="text-slate-blue text-sm mt-1">
                             {canSelfRegister
-                                ? `Tối đa ${MAX_VEHICLES} xe, kể cả xe đang chờ duyệt. `
+                                ? `Tối đa ${MAX_VEHICLES} xe. Đăng ký mới được duyệt tự động. `
                                 : 'Tài khoản của bạn xem danh sách phương tiện đã được đăng ký. '}
                             {canSelfRegister && (
                                 editOpen
