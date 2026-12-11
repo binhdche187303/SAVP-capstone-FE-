@@ -70,7 +70,7 @@ test('personal cards filter actual categories and negative scores, keep totals, 
     expect(await screen.findByText('Đi trễ 12', { exact: true })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Vắng mặt', exact: true }));
     expect(await screen.findByText('Buổi vắng mặt')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
     expect(within(all).getByText('16', { exact: true })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Về sớm', exact: true }));
     expect(await screen.findByText('Buổi về sớm')).toBeInTheDocument();

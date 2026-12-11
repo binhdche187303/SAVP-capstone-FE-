@@ -35,7 +35,7 @@ describe('ReportViewer', () => {
         expect((await screen.findAllByText(def.kpis[0].label)).length).toBeGreaterThan(0);
         expect(screen.getAllByTestId('chart')).toHaveLength(2);
         def.columns.forEach((col) => expect(screen.getAllByText(col.label).length).toBeGreaterThan(0));
-        expect(screen.getByText(/Hiển thị 1–\d+ \//)).toBeInTheDocument();
+        expect(screen.getByRole('table')).toBeInTheDocument();
     });
 
     test('loại không tồn tại: hiện trang không tìm thấy', () => {
@@ -170,7 +170,7 @@ describe('ReportSchedules', () => {
         const notice = await screen.findByText(/Đã gửi thử "Sự kiện an ninh hằng ngày" tới 3 người nhận/);
         expect(notice).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Xem lịch sử gửi' })).toHaveAttribute('href', '/business-admin/report-schedules/runs');
-    });
+    }, 10000); // Tắt lịch + tải lại + gửi thử cần nhiều lượt API mock liên tiếp.
 });
 
 describe('ReportRuns', () => {
@@ -186,7 +186,8 @@ describe('ReportRuns', () => {
         expect(await screen.findByText('Hiển thị 11–20 / 40 lần chạy')).toBeInTheDocument();
         expect(rows()[0]).not.toHaveTextContent(firstRow);
         changeFilter(screen.getByLabelText('Trạng thái'), { target: { value: 'failed' } });
-        expect(await screen.findByText('Hiển thị 1–3 / 3 lần chạy')).toBeInTheDocument();
+        await waitFor(() => expect(rows()).toHaveLength(3));
+        expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
         expect(screen.getByText('Quá thời gian tạo file báo cáo')).toBeInTheDocument();
         fireEvent.click(screen.getAllByRole('button', { name: 'Gửi lại' })[0]);
         expect(await screen.findByText('Đã gửi lại')).toBeInTheDocument();

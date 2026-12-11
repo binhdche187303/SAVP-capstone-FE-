@@ -109,7 +109,8 @@ describe('VisitorDesk', () => {
         fireEvent.click(listRegion.getByRole('button', { name: 'Sau', exact: true }));
         expect(listRegion.getByText(new RegExp(`Hiển thị 11–.* / ${kpi('expected')} lượt khách`))).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Đang trong khuôn viên', exact: true }));
-        if (kpi('onSite')) expect(listRegion.getByText(new RegExp(`Hiển thị 1–.* / ${kpi('onSite')} lượt khách`))).toBeInTheDocument();
+        if (kpi('onSite') > 10) expect(listRegion.getByText(new RegExp(`Hiển thị 1–.* / ${kpi('onSite')} lượt khách`))).toBeInTheDocument();
+        else expect(listRegion.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
     });
 
     test('lọc theo tháng, nhập khoảng tùy chọn và kiểm tra ngày không hợp lệ', async () => {
@@ -312,7 +313,8 @@ describe('VisitorHistory', () => {
         fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2020-01-01' } });
         fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2020-01-07' } });
         expect(await screen.findByText('Không có lượt khách nào trong khoảng đã chọn')).toBeInTheDocument();
-        expect(screen.getByText('Hiển thị 0–0 / 0 lượt khách')).toBeInTheDocument();
+        expect(screen.queryByText('Hiển thị 0–0 / 0 lượt khách')).not.toBeInTheDocument();
+        expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
     });
 });
 

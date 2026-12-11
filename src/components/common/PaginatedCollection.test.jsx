@@ -24,7 +24,7 @@ test('trở về trang đầu khi bộ lọc trả tập bản ghi mới', () =>
     const { rerender } = render(<List />);
     fireEvent.click(screen.getByRole('button', { name: 'Sau', exact: true }));
     rerender(<List items={rows.filter(item => item.id > 15)} />);
-    expect(screen.getByText('Hiển thị 1–7 / 7 bản ghi')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
     expect(screen.getByText('Bản ghi 17', { exact: true })).toBeInTheDocument();
 });
 
@@ -32,8 +32,8 @@ test('khóa bộ điều khiển lúc tải và xử lý danh sách rỗng', () 
     const { rerender } = render(<List loading />);
     expect(screen.getByRole('button', { name: 'Sau', exact: true })).toBeDisabled();
     rerender(<List items={[]} />);
-    expect(screen.getByText('Hiển thị 0–0 / 0 bản ghi')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sau', exact: true })).toBeDisabled();
+    expect(screen.queryByText(/Hiển thị/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
 });
 
 test('dữ liệu trực tiếp thêm mới không đẩy người đang đọc về trang đầu', () => {

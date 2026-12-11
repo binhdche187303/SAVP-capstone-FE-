@@ -80,7 +80,7 @@ test('phân trang danh sách thực tế, đổi số dòng và trở về đầ
     expect(screen.queryByRole('combobox', { name: 'Số dòng/trang' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Sau', exact: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Đi muộn', exact: true }));
-    expect(screen.getByText('Hiển thị 1–6 / 6 môn học')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
 });
 
 test('không chèn lớp mẫu khi API đồng bộ không có dữ liệu', async () => {
@@ -88,6 +88,6 @@ test('không chèn lớp mẫu khi API đồng bộ không có dữ liệu', asy
     fetchTeacherClassAttendanceReport.mockResolvedValue({ rows: [], totals: {} });
     render(<MemoryRouter initialEntries={['/business-admin/class-attendance']}><ClassAttendanceAnalytics /></MemoryRouter>);
     expect(await screen.findByText('Chưa có lớp học thực tế đã đồng bộ phù hợp với bộ lọc hiện tại.')).toBeInTheDocument();
-    expect(screen.getByText('Hiển thị 0–0 / 0 môn học')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
     expect(screen.queryByText('Trí tuệ nhân tạo')).not.toBeInTheDocument();
 });

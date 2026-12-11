@@ -598,7 +598,7 @@ const MyVehicles = () => {
                                     );
                                 })}
                             </ul>
-                            <div data-pagination-footer="standard" className="camai-pagination-footer">
+                            {historyTotalPages > 1 && <div data-pagination-footer="standard" className="camai-pagination-footer">
                                 <div className="min-w-0 text-slate-blue font-medium">
                                     <span>Hiển thị {historyStart + 1}–{historyEnd} / {historyItems.length.toLocaleString('vi-VN')} yêu cầu</span>
                                 </div>
@@ -607,7 +607,7 @@ const MyVehicles = () => {
                                     totalPages={historyTotalPages}
                                     onPageChange={setHistoryPage}
                                 />
-                            </div>
+                            </div>}
                         </div>
                     );
                 })()}

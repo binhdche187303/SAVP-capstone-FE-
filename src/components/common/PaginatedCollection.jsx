@@ -7,7 +7,7 @@ const itemKey = item => Array.isArray(item) ? JSON.stringify(item[0]) : item && 
     ? item.id ?? item.userId ?? item.meetingId ?? item.studentId ?? item.zoneId ?? item.roomId ?? item.departmentId ?? item.deviceId ?? item.code ?? item.key ?? JSON.stringify(item)
     : item;
 
-const Collection = ({ standard, items, children, itemLabel = 'bản ghi', initialPageSize = 10, hideSinglePage = false, resetKey, revealAdded = false, activeIndex, loading = false, note, paginationTone }) => {
+const Collection = ({ standard, items, children, itemLabel = 'bản ghi', initialPageSize = 10, hideSinglePage = true, resetKey, revealAdded = false, activeIndex, loading = false, note, paginationTone }) => {
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(initialPageSize);
     const records = Array.isArray(items) ? items : [];

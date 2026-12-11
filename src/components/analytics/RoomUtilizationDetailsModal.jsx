@@ -137,10 +137,10 @@ const RoomUtilizationDetailsModal = ({ isOpen, onClose, rooms = [], periodLabel 
                     )}
                 </div>
 
-                <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-platinum-tint px-5 py-4 sm:px-6">
+                {totalPages > 1 && <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-platinum-tint px-5 py-4 sm:px-6">
                     <p className="text-xs font-medium text-slate-blue">Hiển thị {pageRooms.length} / {filteredRooms.length.toLocaleString('vi-VN')} phòng</p>
                     <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
-                </footer>
+                </footer>}
             </section>
         </div>,
         document.body,
