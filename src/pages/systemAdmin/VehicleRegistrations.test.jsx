@@ -1,19 +1,84 @@
 import { changeFilter } from '../../testUtils/filterSelection';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import VehicleRegistrations from './VehicleRegistrations';
-import { getAdminVehicleRegistrations, getUsers } from '../../service/sysAdminServices';
+import { getAdminVehicleRegistrations, getUsers, getPendingVehicleApprovals, bulkReviewVehicles, reviewVehicleRegistration } from '../../service/sysAdminServices';
+import { getVehicleEditWindow } from '../../service/anprService';
 
 jest.mock('../../service/sysAdminServices', () => ({
     getAdminVehicleRegistrations: jest.fn(), getUsers: jest.fn(), getUserById: jest.fn(),
+    getPendingVehicleApprovals: jest.fn(), bulkReviewVehicles: jest.fn(),
+    reviewVehicleRegistration: jest.fn(), reviewVehicleChange: jest.fn(),
 }));
+jest.mock('../../service/anprService', () => ({ getVehicleEditWindow: jest.fn() }));
 jest.mock('../../components/common/UserAvatar', () => () => <span>Ảnh chủ xe</span>);
 
 beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
     getUsers.mockResolvedValue({ success: true, data: [] });
+    getPendingVehicleApprovals.mockResolvedValue({ success: true, data: { registrations: [], changes: [] } });
+    getVehicleEditWindow.mockResolvedValue({ success: true, data: { enabled: false } });
     getAdminVehicleRegistrations.mockImplementation(async filters => ({
         success: true, data: [], meta: { page: filters.page, total: 21, totalPages: 3 },
     }));
+});
+
+test('Duyệt tất cả mở popup tóm tắt và chỉ gọi API sau xác nhận', async () => {
+    localStorage.setItem('user', JSON.stringify({ permissions: ['anpr.vehicle.admin_register'] }));
+    getPendingVehicleApprovals.mockResolvedValue({ success: true, data: {
+        registrations: [{ id: 'v1', full_name: 'Giảng viên A', plate_raw: '30A-12345' }], changes: [],
+    } });
+    bulkReviewVehicles.mockResolvedValue({ success: true, data: [{ id: 'v1', success: true }] });
+    render(<VehicleRegistrations />);
+    fireEvent.click(screen.getByText('Duyệt đăng ký và thay đổi xe'));
+    expect(await screen.findByText('1 đăng ký, 0 thay đổi đang chờ')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Từ chối' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Duyệt tất cả' }));
+    const dialog = screen.getByRole('dialog', { name: 'Xác nhận duyệt hàng loạt' });
+    expect(dialog).toHaveTextContent('Giảng viên A');
+    expect(dialog).toHaveTextContent('1 đăng ký mới, 0 sửa và 0 xóa');
+    expect(bulkReviewVehicles).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Xác nhận duyệt 1 yêu cầu' })); });
+    await waitFor(() => expect(bulkReviewVehicles).toHaveBeenCalledWith({ ids: ['v1'], decision: 'approved' }));
+});
+
+test('Từ chối bắt buộc ghi lý do và gửi lý do lên API', async () => {
+    localStorage.setItem('user', JSON.stringify({ permissions: ['anpr.vehicle.admin_register'] }));
+    getPendingVehicleApprovals.mockResolvedValue({ success: true, data: {
+        registrations: [{ id: 'v1', full_name: 'Giảng viên A', plate_raw: '30A-12345' }], changes: [],
+    } });
+    reviewVehicleRegistration.mockResolvedValue({ success: true });
+    render(<VehicleRegistrations />);
+    fireEvent.click(screen.getByText('Duyệt đăng ký và thay đổi xe'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Từ chối' }));
+    const confirm = screen.getByRole('button', { name: 'Xác nhận từ chối' });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Lý do từ chối'), { target: { value: '  Biển không khớp giấy tờ ' } });
+    await act(async () => { fireEvent.click(confirm); });
+    await waitFor(() => expect(reviewVehicleRegistration).toHaveBeenCalledWith('v1', { decision: 'rejected', comment: 'Biển không khớp giấy tờ' }));
+});
+
+test('lịch sửa xe dùng bộ chọn ngày chung của hệ thống', async () => {
+    localStorage.setItem('user', JSON.stringify({ permissions: ['anpr.vehicle.admin_register'] }));
+    render(<VehicleRegistrations />);
+    fireEvent.click(screen.getByText('Duyệt đăng ký và thay đổi xe'));
+    expect(screen.getByText('Lịch sửa thông tin xe')).toHaveClass('text-sm');
+    expect(screen.getByText('Lịch sửa thông tin xe')).not.toHaveClass('border');
+    const from = screen.getAllByPlaceholderText('dd/MM/yyyy')[0];
+    fireEvent.click(from);
+    await waitFor(() => expect(document.querySelector('.camai-filter-calendar')).toBeInTheDocument());
+});
+
+test('trạng thái inactive hiển thị tiếng Việt và lọc được', async () => {
+    getAdminVehicleRegistrations.mockImplementation(async filters => ({
+        success: true,
+        data: [{ id: 'inactive-1', plate_number: '29B176543', vehicle_type: 'motorbike', status: 'inactive' }],
+        meta: { page: filters.page, total: 1, totalPages: 1 },
+    }));
+    render(<VehicleRegistrations />);
+    await waitFor(() => expect(screen.getAllByText('Không hoạt động').length).toBeGreaterThan(1));
+    changeFilter(screen.getByLabelText('Trạng thái'), { target: { value: 'inactive' } });
+    await waitFor(() => expect(getAdminVehicleRegistrations).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'inactive' })));
 });
 
 const loaded = () => waitFor(() => expect(screen.getByRole('button', { name: '2' })).toBeEnabled());

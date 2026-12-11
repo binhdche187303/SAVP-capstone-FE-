@@ -6,6 +6,7 @@ import './VehicleRegistrations.css';
 import StatisticGrid from '../../components/common/StatisticGrid';
 import StatisticCard, { statisticTone } from '../../components/common/StatisticCard';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
+import DateInput from '../../components/common/DateInput';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
 import { AlertTriangle, Briefcase, Car, CheckCircle2, Filter, Mail, Phone, Search, User, Users, X, XCircle, ChevronDown,  RefreshCw, ScanSearch, Pencil, PauseCircle, PlayCircle, Trash2 } from 'lucide-react';
@@ -16,15 +17,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import {
     getAdminVehicleRegistrations,
-    updateAdminVehicleRegistration,
-    updateAdminVehicleRegistrationStatus,
-    deleteAdminVehicleRegistration,
+    getPendingVehicleApprovals,
+    bulkReviewVehicles,
+    reviewVehicleRegistration,
+    reviewVehicleChange,
+    updateVehicleEditWindow,
+    emergencyVehicleChange,
+    emergencyVehicleDelete,
     getUserById,
     resyncVehicleRegistration,
     resyncAllVehicleRegistrations,
     reconcileHgvisionPlates,
 } from '../../service/sysAdminServices';
 import { HGV_SYNC, HGV_RESYNCABLE, resyncTitle } from '../../utils/hgvisionSync';
+import { getVehicleEditWindow } from '../../service/anprService';
 import { hasPermission } from '../../utils/permissionUtils';
 import toast from '../../utils/toast';
 
@@ -44,6 +50,9 @@ const VEHICLE_META = {
 const STATUS_META = {
     active:   { label: 'Hoạt động', cls: 'text-emerald-700 bg-emerald-50 border-emerald-200', dot: 'bg-emerald-500' },
     disabled: { label: 'Vô hiệu',   cls: 'text-red-700 bg-red-50 border-red-200',             dot: 'bg-red-500' },
+    inactive: { label: 'Không hoạt động', cls: 'text-slate-700 bg-slate-50 border-slate-200', dot: 'bg-slate-400' },
+    pending:  { label: 'Chờ duyệt', cls: 'text-amber-700 bg-amber-50 border-amber-200', dot: 'bg-amber-500' },
+    rejected: { label: 'Từ chối', cls: 'text-red-700 bg-red-50 border-red-200', dot: 'bg-red-500' },
 };
 
 // DB lưu chữ thường (car/motorbike); 'motorcycle' là tên khác của xe máy.
@@ -71,6 +80,11 @@ const formatDateTime = (iso) => {
         date: d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }),
         time: d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
     };
+};
+const toLocalInput = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 
 // ─── stat card ─────────────────────────────────────────────────────────────
@@ -111,6 +125,83 @@ const VehicleRegistrations = () => {
     const [draft, setDraft] = useState(null);
     const [saving, setSaving] = useState(false);
     const [actionError, setActionError] = useState('');
+    const [actionReason, setActionReason] = useState('');
+    const [approvals, setApprovals] = useState({ registrations: [], changes: [] });
+    const [editWindow, setEditWindow] = useState({ enabled: false, starts_at: '', ends_at: '' });
+    const [approvalBusy, setApprovalBusy] = useState(false);
+    const [bulkReviewItems, setBulkReviewItems] = useState(null);
+    const [approvalLoadError, setApprovalLoadError] = useState('');
+    const [rejectItem, setRejectItem] = useState(null);
+    const [rejectReason, setRejectReason] = useState('');
+
+    const reloadApprovals = useCallback(async () => {
+        try {
+            const res = await getPendingVehicleApprovals();
+            setApprovals(res?.data || { registrations: [], changes: [] });
+            setApprovalLoadError('');
+        } catch (err) { setApprovalLoadError('Không tải được yêu cầu xe. Vui lòng thử lại.'); }
+    }, []);
+    useEffect(() => {
+        if (!canSync) return;
+        reloadApprovals();
+        getVehicleEditWindow().then(res => {
+            const w = res?.data;
+            if (w) setEditWindow({ enabled: !!w.enabled, starts_at: toLocalInput(w.starts_at).slice(0, 10), ends_at: toLocalInput(w.ends_at).slice(0, 10) });
+        }).catch(() => setApprovalLoadError('Không tải được cấu hình thời gian sửa xe.'));
+    }, [canSync, reloadApprovals]);
+
+    const submitReject = async () => {
+        const comment = rejectReason.trim();
+        if (!comment) { toast.error('Cần ghi lý do từ chối'); return; }
+        setApprovalBusy(true);
+        try {
+            const payload = { decision: 'rejected', comment };
+            if (rejectItem.kind === 'register') await reviewVehicleRegistration(rejectItem.id, payload);
+            else await reviewVehicleChange(rejectItem.id, payload);
+            toast.success('Đã từ chối và gửi lý do cho người đăng ký');
+            setRejectItem(null);
+            setRejectReason('');
+            await Promise.all([reloadApprovals(), fetchRegistrations(filters, true)]);
+        } catch {
+            // request.js đã hiển thị lỗi
+        } finally {
+            setApprovalBusy(false);
+        }
+    };
+
+    const reviewAll = async () => {
+        const ids = (bulkReviewItems || []).map(r => r.id);
+        if (!ids.length) return;
+        setApprovalBusy(true);
+        try {
+            const results = [];
+            for (let i = 0; i < ids.length; i += 100) {
+                const res = await bulkReviewVehicles({ ids: ids.slice(i, i + 100), decision: 'approved' });
+                results.push(...(res?.data || []));
+            }
+            const failed = results.filter(r => !r.success);
+            toast[failed.length ? 'error' : 'success'](failed.length ? `${failed.length} yêu cầu chưa duyệt được.` : 'Đã duyệt tất cả yêu cầu.');
+            setBulkReviewItems(null);
+            await Promise.all([reloadApprovals(), fetchRegistrations(filters, true)]);
+        } catch (err) { toast.error(err?.message || 'Không duyệt được hàng loạt.'); }
+        finally { setApprovalBusy(false); }
+    };
+
+    const saveWindow = async () => {
+        try {
+            const enabled = Boolean(editWindow.starts_at && editWindow.ends_at);
+            if (Boolean(editWindow.starts_at) !== Boolean(editWindow.ends_at) || (enabled && new Date(editWindow.starts_at) > new Date(editWindow.ends_at))) {
+                toast.error('Chọn khoảng thời gian bắt đầu và kết thúc hợp lệ.');
+                return;
+            }
+            await updateVehicleEditWindow({
+                enabled,
+                starts_at: editWindow.starts_at ? new Date(`${editWindow.starts_at}T00:00:00`).toISOString() : undefined,
+                ends_at: editWindow.ends_at ? new Date(`${editWindow.ends_at}T23:59:59.999`).toISOString() : undefined,
+            });
+            toast.success(enabled ? 'Đã mở lịch sửa và gửi thông báo.' : 'Đã tắt lịch sửa.');
+        } catch (err) { toast.error(err?.message || 'Không lưu được thời gian sửa.'); }
+    };
 
     function openAction(kind, registration) {
         const status = registration.status === 'active' ? 'disabled' : 'active';
@@ -122,6 +213,7 @@ const VehicleRegistrations = () => {
             note: registration.note || '',
         });
         setActionError('');
+        setActionReason('');
     }
 
     // ── data fetch ──────────────────────────────────────────────────────────
@@ -160,11 +252,15 @@ const VehicleRegistrations = () => {
         setActionError('');
         const { kind, registration, status } = action;
         try {
-            const result = kind === 'edit'
-                ? await updateAdminVehicleRegistration(registration.id, { ...draft, plate_raw: draft.plate_raw.trim() })
-                : kind === 'delete'
-                    ? await deleteAdminVehicleRegistration(registration.id)
-                    : await updateAdminVehicleRegistrationStatus(registration.id, status);
+            const data = {
+                action: kind === 'edit' ? 'update' : kind === 'delete' ? 'delete' : 'status',
+                reason: actionReason,
+                ...(kind === 'edit' ? { ...draft, plate_raw: draft.plate_raw.trim() } : {}),
+                ...(kind === 'status' ? { new_status: status } : {}),
+            };
+            const result = kind === 'delete'
+                ? await emergencyVehicleDelete(registration.id, data)
+                : await emergencyVehicleChange(registration.id, data);
             if (result?.success === false) throw new Error(result.message);
             setAction(null);
             await fetchRegistrations(filters, true);
@@ -187,13 +283,13 @@ const VehicleRegistrations = () => {
             const res = await resyncAllVehicleRegistrations();
             const d = res?.data;
             if (!res?.success) {
-                setError(res?.message || 'Không đồng bộ được sang HGVision.');
+                setError(res?.message || 'Không đồng bộ được sang hệ thống nhận diện.');
             } else if (!d?.enabled) {
-                toast.info('Hệ thống chưa dùng HGVision (CAMERA_PROVIDER khác hgvision).');
+                toast.info('Hệ thống chưa dùng hệ thống nhận diện (CAMERA_PROVIDER khác hgvision).');
             } else if (d.total === 0) {
-                toast.success('Mọi xe đăng ký đều đã đồng bộ HGVision.');
+                toast.success('Mọi xe đăng ký đều đã đồng bộ hệ thống nhận diện.');
             } else {
-                const parts = [`Đã đồng bộ ${d.synced}/${d.total} xe sang HGVision`];
+                const parts = [`Đã đồng bộ ${d.synced}/${d.total} xe sang hệ thống nhận diện`];
                 if (d.failed) parts.push(`${d.failed} lỗi`);
                 if (d.pending) parts.push(`${d.pending} chưa ghi (cờ ghi đang tắt)`);
                 if (d.remaining) parts.push(`còn ${d.remaining} xe — bấm lại để đẩy tiếp`);
@@ -207,16 +303,16 @@ const VehicleRegistrations = () => {
         }
     };
 
-    // Đối soát ngay SAVP ↔ HGVision (job tự chạy định kỳ; nút này để khỏi chờ).
+    // Đối soát ngay SAVP ↔ hệ thống nhận diện (job tự chạy định kỳ; nút này để khỏi chờ).
     const handleReconcile = async () => {
         setReconciling(true);
         try {
             const res = await reconcileHgvisionPlates();
             const d = res?.data;
             if (!res?.success) {
-                setError(res?.message || 'Không đối soát được với HGVision.');
+                setError(res?.message || 'Không đối soát được với hệ thống nhận diện.');
             } else if (!d?.enabled) {
-                toast.info('Hệ thống chưa dùng HGVision (CAMERA_PROVIDER khác hgvision).');
+                toast.info('Hệ thống chưa dùng hệ thống nhận diện (CAMERA_PROVIDER khác hgvision).');
             } else if (d.busy) {
                 toast.info('Đang đối soát, vui lòng chờ chút rồi thử lại.');
             } else if (d.aborted) {
@@ -229,7 +325,7 @@ const VehicleRegistrations = () => {
                 if (d.mismatched) parts.push(`${d.mismatched} biển lệch với hệ thống nhận diện`);
                 if (d.missing) parts.push(`${d.missing} biển bị xoá chưa khôi phục (cờ ghi đang tắt)`);
                 if (d.failed) parts.push(`${d.failed} lỗi`);
-                if (!parts.length) toast.success(`Đã đối soát ${d.checked} biển — khớp với HGVision.`);
+                if (!parts.length) toast.success(`Đã đối soát ${d.checked} biển — khớp với hệ thống nhận diện.`);
                 else (d.mismatched || d.missing || d.failed ? toast.warning : toast.success)(`Đối soát xong: ${parts.join(', ')}.`);
             }
             fetchRegistrations(filters, true);
@@ -246,9 +342,9 @@ const VehicleRegistrations = () => {
             const res = await resyncVehicleRegistration(reg.id);
             const status = res?.data?.hgvision_sync_status;
             if (!res?.success) {
-                setError(res?.message || 'Không đồng bộ được sang HGVision.');
+                setError(res?.message || 'Không đồng bộ được sang hệ thống nhận diện.');
             } else if (status !== 'synced') {
-                setError(res?.data?.hgvision_sync_error || HGV_SYNC[status]?.text || 'Chưa đồng bộ được sang HGVision.');
+                setError(res?.data?.hgvision_sync_error || HGV_SYNC[status]?.text || 'Chưa đồng bộ được sang hệ thống nhận diện.');
             }
             fetchRegistrations(filters, true);
         } catch (err) {
@@ -311,7 +407,7 @@ const VehicleRegistrations = () => {
         (f) => getAdminVehicleRegistrations(Object.fromEntries(Object.entries({ ...f, page: 1, limit: 1 }).filter(([, v]) => v !== '' && v != null))).then(totalOf),
         [],
     );
-    const statusCounts = useFacetCounts(filters, 'status', ['active', 'disabled'], countTotal);
+    const statusCounts = useFacetCounts(filters, 'status', ['active', 'disabled', 'inactive', 'pending', 'rejected'], countTotal);
     const vehicleTypeCounts = useFacetCounts(filters, 'vehicleType', ['car', 'motorbike'], countTotal);
 
     const handleFilterChange = (key, value) => setFilters(prev => ({ ...prev, [key]: value, ...(key !== 'page' ? { page: 1 } : {}) }));
@@ -344,17 +440,17 @@ const VehicleRegistrations = () => {
                                 onClick={handleResyncAll}
                                 disabled={bulkSyncing}
                                 className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-2 px-3 sm:px-4 rounded-xl border border-platinum-tint bg-white text-sm font-bold text-midnight-indigo hover:bg-cloud-mist/40 transition-colors disabled:opacity-50"
-                                title="Đẩy các xe chưa đồng bộ sang HGVision (Bình thường, chủ xe theo tài khoản)"
+                                title="Đẩy các xe chưa đồng bộ sang hệ thống nhận diện (Bình thường, chủ xe theo tài khoản)"
                             >
                                 <RefreshCw className={`w-4 h-4 ${bulkSyncing ? 'animate-spin' : ''}`} />
-                                Đồng bộ HGVision
+                                Đồng bộ nhận diện
                             </button>
                             <button
                                 type="button"
                                 onClick={handleReconcile}
                                 disabled={reconciling}
                                 className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-2 px-3 sm:px-4 rounded-xl border border-platinum-tint bg-white text-sm font-bold text-midnight-indigo hover:bg-cloud-mist/40 transition-colors disabled:opacity-50"
-                                title="So danh sách biển với HGVision: khôi phục biển bị xoá, báo biển lệch, xoá biển thừa (tự chạy mỗi 15 phút)"
+                                title="So danh sách biển với hệ thống nhận diện: khôi phục biển bị xoá, báo biển lệch, xoá biển thừa (tự chạy mỗi 15 phút)"
                             >
                                 <ScanSearch className={`w-4 h-4 ${reconciling ? 'animate-pulse' : ''}`} />
                                 Đối soát ngay
@@ -383,6 +479,11 @@ const VehicleRegistrations = () => {
                     hint={pageOnlyHint} title="Tìm xe theo tên hoặc email chủ xe"
                     onClick={() => searchInputRef.current?.focus()} />
             </StatisticGrid>
+            <div role="group" aria-label="Khác" className="flex flex-wrap items-center gap-2 rounded-2xl border border-platinum-tint bg-white px-4 py-3 text-xs shadow-sm">
+                <span className="font-bold uppercase text-slate-blue">Khác:</span>
+                <button type="button" aria-pressed={filters.status === 'pending'} onClick={() => handleFilterChange('status', filters.status === 'pending' ? '' : 'pending')} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-semibold text-amber-800 ${filters.status === 'pending' ? 'border-action-blue ring-1 ring-action-blue' : 'border-amber-200'}`}><span className="h-2 w-2 rounded-full bg-amber-500" />Chờ duyệt <span className="rounded-full bg-amber-50 px-1.5">{statusCounts?.pending ?? 0}</span></button>
+                <button type="button" aria-pressed={filters.status === 'inactive'} onClick={() => handleFilterChange('status', filters.status === 'inactive' ? '' : 'inactive')} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-semibold text-slate-700 ${filters.status === 'inactive' ? 'border-action-blue ring-1 ring-action-blue' : 'border-slate-200'}`}><span className="h-2 w-2 rounded-full bg-slate-400" />Không hoạt động <span className="rounded-full bg-slate-50 px-1.5">{statusCounts?.inactive ?? 0}</span></button>
+            </div>
 
             {/* ── Error ── */}
             <AnimatePresence>
@@ -425,6 +526,9 @@ const VehicleRegistrations = () => {
                             <option value="">Tất cả trạng thái</option>
                             <option value="active">Hoạt động</option>
                             <option value="disabled">Vô hiệu</option>
+                            <option value="inactive">Không hoạt động</option>
+                            <option value="pending">Chờ duyệt</option>
+                            <option value="rejected">Từ chối</option>
                         </FilterMultiSelect>
                     </div></FilterField>
 
@@ -443,6 +547,30 @@ const VehicleRegistrations = () => {
                     </div></FilterField>
                 </div>
             </FilterBar>
+
+            {canSync && <details className="vehicle-approval-compact group rounded-2xl border border-platinum-tint bg-white shadow-sm">
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-bold text-midnight-indigo [&::-webkit-details-marker]:hidden">
+                    <span data-ui-text="badge" className="rounded-full bg-blue-50 px-3 py-1 text-action-blue">Duyệt đăng ký và thay đổi xe</span>
+                    <span data-ui-text="badge" className="rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-700">{approvals.registrations.length + approvals.changes.length} chờ duyệt</span>
+                    <ChevronDown className="ml-auto h-4 w-4 text-slate-blue transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="space-y-5 border-t border-platinum-tint px-5 py-5">
+                    {approvalLoadError && <p role="alert" className="text-sm text-red-700">{approvalLoadError}</p>}
+                    <p className="text-sm font-semibold text-midnight-indigo">Lịch sửa thông tin xe</p>
+                    <div className="flex flex-wrap items-end gap-4">
+                        <label className="vehicle-approval-date-field text-xs font-bold uppercase text-action-blue">Từ ngày <DateInput type="date" className="mt-1.5 w-full rounded-xl border border-platinum-tint bg-cloud-mist px-3 py-2.5 text-sm font-medium normal-case text-midnight-indigo" value={editWindow.starts_at} onChange={e => setEditWindow({ ...editWindow, starts_at: e.target.value })} /></label>
+                        <label className="vehicle-approval-date-field text-xs font-bold uppercase text-action-blue">Đến ngày <DateInput type="date" className="mt-1.5 w-full rounded-xl border border-platinum-tint bg-cloud-mist px-3 py-2.5 text-sm font-medium normal-case text-midnight-indigo" value={editWindow.ends_at} onChange={e => setEditWindow({ ...editWindow, ends_at: e.target.value })} /></label>
+                        <button type="button" className="min-h-11 rounded-xl bg-action-blue px-4 text-sm font-bold text-white transition-colors hover:bg-glacier-blue" onClick={saveWindow}>Lưu và thông báo</button>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-platinum-tint pt-4 text-sm"><span className="font-semibold text-slate-blue">{approvals.registrations.length} đăng ký, {approvals.changes.length} thay đổi đang chờ</span><button type="button" disabled={approvalBusy || (!approvals.registrations.length && !approvals.changes.length)} onClick={() => setBulkReviewItems([...approvals.registrations.map(r => ({ ...r, kind: 'register' })), ...approvals.changes.map(r => ({ ...r, kind: 'change' }))])} className="rounded-xl bg-action-blue px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-glacier-blue disabled:cursor-not-allowed disabled:opacity-50">Duyệt tất cả</button></div>
+                    {(approvals.registrations.length + approvals.changes.length) > 0 && <ul className="max-h-72 space-y-2 overflow-y-auto rounded-xl border border-platinum-tint p-3 text-sm">
+                        {[...approvals.registrations.map(r => ({ ...r, kind: 'register' })), ...approvals.changes.map(r => ({ ...r, kind: 'change' }))].map(r => <li key={`${r.kind}-${r.id}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-platinum-tint pb-2 last:border-0 last:pb-0">
+                            <span className="text-midnight-indigo"><strong>{r.full_name || r.user_id || 'Xe nhà trường'}</strong> · {r.kind === 'register' ? 'Đăng ký' : r.action === 'delete' ? 'Xóa' : 'Sửa'} · {r.plate_raw || r.current_plate_raw}{r.proposed_plate_raw && ` → ${r.proposed_plate_raw}`}{r.reason && <span className="block text-slate-blue">Lý do: {r.reason}</span>}</span>
+                            <button type="button" disabled={approvalBusy} onClick={() => { setRejectReason(''); setRejectItem(r); }} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Từ chối</button>
+                        </li>)}
+                    </ul>}
+                </div>
+            </details>}
 
             {/* ── Table ── */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
@@ -655,6 +783,46 @@ const VehicleRegistrations = () => {
                      onPageSizeChange={size => { setFilters(previous => ({ ...previous, limit: size, page: 1 })); }} /></PaginationRegion>}
             </div>
 
+            {bulkReviewItems && <SimpleModal
+                isOpen
+                size="md"
+                title="Xác nhận duyệt hàng loạt"
+                onClose={() => { if (!approvalBusy) setBulkReviewItems(null); }}
+                footer={<>
+                    <button type="button" className="rounded-xl border border-platinum-tint px-4 py-2" disabled={approvalBusy} onClick={() => setBulkReviewItems(null)}>Hủy</button>
+                    <button type="button" className="rounded-xl bg-green-700 px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={approvalBusy} onClick={reviewAll}>{approvalBusy ? 'Đang duyệt…' : `Xác nhận duyệt ${bulkReviewItems.length} yêu cầu`}</button>
+                </>}
+            >
+                <div className="space-y-3 text-sm text-midnight-indigo">
+                    <p>Bạn sắp duyệt <strong>{bulkReviewItems.length} yêu cầu</strong>: {bulkReviewItems.filter(r => r.kind === 'register').length} đăng ký mới, {bulkReviewItems.filter(r => r.kind === 'change' && r.action === 'update').length} sửa và {bulkReviewItems.filter(r => r.kind === 'change' && r.action === 'delete').length} xóa.</p>
+                    <p className="text-slate-blue">Sau khi xác nhận, các thay đổi được áp dụng ngay cho từng xe được duyệt.</p>
+                    <ul className="max-h-64 space-y-2 overflow-y-auto rounded-xl border border-platinum-tint p-3">
+                        {bulkReviewItems.map(r => <li key={r.id} className="border-b border-platinum-tint pb-2 last:border-0 last:pb-0">
+                            <strong>{r.full_name || r.user_id || 'Xe nhà trường'}</strong> · {r.kind === 'register' ? 'Đăng ký' : r.action === 'delete' ? 'Xóa' : 'Sửa'} · {r.plate_raw || r.current_plate_raw}
+                            {r.proposed_plate_raw && ` → ${r.proposed_plate_raw}`}{r.reason && <span className="block text-slate-blue">Lý do: {r.reason}</span>}
+                        </li>)}
+                    </ul>
+                </div>
+            </SimpleModal>}
+
+            {rejectItem && <SimpleModal
+                isOpen
+                size="sm"
+                title="Từ chối yêu cầu"
+                onClose={() => { if (!approvalBusy) setRejectItem(null); }}
+                footer={<>
+                    <button type="button" className="rounded-xl border border-platinum-tint px-4 py-2" disabled={approvalBusy} onClick={() => setRejectItem(null)}>Hủy</button>
+                    <button type="button" className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={approvalBusy || !rejectReason.trim()} onClick={submitReject}>{approvalBusy ? 'Đang gửi…' : 'Xác nhận từ chối'}</button>
+                </>}
+            >
+                <div className="space-y-3 text-sm text-midnight-indigo">
+                    <p><strong>{rejectItem.full_name || rejectItem.user_id || 'Xe nhà trường'}</strong> · {rejectItem.kind === 'register' ? 'Đăng ký' : rejectItem.action === 'delete' ? 'Xóa' : 'Sửa'} · {rejectItem.plate_raw || rejectItem.current_plate_raw}</p>
+                    <label className="block text-xs font-bold uppercase text-action-blue">Lý do từ chối (bắt buộc, gửi cho người đăng ký)
+                        <textarea aria-label="Lý do từ chối" maxLength={500} rows={3} value={rejectReason} onChange={e => setRejectReason(e.target.value)} className="mt-1.5 w-full rounded-xl border border-platinum-tint bg-cloud-mist px-3 py-2 text-sm font-medium normal-case text-midnight-indigo" />
+                    </label>
+                </div>
+            </SimpleModal>}
+
             {action && (
                 <SimpleModal
                     isOpen
@@ -671,6 +839,7 @@ const VehicleRegistrations = () => {
                     }
                 >
                     <form id="vehicle-registration-action" onSubmit={submitAction} className="space-y-4">
+                        <label className="block font-semibold">Lý do chỉnh sửa khẩn cấp *<textarea required maxLength={500} value={actionReason} onChange={e => setActionReason(e.target.value)} className="mt-1 w-full rounded-xl border border-platinum-tint p-2" /></label>
                         {action.kind === 'edit' ? (
                             <>
                                 <label className="block font-semibold">

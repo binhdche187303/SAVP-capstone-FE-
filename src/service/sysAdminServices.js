@@ -837,3 +837,11 @@ export const updateAdminVehicleRegistrationStatus = (id, status) =>
 
 export const deleteAdminVehicleRegistration = (id) =>
     dele(`/anpr/admin/vehicle-registrations/${id}`);
+
+export const getPendingVehicleApprovals = () => get('/anpr/admin/vehicle-approvals', { skipToast: true });
+export const reviewVehicleRegistration = (id, data) => post(`/anpr/admin/vehicle-registrations/${id}/review`, data);
+export const reviewVehicleChange = (id, data) => post(`/anpr/admin/vehicle-change-requests/${id}/review`, data);
+export const bulkReviewVehicles = (data) => post('/anpr/admin/vehicle-approvals/bulk', data);
+export const updateVehicleEditWindow = (data) => patch('/anpr/admin/vehicle-edit-window', data);
+export const emergencyVehicleChange = (id, data) => post(`/anpr/admin/vehicle-registrations/${id}/emergency-change`, data);
+export const emergencyVehicleDelete = (id, data) => post(`/anpr/admin/vehicle-registrations/${id}/emergency-delete`, data);

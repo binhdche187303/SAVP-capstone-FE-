@@ -8,15 +8,20 @@ import React, { useState, useEffect } from 'react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import toast from '../../utils/toast';
 import { HGV_SYNC } from '../../utils/hgvisionSync';
-import { getMyVehicles, createMyVehicle, updateMyVehicle, toggleMyVehicleStatus, deleteMyVehicle } from '../../service/anprService';
+import { getMyVehicles, createMyVehicle, getVehicleEditWindow, getMyVehicleChangeRequests, requestMyVehicleChange } from '../../service/anprService';
 
 const MyVehicles = () => {
+    const account = (() => { try { return JSON.parse(localStorage.getItem('user') || 'null'); } catch { return null; } })();
+    const canSelfRegister = (account?.roles || []).some(role => ['TEACHER', 'STUDENT', 'EMPLOYEE'].includes(String(typeof role === 'string' ? role : role?.roleCode || role?.role_code || '').toUpperCase()));
     const [vehicles, setVehicles] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [currentVehicle, setCurrentVehicle] = useState(null);
     const [confirm, setConfirm] = useState(null);
+    const [editWindow, setEditWindow] = useState(null);
+    const [changeRequests, setChangeRequests] = useState([]);
+    const [reason, setReason] = useState('');
 
     // Form state
     const [plateNumber, setPlateNumber] = useState('');
@@ -25,6 +30,8 @@ const MyVehicles = () => {
 
     useEffect(() => {
         fetchVehicles();
+        getVehicleEditWindow().then(res => setEditWindow(res?.data)).catch(() => {});
+        getMyVehicleChangeRequests().then(res => setChangeRequests(res?.data || [])).catch(() => {});
     }, []);
 
     const fetchVehicles = async () => {
@@ -34,7 +41,7 @@ const MyVehicles = () => {
             if (res && res.success && res.data) {
                 const normalized = (res.data || []).map(v => ({
                     ...v,
-                    status: (v.status === 'active' || v.status === 'ACTIVE') ? 'active' : 'disabled'
+                    status: String(v.status || '').toLowerCase()
                 }));
                 setVehicles(normalized);
             } else {
@@ -46,6 +53,18 @@ const MyVehicles = () => {
         } finally {
             setLoading(false);
         }
+    };
+
+    const MAX_VEHICLES = 3;
+    const limitReached = vehicles.length >= MAX_VEHICLES;
+    const limitMessage = 'Bạn đã đăng ký đủ 3 xe (kể cả xe đang chờ duyệt). Muốn thay xe, hãy gửi yêu cầu sửa/xóa khi Admin mở thời gian chỉnh sửa, hoặc liên hệ Admin nếu gấp.';
+
+    const handleRegisterClick = () => {
+        if (limitReached) {
+            toast.warning(limitMessage);
+            return;
+        }
+        handleOpenModal();
     };
 
     const handleOpenModal = (vehicle = null) => {
@@ -61,6 +80,7 @@ const MyVehicles = () => {
             setNote('');
         }
         setIsModalOpen(true);
+        setReason('');
     };
 
     const handleCloseModal = () => {
@@ -73,14 +93,12 @@ const MyVehicles = () => {
         const payload = { plate_raw: plateNumber, vehicle_type: vehicleType, note };
         try {
             if (currentVehicle) {
-                const res = await updateMyVehicle(currentVehicle.id, payload);
-                const newPlate = res?.data?.plate_number;
-                toast.success(newPlate && newPlate !== currentVehicle.plate_number
-                    ? `Đã đổi biển số sang ${newPlate}.`
-                    : 'Đã cập nhật phương tiện.');
+                await requestMyVehicleChange(currentVehicle.id, { ...payload, action: 'update', reason });
+                toast.success('Đã gửi yêu cầu sửa xe, chờ Admin duyệt.');
+                getMyVehicleChangeRequests().then(res => setChangeRequests(res?.data || []));
             } else {
                 await createMyVehicle(payload);
-                toast.success('Đã đăng ký phương tiện.');
+                toast.success('Đã gửi đăng ký xe, chờ Admin duyệt.');
             }
             handleCloseModal();
             fetchVehicles();
@@ -90,22 +108,16 @@ const MyVehicles = () => {
         }
     };
 
-    const handleToggleStatus = async (vehicle) => {
-        try {
-            const newStatus = vehicle.status === 'active' ? 'disabled' : 'active';
-            await toggleMyVehicleStatus(vehicle.id, { status: newStatus });
-            fetchVehicles();
-        } catch (err) {
-            toast.error('Lỗi thay đổi trạng thái phương tiện.');
-        }
-    };
-
     const handleDelete = (id) => {
+        const enteredReason = window.prompt('Nhập lý do đề nghị xóa xe:');
+        if (!enteredReason?.trim()) return;
         setConfirm({
-            message: 'Bạn có chắc chắn muốn xóa phương tiện này?',
+            message: 'Gửi yêu cầu xóa xe để Admin duyệt?',
             onConfirm: async () => {
                 try {
-                    await deleteMyVehicle(id);
+                    await requestMyVehicleChange(id, { action: 'delete', reason: enteredReason.trim() });
+                    toast.success('Đã gửi yêu cầu xóa xe. Xe vẫn có hiệu lực đến khi được duyệt.');
+                    getMyVehicleChangeRequests().then(res => setChangeRequests(res?.data || []));
                     fetchVehicles();
                 } catch (err) {
                     toast.error('Lỗi xóa phương tiện. Vui lòng thử lại.');
@@ -113,6 +125,8 @@ const MyVehicles = () => {
             },
         });
     };
+
+    const editOpen = !!editWindow?.enabled && Date.now() >= new Date(editWindow.starts_at).getTime() && Date.now() <= new Date(editWindow.ends_at).getTime();
 
     return (
         <>
@@ -130,20 +144,29 @@ const MyVehicles = () => {
                         Phương tiện
                     </span>
                     <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Phương tiện cá nhân</h1>
-                    <p className="text-slate-blue text-sm mt-1">
-                        Quản lý biển số xe của bạn để tự động nhận diện khi ra vào bãi đỗ.
-                    </p>
+                    <p className="text-slate-blue text-sm mt-1">Tối đa 3 xe, kể cả xe đang chờ duyệt. {editOpen ? 'Đang mở thời gian gửi yêu cầu sửa/xóa.' : 'Muốn sửa/xóa gấp, vui lòng liên hệ Admin.'}</p>
                 </div>
-                <button
-                    onClick={() => handleOpenModal()}
-                    className="self-start sm:self-auto shrink-0 whitespace-nowrap px-5 py-2.5 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-sm font-bold shadow-sm transition-all flex items-center gap-2"
+                {canSelfRegister && <button
+                    onClick={handleRegisterClick}
+                    aria-disabled={limitReached}
+                    title={limitReached ? limitMessage : undefined}
+                    className={`self-start sm:self-auto shrink-0 whitespace-nowrap px-5 py-2.5 ${limitReached ? 'bg-steel-gray/60 cursor-not-allowed' : 'bg-action-blue hover:bg-glacier-blue'} text-white rounded-xl text-sm font-bold shadow-sm transition-all flex items-center gap-2`}
                 >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
                     </svg>
                     Đăng ký xe mới
-                </button>
+                </button>}
             </div>
+
+            {canSelfRegister && !loading && limitReached && (
+                <div role="status" className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm flex items-start gap-3">
+                    <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <span><strong>Đã dùng {vehicles.length}/{MAX_VEHICLES} lượt đăng ký.</strong> {limitMessage}</span>
+                </div>
+            )}
 
             {error && (
                 <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-3">
@@ -200,7 +223,7 @@ const MyVehicles = () => {
                                             <span data-ui-text="badge" className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
                                                 vehicle.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-steel-gray/20 text-slate-blue'
                                             }`}>
-                                                {vehicle.status === 'active' ? 'Đang hoạt động' : 'Tạm vô hiệu'}
+                                                {vehicle.status === 'pending' ? 'Chờ duyệt' : vehicle.status === 'rejected' ? 'Bị từ chối' : vehicle.status === 'active' ? 'Đang hoạt động' : 'Tạm vô hiệu'}
                                             </span>
                                             {HGV_SYNC[vehicle.hgvision_sync_status] && (
                                                 <div
@@ -217,27 +240,21 @@ const MyVehicles = () => {
                                         <td className="py-4 px-6">
                                             {/* Thao tác dạng chữ, không viền, cùng 1 hàng: Sửa · Tạm dừng/Kích hoạt · Xóa */}
                                             <div className="flex items-center justify-end gap-4 whitespace-nowrap text-sm font-semibold">
-                                                <button
+                                                {editOpen && vehicle.status !== 'pending' && vehicle.status !== 'rejected' && !changeRequests.some(r => r.vehicle_id === vehicle.id && r.status === 'pending') && <button
                                                     type="button"
                                                     onClick={() => handleOpenModal(vehicle)}
                                                     className="text-action-blue hover:underline"
                                                 >
                                                     Sửa
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleToggleStatus(vehicle)}
-                                                    className="text-slate-blue hover:text-midnight-indigo hover:underline"
-                                                >
-                                                    {vehicle.status === 'active' ? 'Tạm dừng' : 'Kích hoạt'}
-                                                </button>
-                                                <button
+                                                </button>}
+                                                {editOpen && vehicle.status !== 'pending' && vehicle.status !== 'rejected' && !changeRequests.some(r => r.vehicle_id === vehicle.id && r.status === 'pending') && <button
                                                     type="button"
                                                     onClick={() => handleDelete(vehicle.id)}
                                                     className="text-red-600 hover:text-red-700 hover:underline"
                                                 >
                                                     Xóa
-                                                </button>
+                                                </button>}
+                                                {changeRequests.some(r => r.vehicle_id === vehicle.id && r.status === 'pending') && <span className="text-amber-700">Đang chờ duyệt</span>}
                                             </div>
                                         </td>
                                     </tr>
@@ -265,6 +282,7 @@ const MyVehicles = () => {
                             </button>
                         </div>
                         <form onSubmit={handleSubmit} className="p-6 space-y-5">
+                            {currentVehicle && <label className="block text-sm font-bold">Lý do chỉnh sửa *<textarea required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} className="mt-1 w-full rounded-xl border p-2" /></label>}
                             <div>
                                 <label className="block text-sm font-bold text-midnight-indigo mb-1.5">Biển số xe *</label>
                                 <input

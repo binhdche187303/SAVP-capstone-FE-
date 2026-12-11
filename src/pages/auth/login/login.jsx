@@ -263,8 +263,8 @@ const Login = () => {
                             <div className="p-6 lg:p-9">
                                 {/* Tên hệ thống */}
                                 <div className="mb-6 flex items-center gap-3">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-white">
-                                        <img src="/assets/logo.png" alt="VISMA IVA Logo" className="h-full w-full object-contain" />
+                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-white">
+                                        <img src="/assets/Logo_chuan.svg" alt="VISMA IVA Logo" className="h-full w-full object-contain" />
                                     </div>
                                     <div className="min-w-0 leading-tight">
                                         <p className="text-xl font-bold tracking-tight text-[#144e8c]">VISMA IVA</p>
