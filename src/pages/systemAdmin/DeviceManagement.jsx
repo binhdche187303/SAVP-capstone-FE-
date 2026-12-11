@@ -745,10 +745,15 @@ const DeviceManagement = () => {
     // face_server thường không có ip_address (chỉ dùng base_url) → null. Trước đây gọi
     // thẳng .includes() trên null làm crash trắng màn hình ngay khi gõ ô tìm kiếm nếu
     // danh sách có bất kỳ thiết bị nào chưa có IP.
-    const matchDeviceSearch = device => search.trim() === '' ||
-        (device.device_code || '').toLowerCase().includes(search.toLowerCase()) ||
-        (device.device_name || '').toLowerCase().includes(search.toLowerCase()) ||
-        (device.ip_address || '').includes(search);
+    const matchDeviceSearch = device => {
+        const q = search.trim().toLowerCase();
+        if (q === '') return true;
+        const tags = Array.isArray(device.metadata_json?.tags) ? device.metadata_json.tags : [];
+        return (device.device_code || '').toLowerCase().includes(q) ||
+            (device.device_name || '').toLowerCase().includes(q) ||
+            (device.ip_address || '').includes(search.trim()) ||
+            tags.some(t => String(t).toLowerCase().includes(q));
+    };
     // Số đếm cạnh lựa chọn của từng ô lọc (đếm tại chỗ, mỗi ô theo các bộ lọc khác).
     const deviceFilterCounts = clientFacetCounts(devicesList.filter(matchDeviceSearch), {
         room: { selected: selectedRoomId, get: d => d.room_id },
@@ -1063,6 +1068,15 @@ const DeviceManagement = () => {
                                                         <span data-ui-text="badge" className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${(HEALTH_CONFIG[device.health_status] || HEALTH_CONFIG.unknown).cls}`}>
                                                             {(HEALTH_CONFIG[device.health_status] || HEALTH_CONFIG.unknown).label}
                                                         </span>
+                                                        {Array.isArray(device.metadata_json?.tags) && device.metadata_json.tags.map((tag) => (
+                                                            <span
+                                                                key={tag}
+                                                                data-ui-text="badge"
+                                                                className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                                            >
+                                                                {tag}
+                                                            </span>
+                                                        ))}
                                                         <span data-ui-text="secondary" className="text-[11px] text-slate-blue">
                                                             Hoạt động lần cuối: <span className="font-semibold text-midnight-indigo">{timeAgo(device.last_seen_at, now)}</span>
                                                         </span>
