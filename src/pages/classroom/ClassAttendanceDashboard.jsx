@@ -1,4 +1,3 @@
-import LoadingState from '../../components/common/LoadingState';
 import useClassAttendancePolling from '../../hooks/useClassAttendancePolling';
 import PaginationFooter from '../../components/common/PaginationFooter';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -9,7 +8,7 @@ import RefreshButton from '../../components/common/RefreshButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { AlertCircle, AlertTriangle, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Download, Info, MapPin, Search, Users, Wrench, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Download, Info, MapPin, Search, Users, X } from 'lucide-react';
 import {
     DEFAULT_CLASS_ATTENDANCE_SETTINGS,
     fetchClassAttendanceClasses,
@@ -18,8 +17,6 @@ import {
     fetchClassAttendanceSettings,
     fetchClassSessions
 } from '../../service/classAttendanceService';
-import { getEquipments, reportEquipmentFault } from '../../service/equipmentServices';
-import SimpleModal from '../../components/common/SimpleModal';
 import { downloadReport } from '../../utils/exportExcel';
 import SharedStatCard from '../../components/common/StatCard';
 import Pagination from '../../components/common/Pagination';
@@ -105,9 +102,6 @@ const getTodayKey = () => {
     const day = String(now.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
 };
-
-const filterLabelClass = 'block mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-blue';
-const filterControlClass = 'w-full h-10 px-3 rounded-xl border border-platinum-tint bg-white text-xs font-semibold text-midnight-indigo focus:outline-none focus:border-action-blue focus:ring-2 focus:ring-action-blue/15';
 
 const shiftDateKey = (dateKey, days) => {
     const date = new Date(`${dateKey}T00:00:00`);
@@ -228,12 +222,6 @@ const ClassAttendanceDashboard = ({ mode = 'teacher' }) => {
     const [attendanceEvents, setAttendanceEvents] = useState([]);
     const [settings, setSettings] = useState(DEFAULT_CLASS_ATTENDANCE_SETTINGS);
     const [scanNotice, setScanNotice] = useState(null);
-    const [faultOpen, setFaultOpen] = useState(false);
-    const [faultEquipments, setFaultEquipments] = useState([]);
-    const [faultLoading, setFaultLoading] = useState(false);
-    const [faultError, setFaultError] = useState('');
-    const [faultForm, setFaultForm] = useState({ equipmentId: '', healthStatus: 'faulty', issueNote: '' });
-    const [faultSubmitting, setFaultSubmitting] = useState(false);
     const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
 
     const sessionByClass = useMemo(() => {
@@ -492,57 +480,6 @@ const ClassAttendanceDashboard = ({ mode = 'teacher' }) => {
         settings.autoScanIntervalSeconds,
     );
 
-    const openFaultReport = async () => {
-        const roomId = selectedRawSession?.roomId;
-        setFaultOpen(true);
-        setFaultError('');
-        setFaultEquipments([]);
-        setFaultForm({ equipmentId: '', healthStatus: 'faulty', issueNote: '' });
-        if (!roomId) {
-            setFaultError('Buổi học chưa được gán phòng nên chưa xác định được camera.');
-            return;
-        }
-        setFaultLoading(true);
-        try {
-            const res = await getEquipments({ currentRoomId: roomId, limit: 100 });
-            if (!res?.success) throw new Error(res?.message || 'Không tải được thiết bị của phòng.');
-            const isCamera = (item) => (item.equipmentType === 'camera' ? 0 : 1);
-            const list = [...(res.data || [])].sort((a, b) => isCamera(a) - isCamera(b));
-            setFaultEquipments(list);
-            if (!list.length) setFaultError('Phòng này chưa được gán thiết bị nào.');
-            setFaultForm(form => ({ ...form, equipmentId: list[0]?.id || '' }));
-        } catch (error) {
-            setFaultError(error?.message || 'Không tải được thiết bị của phòng.');
-        } finally {
-            setFaultLoading(false);
-        }
-    };
-
-    const submitFaultReport = async (event) => {
-        event.preventDefault();
-        const equipment = faultEquipments.find(item => String(item.id) === String(faultForm.equipmentId));
-        if (!equipment || !faultForm.issueNote.trim()) return;
-        setFaultSubmitting(true);
-        setFaultError('');
-        try {
-            const res = await reportEquipmentFault(equipment.id, {
-                healthStatus: faultForm.healthStatus,
-                issueNote: faultForm.issueNote.trim()
-            });
-            if (!res?.success) throw new Error(res?.message || 'Gửi báo hỏng thất bại.');
-            setFaultOpen(false);
-            setScanNotice({
-                type: 'success',
-                message: `Đã báo hỏng "${equipment.equipmentName}".`,
-                detail: 'Bộ phận quản trị sẽ xác nhận và xử lý.'
-            });
-        } catch (error) {
-            setFaultError(error?.message || 'Gửi báo hỏng thất bại.');
-        } finally {
-            setFaultSubmitting(false);
-        }
-    };
-
     useEffect(() => {
         if (!scanNotice || scanNotice.type === 'warning' || scanNotice.type === 'error') return undefined;
         const timer = setTimeout(() => setScanNotice(null), 5000);
@@ -608,7 +545,6 @@ const ClassAttendanceDashboard = ({ mode = 'teacher' }) => {
         }
     };
 
-    const showCameraPanel = mode === 'teacher' && Boolean(selectedClass);
     // clockTick: trạng thái buổi đang xem đổi theo đồng hồ.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const selectedPhase = useMemo(() => (selectedRawSession ? getSessionPhase(selectedRawSession, selectedDate) : null), [selectedRawSession, selectedDate, clockTick]);
@@ -764,17 +700,6 @@ const ClassAttendanceDashboard = ({ mode = 'teacher' }) => {
                             {selectedDate === getTodayKey() ? 'Tự cập nhật' : 'Cập nhật'} {lastUpdatedAt.toLocaleTimeString('vi-VN')}
                         </span>
                     )}
-                    {showCameraPanel && (
-                        <button
-                            type="button"
-                            onClick={openFaultReport}
-                            disabled={!selectedRawSession}
-                            title={selectedRawSession ? 'Báo hỏng camera phòng học' : 'Không có buổi học trong ngày đang xem'}
-                            className="h-9 px-3 rounded-xl border border-red-200 bg-white text-xs font-bold text-red-600 inline-flex items-center gap-2 whitespace-nowrap hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            <Wrench className="w-4 h-4" /> Báo hỏng camera
-                        </button>
-                    )}
                     <ReportExportAction forceStandard format="xlsx" label="Xuất chuyên cần" busy={exporting}
                         type="button"
                         onClick={exportExcel}
@@ -823,62 +748,6 @@ const ClassAttendanceDashboard = ({ mode = 'teacher' }) => {
             {mode === 'teacher' && (
                 <ClassScanPopup notice={scanNotice} onClose={() => setScanNotice(null)} />
             )}
-
-            <SimpleModal
-                isOpen={faultOpen}
-                size="sm"
-                title={`Báo hỏng thiết bị · ${selectedSession.room}`}
-                onClose={() => !faultSubmitting && setFaultOpen(false)}
-                footer={<>
-                    <button type="button" onClick={() => setFaultOpen(false)} disabled={faultSubmitting} className="px-4 py-2 rounded-xl border border-platinum-tint text-xs font-bold text-slate-blue">Hủy</button>
-                    <button type="submit" form="class-fault-form" disabled={faultSubmitting || !faultForm.equipmentId || !faultForm.issueNote.trim()} className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold disabled:opacity-50">
-                        {faultSubmitting ? 'Đang gửi...' : 'Gửi báo hỏng'}
-                    </button>
-                </>}
-            >
-                {faultLoading ? (
-                    <LoadingState compact label="Đang tải thiết bị của phòng..." />
-                ) : (
-                    <form id="class-fault-form" onSubmit={submitFaultReport} className="space-y-3">
-                        {faultError && (
-                            <div role="alert" className="flex items-center gap-2 px-3 py-2 rounded-lg border border-red-200 bg-red-50 text-xs font-semibold text-red-600">
-                                <AlertCircle className="w-4 h-4 shrink-0" /> {faultError}
-                            </div>
-                        )}
-                        {faultEquipments.length > 0 && <>
-                            <label className="block">
-                                <span className={filterLabelClass}>Thiết bị</span>
-                                <select value={faultForm.equipmentId} onChange={(event) => setFaultForm(form => ({ ...form, equipmentId: event.target.value }))} className={filterControlClass}>
-                                    {faultEquipments.map(item => (
-                                        <option key={item.id} value={item.id}>
-                                            {item.equipmentName}{item.equipmentCode ? ` (${item.equipmentCode})` : ''}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="block">
-                                <span className={filterLabelClass}>Tình trạng</span>
-                                <select value={faultForm.healthStatus} onChange={(event) => setFaultForm(form => ({ ...form, healthStatus: event.target.value }))} className={filterControlClass}>
-                                    <option value="faulty">Hỏng (không nhận diện được)</option>
-                                    <option value="offline">Mất kết nối</option>
-                                    <option value="warning">Chập chờn (vẫn dùng được)</option>
-                                </select>
-                            </label>
-                            <label className="block">
-                                <span className={filterLabelClass}>Mô tả sự cố</span>
-                                <textarea
-                                    value={faultForm.issueNote}
-                                    onChange={(event) => setFaultForm(form => ({ ...form, issueNote: event.target.value }))}
-                                    rows={3}
-                                    maxLength={2000}
-                                    placeholder="VD: Camera không nhận diện sinh viên, nhiều SV có mặt nhưng chưa được ghi nhận."
-                                    className="w-full px-3 py-2 rounded-xl border border-platinum-tint text-xs text-midnight-indigo focus:outline-none focus:border-action-blue"
-                                />
-                            </label>
-                        </>}
-                    </form>
-                )}
-            </SimpleModal>
 
             <div className="bg-white border border-platinum-tint rounded-2xl shadow-sm overflow-hidden">
                 <div className="px-4 py-3 border-b border-platinum-tint flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">

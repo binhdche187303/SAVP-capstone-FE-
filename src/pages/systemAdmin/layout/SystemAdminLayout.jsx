@@ -10,7 +10,7 @@ import {
     RiBarChartBoxLine, RiFileChartLine,
     RiUserReceivedLine, RiContactsBookLine,
     RiCalendarScheduleLine, RiMailSendLine, RiHistoryLine, RiPieChartLine, RiTimeLine, RiGroupLine, RiBuilding2Line,
-    RiLayout4Line, RiOrganizationChart, RiVideoChatLine, RiComputerLine, RiBriefcaseLine,
+    RiLayout4Line, RiOrganizationChart, RiVideoChatLine, RiBriefcaseLine,
     RiFingerprintLine, RiLineChartLine, RiUserFollowLine, RiTeamLine, RiAwardLine, RiGraduationCapLine
 } from 'react-icons/ri';
 
@@ -59,7 +59,6 @@ const STATIC_NAVIGATION_ITEMS = [
         icon: RiOrganizationChart,
         children: [
             { label: 'Quản lý phòng',                     to: '/system-admin/rooms',                icon: RiVideoChatLine },
-            { label: 'Trang thiết bị',                to: '/system-admin/equipments',           icon: RiComputerLine },
             { label: 'Phòng ban',                     to: '/system-admin/departments',          icon: RiBriefcaseLine },
             { label: 'Danh sách định danh',           to: '/system-admin/biometric-submissions', icon: RiFingerprintLine },
         ],

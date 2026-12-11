@@ -66,7 +66,6 @@ export const MODULE_TRANSLATIONS = {
     'face_access': 'Nhận diện khuôn mặt (kiểm soát ra vào)',
     'rooms': 'Quản lý phòng họp',
     'campus_dashboard': 'Bảng điều khiển tổng quan',
-    'equipment': 'Quản lý thiết bị phòng họp',
     'attendance': 'Điểm danh',
     'scheduling': 'Lịch đặt phòng',
     'minutes': 'Biên bản họp',
