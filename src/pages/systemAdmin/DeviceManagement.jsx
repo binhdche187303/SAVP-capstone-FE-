@@ -168,7 +168,8 @@ const DeviceManagement = () => {
         deviceType: 'ip_camera',
         roomId: '',
         ipAddress: '',
-        agentVersion: 'v1.0.0'
+        agentVersion: 'v1.0.0',
+        tagsText: '',
     });
     // Đăng ký camera kèm đẩy sang HGVision (ONVIF mặc định, RTSP dự phòng).
     const [hg, setHg] = useState(HG_DEFAULT);
@@ -317,7 +318,8 @@ const DeviceManagement = () => {
             deviceType: device.device_type || 'ip_camera',
             roomId: device.room_id || '',
             ipAddress: device.ip_address || '',
-            agentVersion: device.agent_version || 'v1.0.0'
+            agentVersion: device.agent_version || 'v1.0.0',
+            tagsText: Array.isArray(device.metadata_json?.tags) ? device.metadata_json.tags.join(', ') : '',
         });
         setIsEditModalOpen(true);
     };
@@ -404,9 +406,14 @@ const DeviceManagement = () => {
         if (!validateDeviceForm(false)) return;
         setSubmitting(true);
         try {
+            const parsedTags = String(formData.tagsText || '')
+                .split(',')
+                .map((t) => t.trim())
+                .filter(Boolean);
             const updatePayload = {
                 device_name: formData.deviceName.trim(),
                 ip_address: formData.ipAddress.trim() || undefined,
+                tags: [...new Set(parsedTags)],
             };
             const res = await updateDevice(selectedDevice.id, updatePayload);
             if (res?.success) {
@@ -1068,15 +1075,24 @@ const DeviceManagement = () => {
                                                         <span data-ui-text="badge" className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${(HEALTH_CONFIG[device.health_status] || HEALTH_CONFIG.unknown).cls}`}>
                                                             {(HEALTH_CONFIG[device.health_status] || HEALTH_CONFIG.unknown).label}
                                                         </span>
-                                                        {Array.isArray(device.metadata_json?.tags) && device.metadata_json.tags.map((tag) => (
-                                                            <span
-                                                                key={tag}
-                                                                data-ui-text="badge"
-                                                                className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
-                                                            >
-                                                                {tag}
-                                                            </span>
-                                                        ))}
+                                                        {Array.isArray(device.metadata_json?.tags) && device.metadata_json.tags.map((tag) => {
+                                                            const cls = /ph[oò]ng/i.test(tag)
+                                                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                                                : /c[oổ]ng/i.test(tag)
+                                                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                                                    : /h[oộ]i\s*tr[uư][oờ]ng/i.test(tag)
+                                                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                                                        : 'bg-slate-100 text-slate-600 border-slate-200';
+                                                            return (
+                                                                <span
+                                                                    key={tag}
+                                                                    data-ui-text="badge"
+                                                                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border ${cls}`}
+                                                                >
+                                                                    {tag}
+                                                                </span>
+                                                            );
+                                                        })}
                                                         <span data-ui-text="secondary" className="text-[11px] text-slate-blue">
                                                             Hoạt động lần cuối: <span className="font-semibold text-midnight-indigo">{timeAgo(device.last_seen_at, now)}</span>
                                                         </span>
@@ -1463,6 +1479,10 @@ const DeviceManagement = () => {
                                 </label>
                                 <input type="text" value={formData.ipAddress} onChange={(e) => setField('ipAddress', e.target.value)} placeholder="192.168.1.50" className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none ${fieldErrors.ipAddress ? '!border-red-500' : 'border-platinum-tint focus:border-action-blue'}`} />
                                 <FieldError msg={fieldErrors.ipAddress} />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Tag vai trò / phòng (phân cách bằng dấu phẩy)</label>
+                                <input type="text" value={formData.tagsText || ''} onChange={(e) => setField('tagsText', e.target.value)} placeholder="VD: Phòng họp 103, Hành lang" className="w-full px-3 py-2 border border-platinum-tint focus:border-action-blue rounded-xl text-sm focus:outline-none" />
                             </div>
                             <div className="pt-4 flex justify-end gap-3 border-t border-platinum-tint mt-4">
                                 <button type="button" onClick={() => setIsEditModalOpen(false)} className="px-4 py-2 border border-platinum-tint text-slate-blue hover:bg-cloud-mist rounded-xl text-sm font-semibold transition-colors">Hủy</button>
