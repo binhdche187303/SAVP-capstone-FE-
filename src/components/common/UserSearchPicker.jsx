@@ -9,7 +9,7 @@ const PAGE_SIZE = 20;
  * (khớp tên / email / mã), cuộn để tải thêm, ↑↓ Enter Esc. Mỗi dòng hiện tên + MÃ + email để phân biệt người
  * TRÙNG TÊN (kể cả cùng đơn vị). value = người đã chọn ({ id, fullName, email, employeeCode }) hoặc null.
  */
-const UserSearchPicker = ({ value, onChange, placeholder = 'Chọn hoặc gõ tên, email, mã để lọc...', className = '' }) => {
+const UserSearchPicker = ({ value, onChange, placeholder = 'Chọn hoặc gõ tên, email, mã để lọc...', className = '', searchUsers = getUsers, staffOnly }) => {
     const [query, setQuery] = useState(value?.fullName || '');
     const [open, setOpen] = useState(false);
     const [users, setUsers] = useState([]);
@@ -17,6 +17,7 @@ const UserSearchPicker = ({ value, onChange, placeholder = 'Chọn hoặc gõ t�
     const [total, setTotal] = useState(null);
     const [hasMore, setHasMore] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
     const [activeIndex, setActiveIndex] = useState(-1);
     const reqRef = useRef(0);
     const boxRef = useRef(null);
@@ -30,9 +31,11 @@ const UserSearchPicker = ({ value, onChange, placeholder = 'Chọn hoặc gõ t�
     const fetchUsers = useCallback(async (text, p) => {
         const id = ++reqRef.current;
         setLoading(true);
+        setError('');
         try {
-            const res = await getUsers({ limit: PAGE_SIZE, page: p, search: text });
-            if (id !== reqRef.current || !res?.success) return;
+            const res = await searchUsers({ limit: PAGE_SIZE, page: p, search: text, ...(staffOnly ? { staffOnly: true } : {}) });
+            if (id !== reqRef.current) return;
+            if (!res?.success) throw new Error(res?.message || 'Không thể tải danh sách người dùng. Vui lòng thử lại.');
             const rows = res.data || [];
             const t = res.total ?? res.meta?.total ?? null;
             setUsers((prev) => (p === 1 ? rows : [...prev, ...rows]));
@@ -40,12 +43,18 @@ const UserSearchPicker = ({ value, onChange, placeholder = 'Chọn hoặc gõ t�
             setTotal(t);
             setHasMore(t != null ? p * PAGE_SIZE < t : rows.length === PAGE_SIZE);
             if (p === 1) setActiveIndex(-1);
-        } catch (_) { /* bỏ qua — giữ danh sách cũ */ }
+        } catch (err) {
+            if (id === reqRef.current) {
+                setUsers([]);
+                setHasMore(false);
+                setError(err?.message || 'Không thể tải danh sách người dùng. Vui lòng thử lại.');
+            }
+        }
         finally { if (id === reqRef.current) setLoading(false); }
-    }, []);
+    }, [searchUsers, staffOnly]);
 
     useEffect(() => {
-        setUsers([]); setPage(1); setHasMore(false); setTotal(null);
+        setUsers([]); setPage(1); setHasMore(false); setTotal(null); setError('');
         if (!open || !q) { setLoading(false); return undefined; }
         setLoading(true);
         const t = setTimeout(() => fetchUsers(q, 1), 300);
@@ -99,6 +108,8 @@ const UserSearchPicker = ({ value, onChange, placeholder = 'Chọn hoặc gõ t�
                     }}>
                     {loading && users.length === 0 ? (
                         <div className="p-4 text-center text-xs text-slate-blue flex items-center justify-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin text-action-blue" /> Đang tìm kiếm...</div>
+                    ) : error ? (
+                        <div role="alert" className="p-4 text-center text-xs text-rose-700">{error}</div>
                     ) : users.length === 0 ? (
                         <div className="p-4 text-center text-xs text-slate-blue">Không tìm thấy ai phù hợp</div>
                     ) : (

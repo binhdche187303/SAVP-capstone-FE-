@@ -25,7 +25,8 @@ import {
     setupMockAnprCamera,
     getVehicleHistoryCameras,
 } from '../../service/anprService';
-import { getUsers } from '../../service/employeeServices'; // Để lấy danh sách nhân viên
+import { getUsers } from '../../service/employeeServices';
+import UserSearchPicker from '../../components/common/UserSearchPicker';
 import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import CameraMapModal from '../../components/anpr/CameraMapModal';
 import EventPlaybackModal from '../../components/anpr/EventPlaybackModal';
@@ -308,10 +309,9 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     // ============================================
     // TAB 2: ĐĂNG KÝ HỘ (ADMIN)
     // ============================================
-    const [users, setUsers] = useState([]);
-    const [selectedUser, setSelectedUser] = useState('');
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [ownerPickerVersion, setOwnerPickerVersion] = useState(0);
     const [ownerType, setOwnerType] = useState('personal');
-    const [userSearch, setUserSearch] = useState('');
     const [includeStudents, setIncludeStudents] = useState(false);
     const [regPlate, setRegPlate] = useState('');
     const [regType, setRegType] = useState('car');
@@ -321,6 +321,10 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     const handleRegisterVehicle = async (e) => {
         e.preventDefault();
         if (regSubmitting) return;
+        if (ownerType === 'personal' && !selectedUser?.id) {
+            toast.error('Vui lòng tìm kiếm và chọn chủ xe trong danh sách.');
+            return;
+        }
         const trimmedPlate = regPlate.trim();
         const trimmedNote = regNote.trim();
         if (!trimmedPlate) {
@@ -330,7 +334,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
         setRegSubmitting(true);
         try {
             await adminRegisterVehicle({
-                user_id: ownerType === 'personal' ? selectedUser : undefined,
+                user_id: ownerType === 'personal' ? selectedUser?.id : undefined,
                 owner_type: ownerType,
                 plate_raw: trimmedPlate,
                 vehicle_type: regType,
@@ -339,7 +343,8 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
             toast.success('Đăng ký phương tiện thành công!');
             setRegPlate('');
             setRegNote('');
-            setSelectedUser('');
+            setSelectedUser(null);
+            setOwnerPickerVersion(version => version + 1);
         } catch (err) {
             if (!err?.error) toast.error('Lỗi đăng ký xe: ' + (err?.message || 'Thất bại'));
         } finally {
@@ -429,24 +434,6 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
 
     // Lọc ngay khi gõ biển số, trong lúc chờ BE trả kết quả.
     const visibleUnknown = useInstantFilter(unknownList, unknownSearch, unknownSearch !== debouncedUnknownSearch || loading);
-
-    useEffect(() => {
-        if (guardMode || activeTab !== 'register') return undefined;
-        let cancelled = false;
-        const timer = setTimeout(async () => {
-            try {
-                const res = await getUsers({
-                    search: userSearch.trim() || undefined,
-                    limit: 20,
-                    ...(includeStudents ? {} : { staffOnly: true }),
-                });
-                if (!cancelled) setUsers(res?.success ? res.data || [] : []);
-            } catch {
-                if (!cancelled) setUsers([]);
-            }
-        }, 300);
-        return () => { cancelled = true; clearTimeout(timer); };
-    }, [guardMode, activeTab, userSearch, includeStudents]);
 
     useEffect(() => {
         // Auto-refresh logic for Dashboard (history/unknown)
@@ -983,7 +970,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                     <form onSubmit={handleRegisterVehicle} className="space-y-5">
                         <div>
                             <label htmlFor="vehicle-owner-type" className="block text-sm font-bold text-midnight-indigo mb-1.5">Chủ sở hữu *</label>
-                            <select id="vehicle-owner-type" value={ownerType} onChange={(e) => { setOwnerType(e.target.value); setSelectedUser(''); setUserSearch(''); }} className="w-full bg-white px-4 py-2.5 rounded-xl border border-platinum-tint text-sm outline-none">
+                            <select id="vehicle-owner-type" value={ownerType} onChange={(e) => { setOwnerType(e.target.value); setSelectedUser(null); }} className="w-full bg-white px-4 py-2.5 rounded-xl border border-platinum-tint text-sm outline-none">
                                 <option value="personal">Cá nhân</option>
                                 <option value="school">Nhà trường</option>
                             </select>
@@ -1000,32 +987,20 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                                     <input
                                         type="checkbox"
                                         checked={includeStudents}
-                                        onChange={(e) => { setIncludeStudents(e.target.checked); setSelectedUser(''); }}
+                                        onChange={(e) => { setIncludeStudents(e.target.checked); setSelectedUser(null); }}
                                         className="rounded border-platinum-tint text-action-blue focus:ring-action-blue"
                                     />
                                     Bao gồm sinh viên
                                 </label>
                             </div>
-                            <input
-                                type="search"
-                                value={userSearch}
-                                onChange={(e) => setUserSearch(e.target.value)}
-                                placeholder="Gõ tên, email hoặc mã nhân viên..."
-                                className="w-full mb-2 bg-white px-4 py-2.5 rounded-xl border border-platinum-tint focus:border-action-blue focus:ring-1 focus:ring-action-blue text-sm outline-none"
-                            />
-                            <select
-                                required
+                            <UserSearchPicker
+                                key={`${includeStudents}-${ownerPickerVersion}`}
                                 value={selectedUser}
-                                onChange={(e) => setSelectedUser(e.target.value)}
-                                className="w-full bg-white px-4 py-2.5 rounded-xl border border-platinum-tint focus:border-action-blue focus:ring-1 focus:ring-action-blue text-sm outline-none"
-                            >
-                                <option value="" disabled>-- Nhấn để chọn chủ xe --</option>
-                                {users.map(u => (
-                                    <option key={u.id} value={u.id}>
-                                        {u.fullName} - {u.email}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={setSelectedUser}
+                                searchUsers={getUsers}
+                                staffOnly={!includeStudents}
+                                placeholder="Gõ tên, email hoặc mã nhân viên..."
+                            />
                         </div>}
 
                         <div>

@@ -17,6 +17,12 @@ jest.mock('../../service/anprService', () => ({
     setupMockAnprCamera: jest.fn(),
 }));
 
+beforeEach(() => {
+    jest.clearAllMocks();
+    getVehicleHistoryCameras.mockResolvedValue({ success: true, data: [] });
+    adminRegisterVehicle.mockResolvedValue({ success: true });
+});
+
 test('chọn chủ xe: tìm theo tên trên toàn bộ người dùng, không chỉ 100 người đầu', async () => {
     getVehicleHistoryCameras.mockResolvedValue({ success: true, data: [] });
     getUsers.mockImplementation(async ({ search }) => ({
@@ -25,9 +31,38 @@ test('chọn chủ xe: tìm theo tên trên toàn bộ người dùng, không ch
     }));
     render(<MemoryRouter><ANPRManagement /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: /Đăng ký phương tiện/ }));
-    fireEvent.change(await screen.findByPlaceholderText('Gõ tên, email hoặc mã nhân viên...'), { target: { value: 'Xuân' } });
-    await waitFor(() => expect(getUsers).toHaveBeenCalledWith(expect.objectContaining({ search: 'Xuân', staffOnly: true })));
-    expect(await screen.findByRole('option', { name: 'Võ Thị Xuân - xuanvt@uel.edu.vn' })).toBeInTheDocument();
+    fireEvent.change(await screen.findByPlaceholderText('Gõ tên, email hoặc mã nhân viên...'), { target: { value: 'x' } });
+    await waitFor(() => expect(getUsers).toHaveBeenCalledWith(expect.objectContaining({ search: 'x', staffOnly: true })));
+    fireEvent.click(await screen.findByRole('option', { name: /Võ Thị Xuân.*xuanvt@uel.edu.vn/ }));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Tìm người theo tên, email hoặc mã' })).toHaveValue('Võ Thị Xuân');
+    fireEvent.change(screen.getByPlaceholderText('VD: 30A-123.45'), { target: { value: '30A12345' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận Đăng ký' }));
+    await waitFor(() => expect(adminRegisterVehicle).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'u-z' })));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Tìm người theo tên, email hoặc mã' })).toHaveValue(''));
+});
+
+test('chỉ hiện gợi ý sau khi gõ và giữ bộ lọc sinh viên theo lựa chọn', async () => {
+    getUsers.mockResolvedValue({ success: true, data: [] });
+    render(<MemoryRouter><ANPRManagement /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /Đăng ký phương tiện/ }));
+    fireEvent.focus(screen.getByPlaceholderText('Gõ tên, email hoặc mã nhân viên...'));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Bao gồm sinh viên' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tìm người theo tên, email hoặc mã' }), { target: { value: 'a' } });
+    await screen.findByText('Không tìm thấy ai phù hợp');
+    expect(getUsers).toHaveBeenLastCalledWith({ search: 'a', page: 1, limit: 20 });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Bao gồm sinh viên' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tìm người theo tên, email hoặc mã' }), { target: { value: 'a' } });
+    await waitFor(() => expect(getUsers).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'a', staffOnly: true })));
+});
+
+test('hiện lỗi tải thay vì im lặng để danh sách trống', async () => {
+    getUsers.mockRejectedValue(new Error('Không có quyền tra cứu người dùng.'));
+    render(<MemoryRouter><ANPRManagement /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /Đăng ký phương tiện/ }));
+    fireEvent.change(screen.getByPlaceholderText('Gõ tên, email hoặc mã nhân viên...'), { target: { value: 'a' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không có quyền tra cứu người dùng.');
 });
 
 
