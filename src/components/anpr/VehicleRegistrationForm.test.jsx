@@ -1,36 +1,23 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import ANPRManagement from './ANPRManagement';
+import VehicleRegistrationForm from './VehicleRegistrationForm';
 import { getUsers } from '../../service/employeeServices';
-import { adminRegisterVehicle, getVehicleHistoryCameras } from '../../service/anprService';
-
-// This test covers owner search; the Leaflet map is a separate UI dependency.
-jest.mock('../../components/anpr/CameraMapModal', () => () => null);
+import { adminRegisterVehicle } from '../../service/anprService';
 
 jest.mock('../../service/employeeServices', () => ({ getUsers: jest.fn() }));
-jest.mock('../../service/anprService', () => ({
-    getVehicleHistoryCameras: jest.fn(async () => ({ success: true, data: [] })),
-    getAdminVehicleHistory: jest.fn(async () => ({ success: true, data: [], meta: { total: 0 } })),
-    adminRegisterVehicle: jest.fn(async () => ({ success: true })),
-    getUnknownVehicles: jest.fn(async () => ({ success: true, data: [], meta: { total: 0 } })),
-    mockAnprVehicleEvent: jest.fn(),
-    setupMockAnprCamera: jest.fn(),
-}));
+jest.mock('../../service/anprService', () => ({ adminRegisterVehicle: jest.fn() }));
 
 beforeEach(() => {
     jest.clearAllMocks();
-    getVehicleHistoryCameras.mockResolvedValue({ success: true, data: [] });
     adminRegisterVehicle.mockResolvedValue({ success: true });
 });
 
 test('chọn chủ xe: tìm theo tên trên toàn bộ người dùng, không chỉ 100 người đầu', async () => {
-    getVehicleHistoryCameras.mockResolvedValue({ success: true, data: [] });
     getUsers.mockImplementation(async ({ search }) => ({
         success: true,
         data: search ? [{ id: 'u-z', fullName: 'Võ Thị Xuân', email: 'xuanvt@uel.edu.vn' }] : [],
     }));
-    render(<MemoryRouter><ANPRManagement /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /Đăng ký phương tiện/ }));
+    render(<MemoryRouter><VehicleRegistrationForm /></MemoryRouter>);
     fireEvent.change(await screen.findByPlaceholderText('Gõ tên, email hoặc mã nhân viên...'), { target: { value: 'x' } });
     await waitFor(() => expect(getUsers).toHaveBeenCalledWith(expect.objectContaining({ search: 'x', staffOnly: true })));
     fireEvent.click(await screen.findByRole('option', { name: /Võ Thị Xuân.*xuanvt@uel.edu.vn/ }));
@@ -44,8 +31,7 @@ test('chọn chủ xe: tìm theo tên trên toàn bộ người dùng, không ch
 
 test('chỉ hiện gợi ý sau khi gõ và giữ bộ lọc sinh viên theo lựa chọn', async () => {
     getUsers.mockResolvedValue({ success: true, data: [] });
-    render(<MemoryRouter><ANPRManagement /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /Đăng ký phương tiện/ }));
+    render(<MemoryRouter><VehicleRegistrationForm /></MemoryRouter>);
     fireEvent.focus(screen.getByPlaceholderText('Gõ tên, email hoặc mã nhân viên...'));
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Bao gồm sinh viên' }));
@@ -59,19 +45,16 @@ test('chỉ hiện gợi ý sau khi gõ và giữ bộ lọc sinh viên theo l�
 
 test('hiện lỗi tải thay vì im lặng để danh sách trống', async () => {
     getUsers.mockRejectedValue(new Error('Không có quyền tra cứu người dùng.'));
-    render(<MemoryRouter><ANPRManagement /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /Đăng ký phương tiện/ }));
+    render(<MemoryRouter><VehicleRegistrationForm /></MemoryRouter>);
     fireEvent.change(screen.getByPlaceholderText('Gõ tên, email hoặc mã nhân viên...'), { target: { value: 'a' } });
     expect(await screen.findByRole('alert')).toHaveTextContent('Không có quyền tra cứu người dùng.');
 });
 
 
 test('xe nhà trường gửi đăng ký không cần chọn nhân viên', async () => {
-    getVehicleHistoryCameras.mockResolvedValue({ success: true, data: [] });
     adminRegisterVehicle.mockResolvedValue({ success: true });
     getUsers.mockResolvedValue({ success: true, data: [] });
-    render(<MemoryRouter><ANPRManagement /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /Đăng ký phương tiện/ }));
+    render(<MemoryRouter><VehicleRegistrationForm /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText('Chủ sở hữu *'), { target: { value: 'school' } });
     expect(screen.queryByPlaceholderText('Gõ tên, email hoặc mã nhân viên...')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Tên chủ sở hữu')).toHaveValue('Trường Đại học Kinh tế – Luật');

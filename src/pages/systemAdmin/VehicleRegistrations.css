@@ -1,3 +1,14 @@
+.vehicle-registrations-page .camai-refresh-row {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+@media screen and (max-width: 639px) {
+    .vehicle-registrations-page .camai-refresh-control { align-items: flex-start; }
+    .vehicle-registrations-page .camai-refresh-row { justify-content: flex-start; }
+}
+
 /* Keep each vehicle's fields in the same order on phones, including long names. */
 @media screen and (max-width: 559px) {
     .camai-table-container[data-table-layout="cards"] > .vehicle-registrations-table > tbody > tr:has(> td:nth-child(7)) {

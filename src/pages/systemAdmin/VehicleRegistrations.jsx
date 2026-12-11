@@ -9,7 +9,7 @@ import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import DateInput from '../../components/common/DateInput';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { AlertTriangle, Briefcase, Car, Check, CheckCircle2, Filter, Mail, Phone, Search, User, Users, X, XCircle, ChevronDown, RefreshCw, ScanSearch, Pencil, PauseCircle, PlayCircle, Trash2 } from 'lucide-react';
+import { AlertTriangle, Briefcase, Car, Check, CheckCircle2, Filter, Mail, Phone, Search, User, Users, X, XCircle, ChevronDown, RefreshCw, ScanSearch, Plus, Pencil, PauseCircle, PlayCircle, Trash2 } from 'lucide-react';
 import { FaBicycle, FaCar, FaMotorcycle } from 'react-icons/fa';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -36,6 +36,7 @@ import toast from '../../utils/toast';
 
 
 import SimpleModal from '../../components/common/SimpleModal';
+import VehicleRegistrationForm from '../../components/anpr/VehicleRegistrationForm';
 import UserAvatar from '../../components/common/UserAvatar';
 
 // ─── helpers ───────────────────────────────────────────────────────────────
@@ -148,6 +149,7 @@ const VehicleRegistrations = () => {
     const [bulkSyncing, setBulkSyncing] = useState(false);
     const [reconciling, setReconciling] = useState(false);
     // Cùng quyền với BE (anpr.vehicle.admin_register) — không có quyền thì ẩn nút.
+    const [isRegisterOpen, setIsRegisterOpen] = useState(false);
     const canSync = hasPermission('anpr.vehicle.admin_register');
 
     const canDelete = hasPermission('anpr.vehicle.admin_delete');
@@ -518,10 +520,10 @@ const VehicleRegistrations = () => {
     // ── render ──────────────────────────────────────────────────────────────
 
     return (
-        <div data-page-surface="wide" className="space-y-6 max-w-7xl mx-auto pb-10">
+        <div data-page-surface="wide" className="vehicle-registrations-page space-y-6 max-w-7xl mx-auto pb-10">
 
             {/* ── Header ── */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2 mb-2">
                         <span data-ui-text="badge" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">
@@ -538,6 +540,10 @@ const VehicleRegistrations = () => {
                     busy={loading}
                     before={canSync ? (
                         <>
+                            <button type="button" onClick={() => setIsRegisterOpen(true)}
+                                className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-2 px-3 sm:px-4 rounded-xl bg-action-blue text-white text-sm font-bold hover:bg-glacier-blue transition-colors">
+                                <Plus className="w-4 h-4" /> Đăng ký phương tiện
+                            </button>
                             <button
                                 type="button"
                                 onClick={handleResyncAll}
@@ -939,6 +945,14 @@ const VehicleRegistrations = () => {
                      onPageSizeChange={size => { setFilters(previous => ({ ...previous, limit: size, page: 1 })); }} /></PaginationRegion>}
             </div>
 
+            {isRegisterOpen && <SimpleModal isOpen title="Đăng ký phương tiện" onClose={() => setIsRegisterOpen(false)} size="md">
+                <VehicleRegistrationForm onCancel={() => setIsRegisterOpen(false)} onSuccess={() => {
+                    setIsRegisterOpen(false);
+                    fetchRegistrations();
+                    reloadApprovals();
+                }} />
+            </SimpleModal>}
+
             {bulkReviewItems && <SimpleModal
                 isOpen
                 size="md"
@@ -1007,7 +1021,7 @@ const VehicleRegistrations = () => {
                     }
                 >
                     <form id="vehicle-registration-action" onSubmit={submitAction} className="space-y-4">
-                        <label className="block font-semibold">Lý do chỉnh sửa khẩn cấp *<textarea required maxLength={500} value={actionReason} onChange={e => setActionReason(e.target.value)} className="mt-1 w-full rounded-xl border border-platinum-tint p-2" /></label>
+                        <label className="block font-semibold">Lý do *<textarea required maxLength={500} value={actionReason} onChange={e => setActionReason(e.target.value)} className="mt-1 w-full rounded-xl border border-platinum-tint p-2" /></label>
                         {action.kind === 'edit' ? (
                             <>
                                 <label className="block font-semibold">

@@ -2,7 +2,7 @@ import { changeFilter } from '../../testUtils/filterSelection';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import VehicleRegistrations from './VehicleRegistrations';
 import { getAdminVehicleRegistrations, getUsers, getPendingVehicleApprovals, bulkReviewVehicles, reviewVehicleRegistration, updateVehicleEditWindow } from '../../service/sysAdminServices';
-import { getVehicleEditWindow } from '../../service/anprService';
+import { adminRegisterVehicle, getVehicleEditWindow } from '../../service/anprService';
 
 jest.mock('../../service/sysAdminServices', () => ({
     getAdminVehicleRegistrations: jest.fn(), getUsers: jest.fn(), getUserById: jest.fn(),
@@ -10,7 +10,7 @@ jest.mock('../../service/sysAdminServices', () => ({
     reviewVehicleRegistration: jest.fn(), reviewVehicleChange: jest.fn(),
     updateVehicleEditWindow: jest.fn(),
 }));
-jest.mock('../../service/anprService', () => ({ getVehicleEditWindow: jest.fn() }));
+jest.mock('../../service/anprService', () => ({ getVehicleEditWindow: jest.fn(), adminRegisterVehicle: jest.fn() }));
 jest.mock('../../components/common/UserAvatar', () => () => <span>Ảnh chủ xe</span>);
 
 beforeEach(() => {
@@ -19,9 +19,27 @@ beforeEach(() => {
     getUsers.mockResolvedValue({ success: true, data: [] });
     getPendingVehicleApprovals.mockResolvedValue({ success: true, data: { registrations: [], changes: [] } });
     getVehicleEditWindow.mockResolvedValue({ success: true, data: { enabled: false } });
+    adminRegisterVehicle.mockResolvedValue({ success: true });
     getAdminVehicleRegistrations.mockImplementation(async filters => ({
         success: true, data: [], meta: { page: filters.page, total: 21, totalPages: 3 },
     }));
+});
+
+test('nút đăng ký nằm trước đồng bộ, mở form và cập nhật danh sách sau khi đăng ký xe trường', async () => {
+    localStorage.setItem('user', JSON.stringify({ permissions: ['anpr.vehicle.admin_register'] }));
+    render(<VehicleRegistrations />);
+    const register = await screen.findByRole('button', { name: 'Đăng ký phương tiện' });
+    const sync = screen.getByRole('button', { name: 'Đồng bộ nhận diện' });
+    expect(register.compareDocumentPosition(sync) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(register);
+    expect(screen.getByRole('dialog', { name: 'Đăng ký phương tiện' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Chủ sở hữu *'), { target: { value: 'school' } });
+    fireEvent.change(screen.getByPlaceholderText('VD: 30A-123.45'), { target: { value: '50A12345' } });
+    const previousLoads = getAdminVehicleRegistrations.mock.calls.length;
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Xác nhận Đăng ký' })); });
+    expect(adminRegisterVehicle).toHaveBeenCalledWith(expect.objectContaining({ owner_type: 'school', plate_raw: '50A12345', user_id: undefined }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Đăng ký phương tiện' })).not.toBeInTheDocument());
+    expect(getAdminVehicleRegistrations.mock.calls.length).toBeGreaterThan(previousLoads);
 });
 
 test('Duyệt tất cả mở popup tóm tắt và chỉ gọi API sau xác nhận', async () => {
