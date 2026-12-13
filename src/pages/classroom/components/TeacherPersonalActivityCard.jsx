@@ -54,7 +54,7 @@ const journeyMeta = (event) => {
 };
 
 const TeacherPersonalActivityCard = () => {
-    const [tab, setTab] = useState('upcoming'); // 'upcoming' | 'history' | 'journey'
+    const [tab, setTab] = useState('journey'); // Ưu tiên hoạt động hằng ngày, cuộc họp là nội dung bổ sung.
     const [upcoming, setUpcoming] = useState([]);
     const [history, setHistory] = useState([]);
     const [journeyRows, setJourneyRows] = useState([]);
@@ -69,7 +69,7 @@ const TeacherPersonalActivityCard = () => {
 
         Promise.allSettled([
             getMySchedule({ from: from.toISOString(), to: to.toISOString(), view: 'week', status: ['scheduled', 'in_progress'] }, { skipToast: true }),
-            getMyMeetingHistory({ page: 1, limit: 6 }, { skipToast: true }),
+            getMyMeetingHistory({ page: 1, limit: 5 }, { skipToast: true }),
             getMyUserJourney({ date: todayStr }, { skipToast: true }),
         ]).then(([schedule, meetingHistory, movement]) => {
             if (!active) return;
@@ -81,11 +81,11 @@ const TeacherPersonalActivityCard = () => {
                             return t && new Date(t) >= new Date();
                         })
                         .sort((a, b) => new Date(timeOf(a)) - new Date(timeOf(b)))
-                        .slice(0, 6),
+                        .slice(0, 5),
                 );
             }
             if (meetingHistory.status === 'fulfilled' && meetingHistory.value?.success) {
-                setHistory(listOf(meetingHistory.value.data).slice(0, 6));
+                setHistory(listOf(meetingHistory.value.data).slice(0, 5));
             }
             if (movement.status === 'fulfilled' && movement.value?.success) {
                 setJourneyRows(buildJourneyRows(movement.value.data?.events || []));
@@ -96,7 +96,7 @@ const TeacherPersonalActivityCard = () => {
         return () => { active = false; };
     }, []);
 
-    const latestJourney = useMemo(() => [...journeyRows].reverse().slice(0, 6), [journeyRows]);
+    const latestJourney = useMemo(() => [...journeyRows].reverse().slice(0, 5), [journeyRows]);
 
     const footerLink = tab === 'journey'
         ? { to: '/teacher/user-journey', label: 'Xem lịch sử di chuyển' }
@@ -116,47 +116,52 @@ const TeacherPersonalActivityCard = () => {
                             <CalendarClock className="w-4 h-4" />
                         </span>
                         <div>
-                            <h2 className="tch-card-title">Lịch họp & Di chuyển</h2>
-                            <p className="tch-card-subtitle">Lịch công tác cá nhân và hành trình hôm nay</p>
+                            <h2 className="tch-card-title">Hoạt động cá nhân</h2>
+                            <p className="tch-card-subtitle">Di chuyển hôm nay và lịch họp liên quan</p>
                         </div>
                     </div>
                 </div>
 
-                <div className="tch-segmented w-full grid grid-cols-3" role="tablist" aria-label="Hoạt động cá nhân giảng viên">
-                    <button
+                {(upcoming.length > 0 || history.length > 0) && <div className="tch-segmented w-full flex" role="tablist" aria-label="Hoạt động cá nhân giảng viên">
+                    {upcoming.length > 0 && <button
                         type="button"
                         role="tab"
                         aria-selected={tab === 'upcoming'}
                         data-active={tab === 'upcoming'}
-                        className="tch-seg-btn text-center"
+                        className="tch-seg-btn text-center flex-1 min-w-0"
                         onClick={() => setTab('upcoming')}
                     >
                         Họp sắp tới ({upcoming.length})
-                    </button>
-                    <button
+                    </button>}
+                    {history.length > 0 && <button
                         type="button"
                         role="tab"
                         aria-selected={tab === 'history'}
                         data-active={tab === 'history'}
-                        className="tch-seg-btn text-center"
+                        className="tch-seg-btn text-center flex-1 min-w-0"
                         onClick={() => setTab('history')}
                     >
                         Đã tham gia ({history.length})
-                    </button>
+                    </button>}
                     <button
                         type="button"
                         role="tab"
                         aria-selected={tab === 'journey'}
                         data-active={tab === 'journey'}
-                        className="tch-seg-btn text-center"
+                        className="tch-seg-btn text-center flex-1 min-w-0"
                         onClick={() => setTab('journey')}
                     >
                         Di chuyển ({journeyRows.length})
                     </button>
-                </div>
+                </div>}
             </div>
 
             <div className="p-5 space-y-3">
+                {!loading && upcoming.length > 0 && tab === 'journey' && <button type="button"
+                    onClick={() => setTab('upcoming')}
+                    className="w-full rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-left text-xs font-semibold text-action-blue">
+                    {upcoming.length} cuộc họp sắp tới · Xem lịch họp
+                </button>}
                 {loading ? (
                     <div className="space-y-2.5">
                         <div className="h-12 rounded-xl bg-slate-100 animate-pulse" />

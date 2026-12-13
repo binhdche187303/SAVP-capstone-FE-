@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AttendancePenaltyReport, { matchesCardFilter, ParticipantRows } from './AttendancePenaltyReport';
-import { getMyPenaltyReport, getPenaltyMeetingSummary, getPenaltyReportScope, getPenaltySummary } from '../../service/managerServices';
+import { getMyPenaltyReport, getPenaltyMeetingDetail, getPenaltyMeetingSummary, getPenaltyReportScope, getPenaltySummary } from '../../service/managerServices';
 
 jest.mock('../../service/managerServices', () => ({
     getMyPenaltyReport: jest.fn(), getPenaltyMeetingSummary: jest.fn(), getPenaltyReportScope: jest.fn(), getPenaltySummary: jest.fn(),
@@ -145,4 +145,31 @@ test('thiếu nhật ký thì hiển thị chưa ghi nhận, không dựng lư�
     expect(screen.getByText('Chưa ghi nhận nhật ký ra/vào chi tiết.')).toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.getByText('Chưa ghi nhận', { exact: true })).toBeInTheDocument();
+});
+
+test('thẻ trong chi tiết cuộc họp lọc người tham dự, bấm lại bỏ lọc và mở lại đặt về tất cả', async () => {
+    getPenaltyMeetingDetail.mockResolvedValue({ data: {
+        meeting: {}, summary: counts,
+        items: [
+            { userId: 'a', fullName: 'Người đi trễ', category: 'late', points: -1 },
+            { userId: 'b', fullName: 'Người vắng', category: 'absent', points: -2 },
+            { userId: 'c', fullName: 'Người có lý do', category: 'excused', points: 0 },
+        ],
+    } });
+    const { container } = render(<MemoryRouter initialEntries={['/system-admin/attendance-points']}><AttendancePenaltyReport /></MemoryRouter>);
+    fireEvent.click(await screen.findByText('Cuộc họp 1', { exact: true }));
+    await screen.findByText('Người đi trễ');
+    const modal = container.ownerDocument.body.lastElementChild;
+    const card = name => within(modal).getByRole('button', { name, exact: true });
+    fireEvent.click(card('Đi trễ'));
+    expect(within(modal).queryByText('Người vắng')).not.toBeInTheDocument();
+    expect(within(modal).getByText('Người đi trễ')).toBeInTheDocument();
+    fireEvent.click(card('Đi trễ'));
+    expect(within(modal).getByText('Người vắng')).toBeInTheDocument();
+    fireEvent.click(card('Tổng điểm trừ'));
+    expect(within(modal).queryByText('Người có lý do')).not.toBeInTheDocument();
+    fireEvent.click(card('Có lý do'));
+    expect(within(modal).getByText('Người có lý do')).toBeInTheDocument();
+    fireEvent.click(card('Được mời'));
+    expect(within(modal).getByText('Người vắng')).toBeInTheDocument();
 });

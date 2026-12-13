@@ -254,6 +254,7 @@ const AttendancePenaltyReport = () => {
     const [summary, setSummary] = useState(null);
     const [meetingSummary, setMeetingSummary] = useState(null);
     const [meetingDetail, setMeetingDetail] = useState(null);
+    const [participantFilter, setParticipantFilter] = useState('all');
     const [departmentId, setDepartmentId] = useState('');
     const [search, setSearch] = useState('');
     const debouncedSearch = useDebouncedValue(search);
@@ -316,6 +317,7 @@ const AttendancePenaltyReport = () => {
     };
 
     const openMeetingDetail = async (row) => {
+        setParticipantFilter('all');
         setMeetingDetail({ loading: true, row });
         try {
             const res = await getPenaltyMeetingDetail(row.meetingId, { departmentId: departmentId || undefined });
@@ -712,8 +714,9 @@ const AttendancePenaltyReport = () => {
                             <LoadingState compact label="Đang tải..." />
                         ) : (
                             <>
-                                <SummaryCards s={{ ...meetingDetail.data.summary, totalMeetings: meetingDetail.data.items.length }} label="Được mời" />
-                                <ParticipantRows key={meetingDetail.row.meetingId} items={meetingDetail.data.items} />
+                                <SummaryCards s={{ ...meetingDetail.data.summary, totalMeetings: meetingDetail.data.items.length }} label="Được mời" selected={participantFilter} onSelect={value => setParticipantFilter(current => current === value ? 'all' : value)} />
+                                <ParticipantRows key={`${meetingDetail.row.meetingId}-${participantFilter}`} items={meetingDetail.data.items.filter(item =>
+                                    participantFilter === 'all' || (participantFilter === 'deducted' ? Number(item.points) < 0 : item.category === participantFilter))} />
                             </>
                         )}
                     </div>

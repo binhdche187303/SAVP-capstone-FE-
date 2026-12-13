@@ -120,7 +120,18 @@ test('renders teacher KPIs, teaching sessions, class attendance stats, student w
     fireEvent.click(screen.getByRole('tab', { name: /Xu hướng tuần/i }));
     expect(await screen.findByText(/Tỷ lệ có mặt trung bình qua các tuần/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: /Di chuyển/i }));
+    expect(screen.queryByRole('tab', { name: /Họp sắp tới/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa có cuộc họp sắp tới trong 7 ngày.')).not.toBeInTheDocument();
     expect(await screen.findByText('Cổng chính')).toBeInTheDocument();
     expect(screen.getByText('59A-999.99')).toBeInTheDocument();
+});
+
+ test('chỉ hiện tab họp khi giảng viên có lịch liên quan, di chuyển vẫn được chọn mặc định', async () => {
+    const next = new Date(Date.now() + 86400000).toISOString();
+    getMySchedule.mockResolvedValue({ success: true, data: { items: [{ id: 'meeting-1', title: 'Họp bộ môn', startTime: next }] } });
+    render(<MemoryRouter initialEntries={['/teacher']}><TeacherHome /></MemoryRouter>);
+    const meetingTab = await screen.findByRole('tab', { name: /Họp sắp tới/ });
+    expect(screen.getByRole('tab', { name: /Di chuyển/ })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(meetingTab);
+    expect(await screen.findByText('Họp bộ môn')).toBeInTheDocument();
 });
