@@ -34,6 +34,8 @@ const MODES = [
 ];
 
 const KIND_LABEL = { gate: 'Cổng (xe)', meeting: 'Phòng họp', zone: 'Khu vực' };
+const DIRECTION_LABEL = { in: 'Vào', out: 'Ra', other: 'Xuất hiện / rời đi' };
+const SUBJECT_LABEL = { person: 'Người đã nhận diện', vehicle: 'Xe (chỉ biển số)', unknown: 'Không nhận diện được' };
 
 const EXPORT_PAGE_SIZE = 500;
 const EXPORT_MAX_PAGES = 6;
@@ -83,19 +85,19 @@ const personLabel = (e) => e.userName || (e.plateNumber ? `Xe ${e.plateNumber}` 
 const inputCls = 'px-[0.75rem] py-2 bg-slate-50 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue text-midnight-indigo';
 const labelCls = 'block text-[10px] font-bold text-slate-blue uppercase tracking-wide';
 
-const SortHeader = ({ column, sort, onSort }) => {
-    const active = sort.by === column.sortKey;
+const SortHeader = ({ column, sort, onSort, disabled = false }) => {
+    const active = !disabled && sort.by === column.sortKey;
     const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
     return (
         <th scope="col" aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
             className={`px-[1rem] py-[0.75rem] ${column.width} ${column.center ? 'text-center' : 'text-left'}`}>
-            {column.sortKey ? (
+            {column.sortKey && !disabled ? (
                 <button type="button" onClick={() => onSort(column.sortKey)}
                     className={`inline-flex items-center gap-1.5 uppercase tracking-wider font-extrabold hover:text-action-blue ${active ? 'text-action-blue' : ''}`}>
                     {column.label}
                     <Icon className={`w-3 h-3 ${active ? '' : 'opacity-40'}`} />
                 </button>
-            ) : column.label}
+            ) : <span className="uppercase tracking-wider font-extrabold">{column.label}</span>}
         </th>
     );
 };
@@ -116,6 +118,8 @@ const CameraTrace = () => {
     const [to, setTo] = useState(() => toLocalInput(new Date()));
 
     const [kindFilter, setKindFilter] = useState('');
+    const [directionFilter, setDirectionFilter] = useState('');
+    const [subjectFilter, setSubjectFilter] = useState('');
     const [nameFilter, setNameFilter] = useState('');
     const [debouncedName, setDebouncedName] = useState('');
     const [sort, setSort] = useState({ by: 'time', dir: 'desc' });
@@ -168,9 +172,11 @@ const CameraTrace = () => {
             sortBy: sort.by,
             sortDir: sort.dir,
             ...(kindFilter ? { kind: kindFilter } : {}),
+            ...(directionFilter ? { direction: directionFilter } : {}),
+            ...(subjectFilter ? { subject: subjectFilter } : {}),
             ...(debouncedName ? { q: debouncedName } : {}),
         };
-    }, [mode, targetId, quick, from, to, sort, kindFilter, debouncedName]);
+    }, [mode, targetId, quick, from, to, sort, kindFilter, directionFilter, subjectFilter, debouncedName]);
 
     const run = useCallback(async (p = 1) => {
         if (!targetId) {
@@ -186,7 +192,7 @@ const CameraTrace = () => {
         try {
             const res = await getCameraTrace(buildParams(p, PAGE_SIZE));
             if (res?.success) {
-                setResult(res.data);
+                setResult({ ...res.data, mode });
                 setPage(p);
             }
         } catch (err) {
@@ -194,7 +200,7 @@ const CameraTrace = () => {
         } finally {
             setLoading(false);
         }
-    }, [targetId, quick, from, to, buildParams, PAGE_SIZE]);
+    }, [targetId, quick, from, to, buildParams, PAGE_SIZE, mode]);
 
     // Số đếm cạnh lựa chọn ô "Loại sự kiện" — chỉ tính khi đã có kết quả truy vết (truy vấn nặng).
     const traceBase = useMemo(() => { const { kind: _kind, ...rest } = buildParams(1, 1); return rest; }, [buildParams]);
@@ -220,7 +226,7 @@ const CameraTrace = () => {
     useEffect(() => {
         if (firstFilterRun.current) { firstFilterRun.current = false; return; }
         if (hasResult.current) runRef.current(1);
-    }, [sort, kindFilter, debouncedName, PAGE_SIZE]);
+    }, [sort, kindFilter, directionFilter, subjectFilter, debouncedName, PAGE_SIZE]);
 
     const toggleSort = (key) => setSort((cur) => (cur.by === key
         ? { by: key, dir: cur.dir === 'asc' ? 'desc' : 'asc' }
@@ -230,7 +236,20 @@ const CameraTrace = () => {
     const total = result?.total ?? events.length;
 
 
-    const filtered = Boolean(kindFilter || debouncedName);
+    const filtered = Boolean(kindFilter || directionFilter || subjectFilter || debouncedName);
+
+    // Cột mà mọi dòng cùng một giá trị (1 camera → cùng camera & khu vực; tra theo khu vực → cùng khu vực)
+    // thì sắp xếp vô nghĩa: tắt nút sort, và nếu đang sort theo cột đó thì quay về sort theo thời gian.
+    const fixedSortKeys = useMemo(() => {
+        const keys = new Set();
+        if (!result) return keys;
+        if (result.mode === 'deviceId' || result.devices?.length === 1) { keys.add('camera'); keys.add('zone'); }
+        if (result.mode === 'zoneId') keys.add('zone');
+        return keys;
+    }, [result]);
+    useEffect(() => {
+        if (fixedSortKeys.has(sort.by)) setSort({ by: 'time', dir: 'desc' });
+    }, [fixedSortKeys, sort.by]);
 
     const handleExport = async (format, extra = {}) => {
         if (!targetId) return;
@@ -324,6 +343,8 @@ const CameraTrace = () => {
                     ['Khoảng thời gian', `${fmtVN(fromDate)}  →  ${fmtVN(toDateV)}`],
                     ['Số camera được tra', devs.length],
                     ['Bộ lọc loại sự kiện', kindFilter ? KIND_LABEL[kindFilter] : 'Tất cả'],
+                    ['Bộ lọc hướng', directionFilter ? (DIRECTION_LABEL[directionFilter] || directionFilter) : 'Tất cả'],
+                    ['Bộ lọc đối tượng', subjectFilter ? (SUBJECT_LABEL[subjectFilter] || subjectFilter) : 'Tất cả'],
                     ['Bộ lọc từ khóa', debouncedName || 'Không'],
                     { section: 'Kết quả tổng hợp' },
                     ['Tổng số lượt ghi nhận', all.length],
@@ -484,7 +505,7 @@ const CameraTrace = () => {
                                 </p>
                             </div>
                             <ReportActions>
-                                <ExportMenu compact askMode initialRange={{ from: from.slice(0, 10), to: to.slice(0, 10) }} filterSummary={[`Đối tượng: ${options.find(item => item.id === targetId)?.label || currentMode.label}`, kindFilter ? `Loại sự kiện: ${KIND_LABEL[kindFilter] || kindFilter}` : 'Tất cả loại sự kiện', nameFilter ? `Tìm kiếm: ${nameFilter}` : '']} onExport={handleExport} busyFormat={busyFormat} disabled={loading || total === 0} />
+                                <ExportMenu compact askMode initialRange={{ from: from.slice(0, 10), to: to.slice(0, 10) }} filterSummary={[`Đối tượng: ${options.find(item => item.id === targetId)?.label || currentMode.label}`, kindFilter ? `Loại sự kiện: ${KIND_LABEL[kindFilter] || kindFilter}` : 'Tất cả loại sự kiện', directionFilter ? `Hướng: ${DIRECTION_LABEL[directionFilter] || directionFilter}` : '', subjectFilter ? `Loại đối tượng: ${SUBJECT_LABEL[subjectFilter] || subjectFilter}` : '', nameFilter ? `Tìm kiếm: ${nameFilter}` : '']} onExport={handleExport} busyFormat={busyFormat} disabled={loading || total === 0} />
                                 <RefreshButton
                                     type="button"
                                     onClick={() => run(page)}
@@ -495,18 +516,33 @@ const CameraTrace = () => {
                                 />
                             </ReportActions>
                         </div>
-                        <FilterBar variant="inline" className="flex flex-wrap items-center gap-2">
-                            <FilterMultiSelect counts={kindCounts} value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} aria-label="Loại sự kiện" className={`${inputCls} !py-1.5 text-xs`}>
-                                <option value="">Mọi loại sự kiện</option>
-                                {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                            </FilterMultiSelect>
-                            <div data-filter-search className="relative">
-                                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                                <input value={nameFilter} onChange={(e) => setNameFilter(e.target.value)} placeholder="Lọc theo tên / mã / biển số"
-                                    aria-label="Lọc theo tên, mã hoặc biển số" className={`${inputCls} !py-1.5 !pl-8 text-xs w-60`} />
+                        {/* Ô tìm + loại sự kiện cùng một hàng, rộng cố định (không kéo hết chiều ngang) để thẳng hàng nhau. */}
+                        <FilterBar variant="inline" className="flex flex-wrap items-end gap-3">
+                            <div data-filter-search className="camai-filter-field relative w-full sm:!flex-[0_1_22rem]">
+                                <Search className="w-3.5 h-3.5 absolute left-3 bottom-[12px] text-slate-400 pointer-events-none" />
+                                <input type="search" value={nameFilter} onChange={(e) => setNameFilter(e.target.value)} placeholder="Tìm theo tên / mã nhân sự / biển số"
+                                    aria-label="Tìm theo tên, mã nhân sự hoặc biển số" className={`${inputCls} !py-1.5 !pl-8 text-xs w-full`} />
+                            </div>
+                            <div className="camai-filter-field w-full sm:!flex-[0_1_16rem]">
+                                <FilterMultiSelect counts={kindCounts} value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} aria-label="Loại sự kiện" className={`${inputCls} !py-1.5 text-xs w-full`}>
+                                    <option value="">Mọi loại sự kiện</option>
+                                    {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                </FilterMultiSelect>
+                            </div>
+                            <div className="camai-filter-field w-full sm:!flex-[0_1_12rem]">
+                                <FilterMultiSelect value={directionFilter} onChange={(e) => setDirectionFilter(e.target.value)} aria-label="Hướng" className={`${inputCls} !py-1.5 text-xs w-full`}>
+                                    <option value="">Mọi hướng</option>
+                                    {Object.entries(DIRECTION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                </FilterMultiSelect>
+                            </div>
+                            <div className="camai-filter-field w-full sm:!flex-[0_1_15rem]">
+                                <FilterMultiSelect value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} aria-label="Đối tượng" className={`${inputCls} !py-1.5 text-xs w-full`}>
+                                    <option value="">Mọi đối tượng</option>
+                                    {Object.entries(SUBJECT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                </FilterMultiSelect>
                             </div>
                             {filtered && (
-                                <button type="button" onClick={() => { setKindFilter(''); setNameFilter(''); }} className="text-xs font-semibold text-action-blue hover:underline">Bỏ lọc</button>
+                                <button type="button" onClick={() => { setKindFilter(''); setDirectionFilter(''); setSubjectFilter(''); setNameFilter(''); }} className="h-[38px] text-xs font-semibold text-action-blue hover:underline">Bỏ lọc</button>
                             )}
                         </FilterBar>
                     </div>
@@ -528,7 +564,7 @@ const CameraTrace = () => {
 </colgroup>
                                 <thead className="bg-cloud-mist/60 border-b border-platinum-tint">
                                     <tr className="text-[11px] text-slate-blue">
-                                        {COLUMNS.map((c) => <SortHeader key={c.key} column={c} sort={sort} onSort={toggleSort} />)}
+                                        {COLUMNS.map((c) => <SortHeader key={c.key} column={c} sort={sort} onSort={toggleSort} disabled={fixedSortKeys.has(c.sortKey)} />)}
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-platinum-tint">

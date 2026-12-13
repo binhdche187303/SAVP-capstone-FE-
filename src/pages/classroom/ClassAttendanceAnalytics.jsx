@@ -150,17 +150,26 @@ const EMPTY_REPORT = {
     totals: { totalSessions: 0, attended: 0, onTime: 0, late: 0, absent: 0, sessionsHeld: 0, rate: 0 }
 };
 
-// Mỗi lớp HP tách thành các dòng con theo lớp hành chính (đã lọc 1 lớp HC thì giữ 1 dòng).
-const splitByAdminClass = (item) => {
-    if (item.administrativeClass) return [{ item, adminClass: item.administrativeClass, stats: item }];
-    const breakdown = item.administrativeClassBreakdown || [];
-    if (breakdown.length > 1) return breakdown.map(part => ({ item, adminClass: part.name, stats: part }));
-    const names = item.administrativeClassStats?.length
-        ? item.administrativeClassStats.map(entry => ({ name: entry.name, enrolled: entry.count }))
-        : (item.administrativeClasses || []).map(name => ({ name, enrolled: null }));
-    if (names.length > 1) return names.map(part => ({ item, adminClass: part.name, stats: { enrolled: part.enrolled, pending: true } }));
-    const only = breakdown[0]?.name || names[0]?.name || null;
-    return [{ item, adminClass: only, stats: item }];
+// Phản hồi UEL (12/2026): cấp dưới môn học là LỚP HỌC PHẦN — mỗi lớp HP đúng 1 dòng (không tách theo
+// lớp sinh viên/lớp hành chính, tránh cùng một mã lớp HP lặp nhiều dòng). Các lớp SV của lớp HP hiện gộp trong cột.
+const adminClassesOf = (item) => {
+    if (item.administrativeClass) return [{ name: item.administrativeClass, count: item.enrolled ?? null }];
+    if (item.administrativeClassStats?.length) return item.administrativeClassStats.map(entry => ({ name: entry.name, count: entry.count ?? null }));
+    if (item.administrativeClassBreakdown?.length) return item.administrativeClassBreakdown.map(part => ({ name: part.name, count: part.enrolled ?? null }));
+    return (item.administrativeClasses || []).map(name => ({ name, count: null }));
+};
+
+const AdminClassChips = ({ classes, max = 3 }) => {
+    if (!classes.length) return <span className="text-xs text-steel-gray">Chưa xác định</span>;
+    const title = classes.map(c => (c.count != null ? `${c.name} (${c.count} SV)` : c.name)).join(', ');
+    return (
+        <div className="flex flex-wrap gap-1" title={title}>
+            {classes.slice(0, max).map(c => (
+                <span key={c.name} className="px-1.5 py-0.5 rounded-md bg-cloud-mist text-[11px] font-semibold text-midnight-indigo whitespace-nowrap">{c.name}</span>
+            ))}
+            {classes.length > max && <span className="px-1.5 py-0.5 text-[11px] font-semibold text-slate-blue whitespace-nowrap">+{classes.length - max}</span>}
+        </div>
+    );
 };
 
 const SessionCountCell = ({ totalSessions, sessionsHeld, unmarkedSessions }) => (
@@ -175,7 +184,7 @@ const SessionCountCell = ({ totalSessions, sessionsHeld, unmarkedSessions }) => 
     </td>
 );
 
-// Một nút cha (môn học, số liệu cộng dồn) + các nút con (lớp học phần × lớp hành chính, bấm để mở modal chi tiết).
+// Một nút cha (môn học, số liệu cộng dồn) + các nút con (mỗi lớp học phần 1 dòng, bấm để mở modal chi tiết).
 const SubjectTreeRows = ({ group, expanded, onToggle, onOpenClass }) => {
     const Chevron = expanded ? ChevronDown : ChevronRight;
     return (
@@ -202,7 +211,7 @@ const SubjectTreeRows = ({ group, expanded, onToggle, onOpenClass }) => {
                     </div>
                 </td>
                 <td className="px-5 py-3 text-xs font-semibold text-slate-blue whitespace-nowrap">
-                    {group.adminClassCount > 0 ? `${group.adminClassCount} lớp HC` : '—'}
+                    {group.adminClassCount > 0 ? `${group.adminClassCount} lớp SV` : '—'}
                 </td>
                 <td className="px-4 py-3 text-right font-bold text-midnight-indigo">{group.enrolled}</td>
                 <SessionCountCell totalSessions={group.totalSessions} sessionsHeld={group.sessionsHeld} unmarkedSessions={group.unmarkedSessions} />
@@ -213,60 +222,44 @@ const SubjectTreeRows = ({ group, expanded, onToggle, onOpenClass }) => {
                     <RateBar rate={group.rate} hasData={group.totalSessions > 0} strong />
                 </td>
             </tr>
-            {expanded && (() => {
-                const childRows = group.rows.flatMap(splitByAdminClass);
-                return childRows.map(({ item, adminClass, stats }, index) => {
-                    const isLast = index === childRows.length - 1;
-                    const isSplit = stats !== item;
-                    const open = () => onOpenClass(item, isSplit ? adminClass : null);
-                    const show = (value) => value ?? '—';
-                    return (
-                        <tr
-                            key={`${item.id}::${adminClass || ''}`}
-                            tabIndex={0}
-                            onClick={open}
-                            onKeyDown={(event) => { if (event.key === 'Enter') open(); }}
-                            className="border-t border-platinum-tint/50 align-top cursor-pointer hover:bg-blue-50/40 focus:outline-none focus:bg-blue-50/40"
-                        >
-                            <td className="py-3 pr-5 pl-7 min-w-[280px]">
-                                <div className="flex items-start">
-                                    <span aria-hidden="true" className="relative w-6 shrink-0 self-stretch">
-                                        <span className={`absolute left-1.5 top-0 border-l border-platinum-tint ${isLast ? 'h-3' : 'h-full'}`} />
-                                        <span className="absolute left-1.5 top-3 w-3 border-t border-platinum-tint" />
-                                    </span>
-                                    <div>
-                                        <p className="font-semibold text-midnight-indigo">
-                                            <span className="font-mono text-action-blue">{item.code}</span>
-                                            {item.room ? <span className="font-normal text-slate-blue"> · {item.room}</span> : ''}
-                                        </p>
-                                        {item.semester && group.semesters.length > 1 && <p className="text-[11px] text-steel-gray mt-0.5">{item.semester}</p>}
-                                    </div>
+            {expanded && group.rows.map((item, index) => {
+                const isLast = index === group.rows.length - 1;
+                const open = () => onOpenClass(item, null);
+                return (
+                    <tr
+                        key={item.id}
+                        tabIndex={0}
+                        onClick={open}
+                        onKeyDown={(event) => { if (event.key === 'Enter') open(); }}
+                        className="border-t border-platinum-tint/50 align-top cursor-pointer hover:bg-blue-50/40 focus:outline-none focus:bg-blue-50/40"
+                    >
+                        <td className="py-3 pr-5 pl-7 min-w-[280px]">
+                            <div className="flex items-start">
+                                <span aria-hidden="true" className="relative w-6 shrink-0 self-stretch">
+                                    <span className={`absolute left-1.5 top-0 border-l border-platinum-tint ${isLast ? 'h-3' : 'h-full'}`} />
+                                    <span className="absolute left-1.5 top-3 w-3 border-t border-platinum-tint" />
+                                </span>
+                                <div>
+                                    <p className="font-semibold text-midnight-indigo">
+                                        <span className="font-mono text-action-blue">{item.code}</span>
+                                        {item.room ? <span className="font-normal text-slate-blue"> · {item.room}</span> : ''}
+                                    </p>
+                                    {item.semester && <p className="text-[11px] text-steel-gray mt-0.5">{item.semester}</p>}
                                 </div>
-                            </td>
-                            <td className="px-5 py-3">
-                                {adminClass
-                                    ? <span className="px-1.5 py-0.5 rounded-md bg-cloud-mist text-[11px] font-semibold text-midnight-indigo whitespace-nowrap">{adminClass}</span>
-                                    : <span className="text-xs text-steel-gray">{item.administrativeClassStats?.length > 1 ? `${item.administrativeClassStats.length} lớp HC` : 'Chưa xác định'}</span>}
-                            </td>
-                            <td className="px-4 py-3 text-right font-semibold text-midnight-indigo">{isSplit ? show(stats.enrolled) : (item.enrolled ?? item.studentCount ?? '—')}</td>
-                            {isSplit
-                                ? (
-                                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                                        <p className="font-semibold text-midnight-indigo">{show(stats.totalSessions)}</p>
-                                        <p className="text-[10px] text-steel-gray">{item.sessionsHeld ?? 0} buổi</p>
-                                    </td>
-                                )
-                                : <SessionCountCell totalSessions={item.totalSessions} sessionsHeld={item.sessionsHeld} unmarkedSessions={item.unmarkedSessions} />}
-                            <td className="px-4 py-3 text-right font-semibold text-emerald-700">{show(stats.attended)}</td>
-                            <td className="px-4 py-3 text-right font-semibold text-amber-700">{show(stats.late)}</td>
-                            <td className="px-4 py-3 text-right font-semibold text-red-600">{show(stats.absent)}</td>
-                            <td className="px-5 py-3 whitespace-nowrap">
-                                <RateBar rate={stats.rate} hasData={stats.totalSessions > 0} />
-                            </td>
-                        </tr>
-                    );
-                });
-            })()}
+                            </div>
+                        </td>
+                        <td className="px-5 py-3"><AdminClassChips classes={adminClassesOf(item)} /></td>
+                        <td className="px-4 py-3 text-right font-semibold text-midnight-indigo">{item.enrolled ?? item.studentCount ?? '—'}</td>
+                        <SessionCountCell totalSessions={item.totalSessions} sessionsHeld={item.sessionsHeld} unmarkedSessions={item.unmarkedSessions} />
+                        <td className="px-4 py-3 text-right font-semibold text-emerald-700">{item.attended ?? '—'}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-amber-700">{item.late ?? '—'}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-red-600">{item.absent ?? '—'}</td>
+                        <td className="px-5 py-3 whitespace-nowrap">
+                            <RateBar rate={item.rate} hasData={item.totalSessions > 0} />
+                        </td>
+                    </tr>
+                );
+            })}
         </>
     );
 };
@@ -577,7 +570,7 @@ const ClassAttendanceAnalytics = ({ mode = 'admin' }) => {
             <FilterBar variant="card" forceStandard className="class-attendance-analytics-filters bg-white rounded-2xl border border-platinum-tint p-4 shadow-sm">
             <div className="class-attendance-analytics-filter-main">
                 <div className="camai-filter-field" >
-                    <label htmlFor="ca-admin-class" className="text-[10px] font-bold text-slate-blue uppercase tracking-wide">Lớp hành chính</label>
+                    <label htmlFor="ca-admin-class" className="text-[10px] font-bold text-slate-blue uppercase tracking-wide">Lớp sinh viên</label>
                     <div className="relative">
                         <Users className="w-4 h-4 text-slate-blue absolute left-3 top-2.5" />
                         <FilterMultiSelect id="ca-admin-class"
@@ -779,7 +772,7 @@ const ClassAttendanceAnalytics = ({ mode = 'admin' }) => {
                         <thead className="bg-cloud-mist/60 text-[11px] uppercase text-slate-blue">
                             <tr className="text-left whitespace-nowrap">
                                 <th className="px-5 py-3">Môn học / Lớp học phần</th>
-                                <th className="px-5 py-3">Lớp hành chính</th>
+                                <th className="px-5 py-3" title="Lớp sinh viên (lớp hành chính) có sinh viên học lớp học phần này">Lớp sinh viên</th>
                                 <th className="w-px px-4 py-3 text-right">Sĩ số</th>
                                 <th className="w-px px-4 py-3 text-right" title="Sĩ số × số buổi đã diễn ra trong khoảng">Lượt ĐD</th>
                                 <th className="w-px px-4 py-3 text-right">Có mặt</th>
