@@ -43,6 +43,7 @@ import { CAMERA_TYPES, LANE_LABEL, getAnprInfo } from '../../mocks/cameraMock';
 import useRefreshState from '../../hooks/useRefreshState';
 import toast from '../../utils/toast';
 import fetchAllPages from '../../utils/fetchAllPages';
+import { getDeviceRoomOptions } from '../../utils/deviceRoomScope';
 const HG_DEFAULT = { enabled: true, protocol: 'ONVIF', port: '80', username: 'admin', password: '', forceH264: true, mainUrl: '', subUrl: '', groupId: '', usingAi: true };
 
 // Realtime trạng thái: tải lại im lặng mỗi 30s + ngay khi có cảnh báo/thông báo mới qua
@@ -93,6 +94,7 @@ const DeviceManagement = () => {
     const [successMessage, setSuccessMessage] = useState(null);
     const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [editError, setEditError] = useState('');
     const [selectedDevice, setSelectedDevice] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [fieldErrors, setFieldErrors] = useState({});
@@ -101,6 +103,9 @@ const DeviceManagement = () => {
     const [isAssignRoomModalOpen, setIsAssignRoomModalOpen] = useState(false);
     const [assignRoomDeviceId, setAssignRoomDeviceId] = useState(null);
     const [assignRoomValue, setAssignRoomValue] = useState('');
+    const [assignRoomError, setAssignRoomError] = useState('');
+    const [showOtherRooms, setShowOtherRooms] = useState(false);
+    const [assignRoomSearch, setAssignRoomSearch] = useState('');
 
     // FE-5: RTSP Config Modal
     const [isRtspModalOpen, setIsRtspModalOpen] = useState(false);
@@ -279,11 +284,12 @@ const DeviceManagement = () => {
     // IP bắt buộc với mọi loại trừ face_server (khớp dấu * trên form); chỉ check định dạng khi có nhập.
     const validateDeviceForm = (isCreate) => {
         const errors = {};
-        if (isCreate && !formData.deviceCode.trim()) errors.deviceCode = 'Mã thiết bị không được để trống';
+        if (!formData.deviceCode.trim()) errors.deviceCode = 'Mã thiết bị không được để trống';
         if (!formData.deviceName.trim()) errors.deviceName = 'Tên thiết bị không được để trống';
         const ip = formData.ipAddress.trim();
         if (!ip && formData.deviceType !== 'face_server') errors.ipAddress = 'Địa chỉ IP không được để trống';
         else if (ip && !validateIP(ip)) errors.ipAddress = 'Địa chỉ IP không đúng định dạng. Ví dụ: 192.168.1.10';
+        if (!isCreate && !String(formData.reason || '').trim()) errors.reason = 'Vui lòng nhập lý do thay đổi';
         setFieldErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -311,6 +317,7 @@ const DeviceManagement = () => {
 
     const openEditModal = (device) => {
         setSelectedDevice(device);
+        setEditError('');
         setFieldErrors({});
         setFormData({
             deviceCode: device.device_code || '',
@@ -319,6 +326,7 @@ const DeviceManagement = () => {
             roomId: device.room_id || '',
             ipAddress: device.ip_address || '',
             agentVersion: device.agent_version || 'v1.0.0',
+            reason: '',
             tagsText: Array.isArray(device.metadata_json?.tags) ? device.metadata_json.tags.join(', ') : '',
         });
         setIsEditModalOpen(true);
@@ -400,6 +408,8 @@ const DeviceManagement = () => {
     // Edit IoT Device (UC-IOT-02)
     const handleEditSubmit = async (e) => {
         e.preventDefault();
+        if (submitting) return;
+        setEditError('');
         setError(null);
         setSuccessMessage(null);
 
@@ -411,9 +421,12 @@ const DeviceManagement = () => {
                 .map((t) => t.trim())
                 .filter(Boolean);
             const updatePayload = {
+                device_code: formData.deviceCode.trim(),
+                device_type: formData.deviceType,
                 device_name: formData.deviceName.trim(),
                 ip_address: formData.ipAddress.trim() || undefined,
                 tags: [...new Set(parsedTags)],
+                reason: String(formData.reason || '').trim(),
             };
             const res = await updateDevice(selectedDevice.id, updatePayload);
             if (res?.success) {
@@ -424,7 +437,7 @@ const DeviceManagement = () => {
                 throw new Error(res?.error?.message || res?.message || 'Không thể cập nhật thiết bị.');
             }
         } catch (err) {
-            setError(err?.error?.message || err?.message || 'Không thể cập nhật thiết bị.');
+            setEditError(err?.error?.message || err?.message || 'Không thể cập nhật thiết bị.');
         } finally {
             setSubmitting(false);
         }
@@ -571,22 +584,41 @@ const DeviceManagement = () => {
         });
     };
 
+    const assignRoomDevice = devicesList.find(device => device.id === assignRoomDeviceId);
+    const suggestedRooms = getDeviceRoomOptions(assignRoomDevice, rooms);
+    const activeAssignRooms = rooms.filter(room => room.isActive !== false && room.is_active !== false);
+    const normalizeRoomSearch = value => String(value || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+        .toLowerCase().replace(/[^a-z0-9]/g, '');
+    const roomSearch = normalizeRoomSearch(assignRoomSearch);
+    const assignRoomOptions = (showOtherRooms ? activeAssignRooms : suggestedRooms).filter(room => {
+        if (!showOtherRooms || !roomSearch) return true;
+        if ([room.roomCode, room.roomName].some(value => normalizeRoomSearch(value).includes(roomSearch))) return true;
+        // One-letter searches must not match incidental letters in a location
+        // such as "Học và trực tuyến". Match each field separately as well.
+        return roomSearch.length >= 2 && [room.siteName, room.areaName]
+            .some(value => normalizeRoomSearch(value).includes(roomSearch));
+    });
+    const selectedAssignRoom = rooms.find(room => room.roomId === assignRoomValue);
+    const assignRoomValid = assignRoomValue === '' || activeAssignRooms.some(room => room.roomId === assignRoomValue);
+
     // FE-5: Assign Room handler
     const handleAssignRoom = async (e) => {
         e.preventDefault();
-        if (!assignRoomDeviceId || !assignRoomValue) return;
+        if (!assignRoomDeviceId || !assignRoomValid) return;
+        setAssignRoomError('');
         setSubmitting(true);
         try {
-            const res = await assignDeviceRoom(assignRoomDeviceId, { room_id: assignRoomValue });
+            const res = await assignDeviceRoom(assignRoomDeviceId, { room_id: assignRoomValue || null });
             if (res?.success) {
-                setSuccessMessage('Đã gán phòng cho thiết bị thành công.');
+                setSuccessMessage(assignRoomValue ? 'Đã cập nhật phòng cho thiết bị thành công.' : 'Đã gỡ phòng khỏi thiết bị.');
                 setIsAssignRoomModalOpen(false);
                 fetchData();
             } else {
                 throw new Error(res?.error?.message || res?.message || 'Không thể gán phòng cho thiết bị.');
             }
         } catch (err) {
-            setError(err?.error?.message || err?.message || 'Không thể gán phòng cho thiết bị.');
+            setAssignRoomError(err?.error?.message || err?.message || 'Không thể cập nhật phòng cho thiết bị.');
         } finally {
             setSubmitting(false);
         }
@@ -1142,8 +1174,8 @@ const DeviceManagement = () => {
                                                 <div className="border-t border-platinum-tint pt-3 flex items-center justify-between gap-2 mt-auto">
                                                     <div className="flex items-center gap-0.5">
                                                         <button
-                                                            onClick={() => { setAssignRoomDeviceId(device.id); setAssignRoomValue(device.room_id || ''); setIsAssignRoomModalOpen(true); }}
-                                                            data-tip="Gán camera vào phòng" aria-label="Gán camera vào phòng"
+                                                            onClick={() => { setAssignRoomDeviceId(device.id); setAssignRoomValue(device.room_id || ''); setAssignRoomError(''); setShowOtherRooms(false); setAssignRoomSearch(''); setIsAssignRoomModalOpen(true); }}
+                                                            data-tip={device.room_id ? 'Sửa phòng đã gán' : 'Gán camera vào phòng'} aria-label={device.room_id ? 'Sửa phòng đã gán' : 'Gán camera vào phòng'}
                                                             className="p-2 rounded-lg text-steel-gray hover:text-teal-600 hover:bg-teal-50 transition-colors"
                                                         >
                                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1456,10 +1488,16 @@ const DeviceManagement = () => {
                                 </svg>
                             </button>
                         </div>
-                        <form onSubmit={handleEditSubmit} noValidate className="p-6 space-y-4">
+                        <form onSubmit={handleEditSubmit} noValidate className="p-6 space-y-4 max-h-[75dvh] overflow-y-auto">
+                            {editError && <p role="alert" className="text-sm text-red-600">{editError}</p>}
                             <div>
-                                <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Mã thiết bị (Read-only)</label>
-                                <input type="text" disabled value={formData.deviceCode} className="w-full px-3 py-2 border border-platinum-tint bg-cloud-mist rounded-xl text-sm text-steel-gray focus:outline-none cursor-not-allowed" />
+                                <label htmlFor="device-edit-code" className="block text-xs font-bold text-slate-blue uppercase mb-1">Mã thiết bị <span className="text-red-500">*</span></label>
+                                <input id="device-edit-code" type="text" maxLength={80} value={formData.deviceCode} onChange={e => setField('deviceCode', e.target.value)}
+                                    className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none ${fieldErrors.deviceCode ? 'border-red-500' : 'border-platinum-tint focus:border-action-blue'}`} />
+                                <FieldError msg={fieldErrors.deviceCode} />
+                                {formData.deviceCode.trim() !== selectedDevice?.device_code && (
+                                    <p className="text-xs text-slate-blue mt-1">Nếu thiết bị gửi dữ liệu theo mã, cần cập nhật mã trên thiết bị tương ứng.</p>
+                                )}
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Tên thiết bị <span className="text-red-500">*</span></label>
@@ -1467,11 +1505,11 @@ const DeviceManagement = () => {
                                 <FieldError msg={fieldErrors.deviceName} />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Loại thiết bị</label>
-                                <div className="px-3 py-2 border border-platinum-tint bg-cloud-mist rounded-xl text-sm text-steel-gray flex items-center justify-between">
-                                    <span>{TYPE_MAP[formData.deviceType] || formData.deviceType}</span>
-                                    <span data-ui-text="secondary" className="text-[10px] text-slate-blue ml-2">(không thể đổi sau khi tạo)</span>
-                                </div>
+                                <label htmlFor="device-edit-type" className="block text-xs font-bold text-slate-blue uppercase mb-1">Loại thiết bị</label>
+                                <select id="device-edit-type" value={formData.deviceType} onChange={e => setField('deviceType', e.target.value)}
+                                    className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue bg-white">
+                                    {Object.entries(TYPE_MAP).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                </select>
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-slate-blue uppercase mb-1">
@@ -1483,6 +1521,14 @@ const DeviceManagement = () => {
                             <div>
                                 <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Tag vai trò / phòng (phân cách bằng dấu phẩy)</label>
                                 <input type="text" value={formData.tagsText || ''} onChange={(e) => setField('tagsText', e.target.value)} placeholder="VD: Phòng họp 103, Hành lang" className="w-full px-3 py-2 border border-platinum-tint focus:border-action-blue rounded-xl text-sm focus:outline-none" />
+                            </div>
+                            <div>
+                                <label htmlFor="device-edit-reason" className="block text-xs font-bold text-slate-blue uppercase mb-1">Lý do thay đổi <span className="text-red-500">*</span></label>
+                                <textarea id="device-edit-reason" value={formData.reason || ''} maxLength={1000} rows={3}
+                                    onChange={e => setField('reason', e.target.value)} placeholder="Nhập lý do cập nhật thiết bị..."
+                                    aria-invalid={!!fieldErrors.reason}
+                                    className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none ${fieldErrors.reason ? 'border-red-500' : 'border-platinum-tint focus:border-action-blue'}`} />
+                                <FieldError msg={fieldErrors.reason} />
                             </div>
                             <div className="pt-4 flex justify-end gap-3 border-t border-platinum-tint mt-4">
                                 <button type="button" onClick={() => setIsEditModalOpen(false)} className="px-4 py-2 border border-platinum-tint text-slate-blue hover:bg-cloud-mist rounded-xl text-sm font-semibold transition-colors">Hủy</button>
@@ -1499,22 +1545,82 @@ const DeviceManagement = () => {
                 <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-midnight-indigo/50 backdrop-blur-md p-4">
                     <div className="bg-white rounded-2xl border border-platinum-tint shadow-2xl max-w-sm w-full overflow-hidden animate-fade-in-up">
                         <div className="px-6 py-4 border-b border-platinum-tint flex items-center justify-between bg-cloud-mist/50">
-                            <h3 className="font-bold text-midnight-indigo text-sm">Gán phòng cho thiết bị</h3>
+                            <h3 className="font-bold text-midnight-indigo text-sm">Cập nhật phòng của thiết bị</h3>
                             <button onClick={() => setIsAssignRoomModalOpen(false)} className="text-slate-blue hover:text-midnight-indigo">
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                             </button>
                         </div>
-                        <form onSubmit={handleAssignRoom} noValidate className="p-6 space-y-4">
+                        <form onSubmit={handleAssignRoom} noValidate className="p-6 space-y-4 max-h-[75dvh] overflow-y-auto">
+                            <p className="text-sm font-semibold text-midnight-indigo">
+                                {assignRoomDevice?.device_name}
+                            </p>
+                            {assignRoomError && <p role="alert" className="text-sm text-red-600">{assignRoomError}</p>}
                             <div>
+                                <div className="flex flex-wrap items-center gap-2 mb-3">
+                                    <button type="button" aria-pressed={!showOtherRooms}
+                                        onClick={() => { setShowOtherRooms(false); setAssignRoomSearch(''); }}
+                                        className={`px-3 py-2 rounded-xl text-xs font-semibold border ${!showOtherRooms ? 'bg-action-blue text-white border-action-blue' : 'bg-white text-action-blue border-platinum-tint'}`}>
+                                        Phòng đề xuất
+                                    </button>
+                                    <button type="button" aria-pressed={showOtherRooms}
+                                        onClick={() => setShowOtherRooms(true)}
+                                        className={`px-3 py-2 rounded-xl text-xs font-semibold border ${showOtherRooms ? 'bg-action-blue text-white border-action-blue' : 'bg-white text-action-blue border-platinum-tint'}`}>
+                                        Chọn phòng khác
+                                    </button>
+                                </div>
+                                {showOtherRooms && (
+                                    <div className="mb-3">
+                                        <label htmlFor="assign-room-search" className="block text-xs font-bold text-slate-blue uppercase mb-1">Tìm phòng</label>
+                                        <input id="assign-room-search" type="search" value={assignRoomSearch}
+                                            onChange={e => setAssignRoomSearch(e.target.value)} placeholder="Tên, mã phòng hoặc vị trí..."
+                                            className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue bg-white" />
+                                    </div>
+                                )}
+                                {!showOtherRooms && suggestedRooms.length === 0 && (
+                                    <p role="status" className="text-xs text-slate-blue mb-2">
+                                        Chưa có phòng đề xuất. Bạn có thể chọn phòng khác hoặc gỡ phòng đang gán.
+                                    </p>
+                                )}
+                                {showOtherRooms && (
+                                    <div>
+                                        <p aria-live="polite" className="text-xs text-slate-blue mb-2">
+                                            Phòng đang chọn: <strong>{selectedAssignRoom?.roomName || (assignRoomValue ? 'Phòng hiện tại' : 'Không gán phòng')}</strong>
+                                        </p>
+                                        <div role="group" aria-label="Kết quả tìm phòng" className="max-h-52 overflow-y-auto rounded-xl border border-platinum-tint divide-y divide-platinum-tint">
+                                            <button type="button" aria-pressed={assignRoomValue === ''} onClick={() => setAssignRoomValue('')}
+                                                className={`w-full text-left px-3 py-2.5 text-sm ${assignRoomValue === '' ? 'bg-blue-50 text-action-blue font-semibold' : 'bg-white text-slate-blue hover:bg-cloud-mist'}`}>
+                                                Không gán phòng
+                                            </button>
+                                            {assignRoomOptions.map(room => (
+                                                <button key={room.roomId} type="button" aria-pressed={assignRoomValue === room.roomId}
+                                                    onClick={() => setAssignRoomValue(room.roomId)}
+                                                    className={`w-full text-left px-3 py-2.5 ${assignRoomValue === room.roomId ? 'bg-blue-50' : 'bg-white hover:bg-cloud-mist'}`}>
+                                                    <span className="block text-sm font-semibold text-midnight-indigo break-words">{room.roomName}</span>
+                                                    <span className="block text-xs text-slate-blue break-words">{[room.roomCode, room.siteName, room.areaName].filter(Boolean).join(' · ')}</span>
+                                                </button>
+                                            ))}
+                                            {assignRoomOptions.length === 0 && (
+                                                <p role="status" className="px-3 py-3 text-xs text-slate-blue">Không tìm thấy phòng phù hợp với từ khóa.</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                                {!showOtherRooms && <>
                                 <label htmlFor="assign-room-select" className="block text-xs font-bold text-slate-blue uppercase mb-1">Chọn phòng họp</label>
                                 <select id="assign-room-select" value={assignRoomValue} onChange={(e) => setAssignRoomValue(e.target.value)} className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue bg-white">
-                                    <option value="">-- Chọn phòng --</option>
-                                    {rooms.map(room => (<option key={room.roomId} value={room.roomId}>{room.roomName}</option>))}
+                                    <option value="">Không gán phòng</option>
+                                    {assignRoomValue && !assignRoomOptions.some(room => room.roomId === assignRoomValue) && (
+                                        <option value={assignRoomValue}>
+                                            {selectedAssignRoom?.roomName || 'Phòng hiện tại'}{assignRoomValue === assignRoomDevice?.room_id ? ' (đang gán)' : ' (đã chọn)'}
+                                        </option>
+                                    )}
+                                    {assignRoomOptions.map(room => (<option key={room.roomId} value={room.roomId}>{room.roomName}</option>))}
                                 </select>
+                                </>}
                             </div>
                             <div className="flex justify-end gap-3 pt-4 border-t border-platinum-tint">
                                 <button type="button" onClick={() => setIsAssignRoomModalOpen(false)} className="px-4 py-2 border border-platinum-tint text-slate-blue hover:bg-cloud-mist rounded-xl text-xs font-bold">Hủy</button>
-                                <button type="submit" disabled={submitting || !assignRoomValue} className="px-4 py-2 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-xs font-bold disabled:opacity-50">{submitting ? 'Đang gán...' : 'Gán phòng'}</button>
+                                <button type="submit" disabled={submitting || !assignRoomValid} className="px-4 py-2 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-xs font-bold disabled:opacity-50">{submitting ? 'Đang lưu...' : 'Lưu thay đổi'}</button>
                             </div>
                         </form>
                     </div>

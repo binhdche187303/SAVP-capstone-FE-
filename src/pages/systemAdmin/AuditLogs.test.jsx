@@ -75,3 +75,25 @@ test('translates the actual admin vehicle-registration action in the table and a
     fireEvent.click(screen.getByLabelText('Loại hành động'));
     expect(await screen.findByRole('option', { name: 'Thêm đăng ký phương tiện (1)' })).toBeInTheDocument();
 });
+
+
+test.each(['Thay đổi vị trí camera theo xác nhận', null])('xem lý do đã lưu trong chi tiết nhật ký thiết bị: %s', async reason => {
+    getAuditLogs.mockResolvedValue({ success: true, data: [{ id: 'iot-edit', actionType: 'update', entityType: 'iot_devices', reason, severity: 'info', createdAt: '2026-12-14T05:33:36Z' }], meta: { page: 1, total: 1, totalPages: 1 } });
+    renderPage();
+    fireEvent.click(await screen.findByTitle('Xem chi tiết nhật ký'));
+    expect(await screen.findByText('Lý do')).toBeInTheDocument();
+    expect(screen.getByText(reason || 'Chưa ghi nhận lý do')).toBeVisible();
+});
+
+
+test.each([
+    ['meeting_request', 'reject', 'Không còn nhu cầu sử dụng phòng'],
+    ['rooms', 'update', 'Tạm dừng để sửa chữa'],
+    ['anpr', 'delete', 'Phương tiện không còn sử dụng'],
+])('hiển thị lý do chung cho phân hệ %s / %s', async (entityType, actionType, reason) => {
+    getAuditLogs.mockResolvedValue({ success: true, data: [{ id: 'log-with-reason', actionType, entityType, reason, severity: 'info', createdAt: '2026-12-14T05:33:36Z' }], meta: { page: 1, total: 1, totalPages: 1 } });
+    renderPage();
+    fireEvent.click(await screen.findByTitle('Xem chi tiết nhật ký'));
+    expect(await screen.findByText('Lý do')).toBeVisible();
+    expect(screen.getByText(reason)).toBeVisible();
+});
