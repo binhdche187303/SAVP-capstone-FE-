@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import {
     RiHome4Line,
-    RiSettings3Line, RiShieldLine, RiSettings2Line,
+    RiSettings3Line, RiShieldLine, RiSettings2Line, RiPaletteLine,
     RiCpuLine, RiHardDriveLine, RiMapLine, RiUserUnfollowLine,
     RiLoginBoxLine, RiCameraLine, RiCarLine, RiMapPinLine, RiRouteLine,
     RiAlertLine, RiEqualizerLine, RiShieldUserLine,
@@ -20,6 +20,8 @@ import BiometricReminderModal from '../../../components/biometric/BiometricRemin
 import ChangePasswordModal from '../../../components/auth/ChangePasswordModal';
 import { buildDynamicNavigation, filterStaticNavigation } from '../../../utils/buildDynamicNavigation';
 import SystemAdminSidebar from './SystemAdminSidebar';
+import AppFooter from '../../../components/common/AppFooter';
+import { useUiConfig } from '../../../context/UiConfigContext';
 
 import { BRAND_SHORT, BRAND_TAGLINE } from '../../../constants/brand';
 const STATIC_NAVIGATION_ITEMS = [
@@ -37,6 +39,7 @@ const STATIC_NAVIGATION_ITEMS = [
             { label: 'Tài khoản & Vai trò',   to: '/system-admin/users',              icon: RiShieldUserLine },
             { label: 'Vai trò & Phân quyền',  to: '/system-admin/roles-permissions', icon: RiShieldLine },
             { label: 'Cấu hình hệ thống',     to: '/system-admin/settings',           icon: RiSettings2Line },
+            { label: 'Cấu hình giao diện',    to: '/system-admin/ui-settings',        icon: RiPaletteLine },
             { label: 'Nhật ký hệ thống',      to: '/system-admin/audit-logs',         icon: RiFileListLine },
         ],
     },
@@ -126,10 +129,19 @@ const STATIC_NAVIGATION_ITEMS = [
 ];
 
 const SystemAdminLayout = () => {
-    const [isSidebarMini, setIsSidebarMini]               = useState(false);
+    const { uiConfig } = useUiConfig();
+    const [isSidebarMini, setIsSidebarMini]               = useState(() => !!uiConfig?.header?.sidebarDefaultCollapsed);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen]   = useState(false);
     const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
     const [currentUser, setCurrentUser]                   = useState(null);
+
+    useEffect(() => {
+        setIsSidebarMini(!!uiConfig?.header?.sidebarDefaultCollapsed);
+    }, [uiConfig?.header?.sidebarDefaultCollapsed]);
+
+    const effectiveLogo = uiConfig?.branding?.logoUrl || logo;
+    const brandName = uiConfig?.branding?.systemName || BRAND_SHORT;
+    const brandTagline = uiConfig?.branding?.tagline || BRAND_TAGLINE;
 
     const navigate = useNavigate();
 
@@ -184,7 +196,7 @@ const SystemAdminLayout = () => {
                 onToggle={() => setIsSidebarMini(v => !v)}
                 isMobileOpen={isMobileSidebarOpen}
                 onMobileClose={() => setIsMobileSidebarOpen(false)}
-                logo={logo}
+                logo={effectiveLogo}
                 currentUser={currentUser}
                 displayName={displayName}
                 onProfile={handleProfile}
@@ -196,8 +208,8 @@ const SystemAdminLayout = () => {
                 {/* ══ MOBILE TOPBAR ══ */}
                 <header className="lg:hidden flex items-center justify-between bg-white border-b border-platinum-tint px-4 py-3 shrink-0">
                     <div className="flex items-center gap-2">
-                        <img src={logo} alt="Logo" className="w-8 h-8 object-contain" />
-                        <span className="font-bold text-midnight-indigo tracking-tight whitespace-nowrap leading-tight">{BRAND_SHORT}<span className="block text-[11px] font-semibold text-slate-500 tracking-normal leading-tight">{BRAND_TAGLINE}</span></span>
+                        <img src={effectiveLogo} alt={brandName} className="w-8 h-8 object-contain" />
+                        <span className="font-bold text-midnight-indigo tracking-tight whitespace-nowrap leading-tight">{brandName}<span className="block text-[11px] font-semibold text-slate-500 tracking-normal leading-tight">{brandTagline}</span></span>
                     </div>
                     <button 
                         onClick={() => setIsMobileSidebarOpen(true)} 
@@ -209,10 +221,11 @@ const SystemAdminLayout = () => {
                 </header>
 
                 {/* ══ MAIN AREA ══ */}
-                <main className="flex-1 min-w-0 overflow-y-auto">
-                    <div data-page-frame="wide" className="p-4 md:p-6">
+                <main className="flex-1 min-w-0 overflow-y-auto flex flex-col">
+                    <div data-page-frame="wide" className="p-4 md:p-6 flex-1">
                         <Outlet />
                     </div>
+                    <AppFooter />
                 <BiometricReminderModal />
                 <ChangePasswordModal
                     isOpen={isChangePasswordOpen}

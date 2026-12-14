@@ -7,6 +7,7 @@ import { getPostLoginPath, rememberPostLoginNext } from "../../../utils/authSess
 import "./login-uel.css";
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
+import { useUiConfig } from '../../../context/UiConfigContext';
 
 const SLIDES = ["/images/login/banner_1.jpg", "/images/login/banner_2.jpg", "/images/login/banner_3.jpg"];
 const SLIDE_INTERVAL = 4500;
@@ -14,6 +15,7 @@ const SLIDE_INTERVAL = 4500;
 
 const Login = () => {
     const { t } = useTranslation();
+    const { uiConfig } = useUiConfig();
     const navigate = useNavigate();
     const emailId = useId();
     const passwordId = useId();
@@ -228,17 +230,26 @@ const Login = () => {
                 {/* Khoảng trống cho nền trái */}
                 <div className="relative hidden lg:block lg:w-[53%] xl:w-[60%]" />
 
-                {/* Slideshow nền trái */}
+                {/* Slideshow nền trái (hoặc ảnh nền tùy chỉnh từ Cấu hình giao diện) */}
                 <div aria-hidden="true" className="uel-animate-fade-rtl fixed left-0 top-0 hidden h-screen select-none overflow-hidden bg-[#144e8c] lg:block lg:w-[53vw] xl:w-[60vw]">
-                    {SLIDES.map((src, i) => (
+                    {uiConfig?.login?.bannerUrl ? (
                         <img
-                            key={src}
-                            src={src}
+                            src={uiConfig.login.bannerUrl}
                             alt=""
                             decoding="async"
-                            className={`pointer-events-none absolute inset-0 h-screen w-full object-cover object-center ${i === slide.cur ? "uel-slide-enter" : i === slide.prev ? "uel-slide-exit" : "uel-slide-idle"}`}
+                            className="pointer-events-none absolute inset-0 h-screen w-full object-cover object-center"
                         />
-                    ))}
+                    ) : (
+                        SLIDES.map((src, i) => (
+                            <img
+                                key={src}
+                                src={src}
+                                alt=""
+                                decoding="async"
+                                className={`pointer-events-none absolute inset-0 h-screen w-full object-cover object-center ${i === slide.cur ? "uel-slide-enter" : i === slide.prev ? "uel-slide-exit" : "uel-slide-idle"}`}
+                            />
+                        ))
+                    )}
                     <div className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-[#144e8c]/85 via-[#144e8c]/20 via-30% to-transparent" />
                 </div>
 
@@ -262,16 +273,19 @@ const Login = () => {
                         <div className="relative mx-auto w-full rounded-3xl border border-gray-100 bg-white shadow-xl md:w-[460px]">
                             <div className="p-6 lg:p-9">
                                 {/* Tên hệ thống */}
-                                <div className="mb-6 flex items-center gap-3">
+                                <div className="mb-4 flex items-center gap-3">
                                     <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-white">
-                                        <img src="/assets/Logo_chuan.svg" alt="VISMA IVA Logo" className="h-full w-full object-contain" />
+                                        <img src={uiConfig?.branding?.logoUrl || '/assets/Logo_chuan.svg'} alt={uiConfig?.branding?.systemName || 'VISMA IVA'} className="h-full w-full object-contain" />
                                     </div>
                                     <div className="min-w-0 leading-tight">
-                                        <p className="text-xl font-bold tracking-tight text-[#144e8c]">VISMA IVA</p>
-                                        <p className="text-xs font-medium text-gray-500">Hệ thống nhận diện thông minh</p>
+                                        <p className="text-xl font-bold tracking-tight text-[#144e8c] truncate">{uiConfig?.branding?.systemName || 'VISMA IVA'}</p>
+                                        <p className="text-xs font-medium text-gray-500 truncate">{uiConfig?.login?.welcomeTitle || uiConfig?.branding?.tagline || 'Hệ thống nhận diện thông minh'}</p>
                                     </div>
-                                    <LanguageSwitcher className="ml-auto" />
+                                    {uiConfig?.header?.showLanguageSwitcher !== false && <LanguageSwitcher className="ml-auto" />}
                                 </div>
+                                {uiConfig?.login?.welcomeSubtitle && (
+                                    <p className="mb-5 text-xs text-gray-500 leading-relaxed">{uiConfig.login.welcomeSubtitle}</p>
+                                )}
 
                                 <h1 className="sr-only">{t('Đăng nhập')}</h1>
 

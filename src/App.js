@@ -3,6 +3,7 @@ import ToastContainer from "./components/common/ToastContainer";
 import NotificationBanner from "./components/common/NotificationBanner";
 import AllRouter from "./routers/AllRouter";
 import ForcePasswordChangeGate from "./components/auth/ForcePasswordChangeGate";
+import { UiConfigProvider } from "./context/UiConfigContext";
 
 // Handle auth expiry globally — full reload to /login clears all stale state
 window.addEventListener('auth-expired', () => {
@@ -14,13 +15,13 @@ window.addEventListener('auth-expired', () => {
 
 function App() {
   return (
-    <>
+    <UiConfigProvider>
       <AppTypography />
       <AllRouter />
       <ToastContainer />
       <NotificationBanner />
       <ForcePasswordChangeGate />
-    </>
+    </UiConfigProvider>
   );
 }
 

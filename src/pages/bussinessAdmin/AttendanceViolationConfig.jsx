@@ -14,7 +14,8 @@ const EMPTY_FORM = { ruleName: '', penaltyPoints: -1, conditionText: '', isActiv
 // Bảng chỉ hiển thị; thêm/sửa qua modal, lưu ngay khi bấm Lưu trong modal.
 const AttendanceViolationConfig = () => {
     const [rules, setRules] = useState([]);
-    const [saved, setSaved] = useState({ late: 5, early: 15 });
+    const [saved, setSaved] = useState({ earlyCheckin: 15, late: 5, early: 15 });
+    const [earlyCheckin, setEarlyCheckin] = useState(15);
     const [lateGrace, setLateGrace] = useState(5);
     const [earlyLeave, setEarlyLeave] = useState(15);
     const [loading, setLoading] = useState(true);
@@ -27,9 +28,11 @@ const AttendanceViolationConfig = () => {
 
     const applyData = (data) => {
         setRules(data?.rules || []);
+        const ec = data?.earlyCheckinMinutes ?? 15;
         const late = data?.lateGraceMinutes ?? 5;
         const early = data?.earlyLeaveThresholdMinutes ?? 15;
-        setSaved({ late, early });
+        setSaved({ earlyCheckin: ec, late, early });
+        setEarlyCheckin(ec);
         setLateGrace(late);
         setEarlyLeave(early);
     };
@@ -50,7 +53,7 @@ const AttendanceViolationConfig = () => {
     useEffect(() => { load(); }, [load]);
 
     // Gửi toàn bộ cấu hình lên BE (API cập nhật theo lô).
-    const persist = async ({ list = rules, deleteIds = [], late = saved.late, early = saved.early, successText }) => {
+    const persist = async ({ list = rules, deleteIds = [], ec = saved.earlyCheckin, late = saved.late, early = saved.early, successText }) => {
         setSaving(true);
         setNotice(null);
         try {
@@ -63,6 +66,7 @@ const AttendanceViolationConfig = () => {
                     isActive: !!r.isActive,
                 })),
                 deleteIds,
+                earlyCheckinMinutes: Number(ec) || 0,
                 lateGraceMinutes: Number(late) || 0,
                 earlyLeaveThresholdMinutes: Number(early) || 0,
             });
@@ -121,7 +125,10 @@ const AttendanceViolationConfig = () => {
         });
     };
 
-    const thresholdsChanged = Number(lateGrace) !== saved.late || Number(earlyLeave) !== saved.early;
+    const thresholdsChanged =
+        Number(earlyCheckin) !== saved.earlyCheckin ||
+        Number(lateGrace) !== saved.late ||
+        Number(earlyLeave) !== saved.early;
 
     const inputCls =
         'w-full px-3 py-2 border border-platinum-tint rounded-lg text-sm text-midnight-indigo focus:outline-none focus:border-action-blue disabled:bg-slate-50';
@@ -170,14 +177,14 @@ const AttendanceViolationConfig = () => {
                     {thresholdsChanged && (
                         <div className="flex gap-2">
                             <button
-                                onClick={() => { setLateGrace(saved.late); setEarlyLeave(saved.early); }}
+                                onClick={() => { setEarlyCheckin(saved.earlyCheckin); setLateGrace(saved.late); setEarlyLeave(saved.early); }}
                                 disabled={saving}
                                 className="px-3 py-1.5 rounded-lg border border-platinum-tint text-xs font-semibold text-slate-600 hover:bg-cloud-mist"
                             >
                                 Hủy
                             </button>
                             <button
-                                onClick={() => persist({ late: lateGrace, early: earlyLeave, successText: 'Đã lưu mốc thời gian' })}
+                                onClick={() => persist({ ec: earlyCheckin, late: lateGrace, early: earlyLeave, successText: 'Đã lưu mốc thời gian' })}
                                 disabled={saving}
                                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-action-blue text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50"
                             >
@@ -186,7 +193,12 @@ const AttendanceViolationConfig = () => {
                         </div>
                     )}
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Vào sớm hợp lệ: trước giờ bắt đầu tối đa (phút)</label>
+                        <input type="number" min={0} max={120} value={earlyCheckin} disabled={loading}
+                            onChange={(e) => setEarlyCheckin(e.target.value)} className={inputCls} />
+                    </div>
                     <div>
                         <label className="block text-xs font-semibold text-slate-600 mb-1">Đi trễ: vào sau giờ bắt đầu quá (phút)</label>
                         <input type="number" min={0} max={120} value={lateGrace} disabled={loading}

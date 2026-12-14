@@ -115,7 +115,7 @@ const CameraRecording = () => {
             <Film className="w-3.5 h-3.5" /> Camera AI
           </span>
           <h1 className="text-2xl font-bold text-midnight-indigo tracking-tight">Ghi hình & lưu trữ</h1>
-          <p className="text-slate-blue text-sm mt-1">Tình trạng ghi hình và video đang lưu, đồng bộ từ HGVision.</p>
+          <p className="text-slate-blue text-sm mt-1">Tình trạng ghi hình và video đang lưu, đồng bộ từ Hệ thống nhận diện.</p>
         </div>
         <div className="flex items-center gap-2">
           <RefreshButton onClick={load} busy={loading} />
@@ -125,8 +125,8 @@ const CameraRecording = () => {
       <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-xs text-midnight-indigo flex items-start gap-2">
         <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
         <span>
-          HGVision ghi <b>liên tục</b> mọi camera đang bật ghi; ổ đầy tới ngưỡng thì tự xoá video cũ nhất.
-          Số ngày lưu, ngưỡng xoá và độ dài đoạn chỉnh tại <b>HGVision → Hệ thống → Lưu trữ</b> — trang này hiện số liệu thực tế.
+          Hệ thống nhận diện ghi <b>liên tục</b> mọi camera đang bật ghi; ổ đầy tới ngưỡng thì tự xoá video cũ nhất.
+          Số ngày lưu, ngưỡng xoá và độ dài đoạn chỉnh tại <b>Hệ thống nhận diện → Hệ thống → Lưu trữ</b> — trang này hiện số liệu thực tế.
         </span>
       </div>
 
@@ -164,7 +164,7 @@ const CameraRecording = () => {
           <div className="flex justify-center py-16"><LoadingState compact /></div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-12 text-slate-blue text-sm">
-            {rows.length ? 'Không có camera khớp.' : 'Không có camera nào từ HGVision.'}
+            {rows.length ? 'Không có camera khớp.' : 'Không có camera nào từ Hệ thống nhận diện.'}
           </div>
         ) : (
           <PaginatedCollection items={filtered} itemLabel="camera">
