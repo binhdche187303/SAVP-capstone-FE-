@@ -119,3 +119,17 @@ test('hiển thị thống kê camera, khách tại cổng và chuyển tab phâ
     expect(analytics.getByText('Cảnh báo mở theo mức độ')).toBeInTheDocument();
     expect(analytics.getByText('Nghiêm trọng')).toBeInTheDocument();
 });
+
+
+test('vị trí cảnh báo cổng hiển thị tên dễ hiểu, giữ camera và bỏ dòng Zone/cổng', async () => {
+    const gateAlerts = [{ id: 'gate-alert', alert_type: 'unknown_vehicle', severity: 'medium', status: 'new', payload_json: { cameraName: 'Gate3-1', cameraGroupId: 'group-uuid' } }];
+    getSecurityAlerts.mockImplementation(async ({ status, page, limit }) => status === 'open' ? paginate(gateAlerts, page, limit) : { data: [], meta: { total: 0 } });
+    render(<MemoryRouter initialEntries={['/guard']}><GuardDashboard /></MemoryRouter>);
+    const warnings = within(screen.getByRole('region', { name: 'Cảnh báo cần xử lý' }));
+    expect(await warnings.findByText(/Cổng 3 - Cổng ra vào/)).toBeVisible();
+    expect(warnings.getByText(/Gate3-1/)).toBeVisible();
+    expect(warnings.getByText('Vị trí:')).toBeInTheDocument();
+    expect(warnings.getByRole('link', { name: 'Cảnh báo an ninh →' })).toHaveAttribute('href', '/guard/security-alerts');
+    expect(warnings.queryByText('Zone/cổng:')).not.toBeInTheDocument();
+    expect(warnings.queryByText(/group-uuid/)).not.toBeInTheDocument();
+});
