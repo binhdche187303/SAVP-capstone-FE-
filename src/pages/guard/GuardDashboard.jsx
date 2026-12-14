@@ -66,7 +66,15 @@ const getAlertCamera = (alert) => {
 };
 const getAlertCameraGroup = (alert) => {
     const payload = alertPayload(alert);
-    return payload.cameraGroupName || payload.camera_group_name || payload.cameraGroupId || payload.camera_group_id || 'Chưa xác định';
+    const groupName = payload.cameraGroupName || payload.camera_group_name;
+    const zoneName = payload.zoneName || payload.zone_name || alert?.zone?.zone_name || alert?.zone_name;
+    // Real gate inventory uses Gate1-*, Gate2-*, Gate2A-* and Gate3-*.
+    // Older ANPR alerts only carry the camera code; do not display a group UUID.
+    const gate = String(getAlertCamera(alert)).match(/^Gate(\d+[A-Z]?)-\d+$/i);
+    const name = groupName || zoneName || (gate ? `Cổng ${gate[1].toUpperCase()}` : null);
+    if (!name) return 'Chưa xác định';
+    if (/^cổng\s*\d+[a-z]?$/i.test(String(name).trim())) return `${name} - Cổng ra vào`;
+    return name;
 };
 const getAlertSubject = (alert) => {
     const payload = alertPayload(alert);
@@ -492,8 +500,8 @@ const GuardDashboard = () => {
                                 busy={loading}
                                 title="Làm mới cảnh báo"
                                 before={(
-                                    <Link to="/guard/visitor-alerts" className="text-xs font-bold guard-brand-link no-underline whitespace-nowrap">
-                                        Cảnh báo khách →
+                                    <Link to="/guard/security-alerts" className="text-xs font-bold guard-brand-link no-underline whitespace-nowrap">
+                                        Cảnh báo an ninh →
                                     </Link>
                                 )}
                             />
@@ -544,10 +552,9 @@ const GuardDashboard = () => {
                                                     </span>
                                                 </div>
 
-                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] guard-muted bg-slate-50/90 rounded-lg px-2.5 py-1.5 border border-slate-100">
-                                                    <span className="truncate"><b className="guard-ink">Zone/cổng:</b> {getAlertLocation(alert)}</span>
-                                                    <span className="truncate"><b className="guard-ink">Nhóm:</b> {getAlertCameraGroup(alert)}</span>
-                                                    <span className="truncate"><b className="guard-ink">Camera:</b> {getAlertCamera(alert)}</span>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-[11px] guard-muted bg-slate-50/90 rounded-lg px-2.5 py-1.5 border border-slate-100">
+                                                    <span className="min-w-0 break-words"><b className="guard-ink">Vị trí:</b> {getAlertCameraGroup(alert)}</span>
+                                                    <span className="min-w-0 break-words"><b className="guard-ink">Camera:</b> {getAlertCamera(alert)}</span>
                                                 </div>
 
                                                 {deviceErr ? (
