@@ -39,6 +39,7 @@ import CameraRecording from '../pages/systemAdmin/CameraRecording';
 import ZoneManagement from '../pages/systemAdmin/ZoneManagement';
 import RolePermissionManagement from '../pages/systemAdmin/RolePermissionManagement';
 import SystemSettings from '../pages/systemAdmin/SystemSettings';
+import UiAppearanceSettings from '../pages/systemAdmin/UiAppearanceSettings';
 import MeetingLinkRedirect from '../pages/shared/MeetingLinkRedirect';
 import Profile from '../pages/shared/Profile';
 import Notifications from '../pages/systemAdmin/Notifications';
@@ -239,6 +240,10 @@ export const router = [
             {
                 path: 'settings',
                 element: <SystemSettings />
+            },
+            {
+                path: 'ui-settings',
+                element: <UiAppearanceSettings />
             },
             {
                 path: 'profile',

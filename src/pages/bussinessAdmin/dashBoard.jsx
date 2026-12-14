@@ -400,7 +400,7 @@ const DashBoard = () => {
             getBusinessAdminSummary(),
             fetchAllPages(getDevices),
             getSecurityAlerts({ status: 'new', limit: 5 }),
-            getAdminVehicleTrafficStats({ from: todayStart.toISOString(), to: todayEnd.toISOString(), groupBy: 'hour' }),
+            getAdminVehicleTrafficStats({ from: todayStart.toISOString(), to: todayEnd.toISOString(), group_by: 'hour' }),
             getVehicleControlList({ list_type: 'blocklist', active: true, limit: 100 }),
             getAdminGateAccessHistory({ from: todayStart.toISOString(), to: todayEnd.toISOString(), limit: 5 }),
             getSecurityAlertsDailyTrend({ days: 7 }),

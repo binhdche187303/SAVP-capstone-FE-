@@ -465,7 +465,7 @@ const DashBoard = () => {
             getAdminVehicleTrafficStats({
                 from: todayStart.toISOString(),
                 to:   todayEnd.toISOString(),
-                groupBy: 'hour',
+                group_by: 'hour',
             }),
             getRoomAnalytics({ from: monthStartStr, to: todayStr }),
             getAttendanceAnalytics({ from: monthStartStr, to: todayStr }),

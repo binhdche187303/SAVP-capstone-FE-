@@ -17,6 +17,7 @@ const pickBy = (id, salt, arr) => arr[hash(`${id}:${salt}`) % arr.length];
 
 export const CAMERA_TYPES = [
   "ip_camera",
+  "security_camera",
   "door_camera",
   "room_camera",
   "anpr_camera",

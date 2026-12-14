@@ -1,6 +1,6 @@
 import LoadingState from '../../components/common/LoadingState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AlertTriangle, Camera, ChevronDown, ChevronLeft, ChevronRight, Download, ImageDown, Loader2, Filter, Grid2x2, Grid3x3, MapPin, Maximize2, Minimize2, Search, Square, Wifi, WifiOff } from 'lucide-react';
+import { Activity, AlertTriangle, Building2, Camera, ChevronDown, ChevronLeft, ChevronRight, Download, ImageDown, Loader2, Filter, Grid2x2, Grid3x3, MapPin, Maximize2, Minimize2, Search, Square, Wifi, WifiOff } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import RefreshButton from '../../components/common/RefreshButton';
 import StatisticGrid from '../../components/common/StatisticGrid';
@@ -21,6 +21,26 @@ export const NO_ZONE = 'Chưa gán khu vực';
 /** Khu vực hiển thị: khu vực SAVP gán cho camera, sau đó nhóm HGVision, cuối cùng là "chưa gán". */
 export const zoneOf = (cam) => cam.zoneName || cam.group || NO_ZONE;
 
+/** Tòa nhà / nhóm gốc chứa khu vực (Cổng, Tòa A, Tòa B...); null nếu chưa phân cấp. */
+export const buildingOf = (cam) => (cam?.building ? String(cam.building).trim() : null);
+
+const BUILDING_PRIORITY = { 'Cổng': 0, 'Tòa A': 1, 'Tòa B': 2 };
+const sortBuildings = (a, b) => {
+    const pa = BUILDING_PRIORITY[a] ?? 99;
+    const pb = BUILDING_PRIORITY[b] ?? 99;
+    return pa !== pb ? pa - pb : a.localeCompare(b, 'vi');
+};
+
+/** Rút gọn nhãn thư mục con khi đã nằm trong thư mục Tòa (vd: "Tòa A – Tầng 1" → "Tầng 1"). */
+const subZoneLabel = (zoneName, building) => {
+    if (!building) return zoneName;
+    const prefix = `${building} – `;
+    if (zoneName.startsWith(prefix)) return zoneName.slice(prefix.length);
+    const dashPrefix = `${building} - `;
+    if (zoneName.startsWith(dashPrefix)) return zoneName.slice(dashPrefix.length);
+    return zoneName;
+};
+
 /** Danh sách tag vai trò/phòng của camera (vd: ["Phòng họp 103", "Hành lang"]). */
 export const tagsOf = (cam) => {
     const raw = Array.isArray(cam?.tags) ? cam.tags : [];
@@ -38,6 +58,7 @@ const tagBadgeClass = (tag) => {
     if (isMeetingTag(t)) return 'bg-indigo-50 text-indigo-700 border-indigo-200';
     if (/c[oổ]ng/i.test(t)) return 'bg-amber-50 text-amber-700 border-amber-200';
     if (/h[oộ]i\s*tr[uư][oờ]ng/i.test(t)) return 'bg-sky-50 text-sky-700 border-sky-200';
+    if (/an\s*ninh/i.test(t)) return 'bg-teal-50 text-teal-700 border-teal-200';
     return 'bg-slate-100 text-slate-600 border-slate-200';
 };
 
@@ -66,6 +87,12 @@ const ROLE_OPTIONS = [
         idleCls: 'bg-amber-50/70 text-amber-700 border-amber-200 hover:bg-amber-100',
         activeCls: 'bg-amber-600 text-white border-amber-600 shadow-sm',
     },
+    {
+        value: 'security',
+        label: 'An ninh',
+        idleCls: 'bg-teal-50/70 text-teal-700 border-teal-200 hover:bg-teal-100',
+        activeCls: 'bg-teal-600 text-white border-teal-600 shadow-sm',
+    },
 ];
 
 const matchesRole = (role, cam) => {
@@ -76,6 +103,7 @@ const matchesRole = (role, cam) => {
     if (role === 'corridor') return has(/h[aà]nh\s*lang/i);
     if (role === 'hall') return has(/h[oộ]i\s*tr[uư][oờ]ng/i);
     if (role === 'gate') return has(/c[oổ]ng/i);
+    if (role === 'security') return has(/an\s*ninh/i);
     return true;
 };
 
@@ -215,6 +243,8 @@ const GuardLive = () => {
     const [roleFilter, setRoleFilter] = useState('');
     // Khu vực đang mở trong danh sách: mặc định đóng, bấm vào khu vực mới liệt kê camera.
     const [openZones, setOpenZones] = useState({});
+    // Thư mục Tòa nhà / gốc (Cổng, Tòa A, Tòa B) đang mở trong cây 2 cấp.
+    const [openBuildings, setOpenBuildings] = useState({});
     const [capturing, setCapturing] = useState(null);
     const [snapshotVersion, setSnapshotVersion] = useState(0);
     const [keyword, setKeyword] = useState('');
@@ -278,8 +308,36 @@ const GuardLive = () => {
     }, [searched, zone, status]);
 
     const grouped = useMemo(() => zones
-        .map((z) => ({ zone: z, items: filtered.filter((c) => zoneOf(c) === z) }))
+        .map((z) => {
+            const items = filtered.filter((c) => zoneOf(c) === z);
+            const building = items.map(buildingOf).find(Boolean) || null;
+            return { zone: z, building, items };
+        })
         .filter((g) => g.items.length > 0), [zones, filtered]);
+
+    /** Cây 2 cấp: các khu vực có building gom vào thư mục gốc (Cổng / Tòa A / Tòa B); khu vực không có building giữ nguyên cấp ngoài. */
+    const treeGroups = useMemo(() => {
+        const byBuilding = new Map();
+        const standalone = [];
+        for (const g of grouped) {
+            if (g.building) {
+                if (!byBuilding.has(g.building)) byBuilding.set(g.building, []);
+                byBuilding.get(g.building).push(g);
+            } else {
+                standalone.push(g);
+            }
+        }
+        const buildingNodes = [...byBuilding.entries()]
+            .sort(([a], [b]) => sortBuildings(a, b))
+            .map(([building, subZones]) => ({
+                type: 'building',
+                building,
+                subZones,
+                items: subZones.flatMap((sz) => sz.items),
+            }));
+        const standaloneNodes = standalone.map((g) => ({ type: 'zone', ...g }));
+        return [...buildingNodes, ...standaloneNodes];
+    }, [grouped]);
 
     const hasFilter = !!(keyword.trim() || zone || status || roleFilter);
     const clearFilters = () => { setKeyword(''); setZone(''); setStatus(''); setRoleFilter(''); };
@@ -303,9 +361,14 @@ const GuardLive = () => {
 
     const current = cameras.find((c) => c.name === selected) || null;
     const currentZone = current ? zoneOf(current) : null;
+    const currentBuilding = current ? buildingOf(current) : null;
     // Đang tìm kiếm hoặc lọc khu vực/vai trò thì mở sẵn các khu vực khớp để thấy ngay kết quả.
     const autoOpen = !!keyword.trim() || !!zone || !!roleFilter;
     const isZoneOpen = (z) => openZones[z] ?? (autoOpen || z === currentZone);
+    const isBuildingOpen = (b) => openBuildings[b] ?? (autoOpen || b === currentBuilding);
+    const toggleBuilding = (b) => {
+        setOpenBuildings((prev) => ({ ...prev, [b]: !isBuildingOpen(b) }));
+    };
     const canCapture = !!current && current.status === 'online' && !!current.liveUrl;
     // Chụp ảnh 1 camera (camera đang xem, hoặc 1 ô trong lưới). capturing = tên camera đang chụp.
     const snapshotCamera = async (cam) => {
@@ -599,55 +662,95 @@ const GuardLive = () => {
                         </div>
                     </div>
                     <div className="space-y-3 max-h-[640px] overflow-auto pr-1">
-                        {grouped.map(({ zone: z, items }) => {
-                            const isOpen = isZoneOpen(z);
-                            const onlineInZone = items.filter((c) => c.status === 'online').length;
-                            const offlineInZone = items.filter((c) => c.status !== 'online').length;
+                        {treeGroups.map((node) => {
+                            const renderZoneBlock = ({ zone: z, items }, parentBuilding = null) => {
+                                const isOpen = isZoneOpen(z);
+                                const onlineInZone = items.filter((c) => c.status === 'online').length;
+                                const offlineInZone = items.filter((c) => c.status !== 'online').length;
+                                const displayLabel = subZoneLabel(z, parentBuilding);
+                                return (
+                                    <div key={z} role="group" aria-label={`Khu vực ${z}`}>
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleZone(z)}
+                                            aria-expanded={isOpen}
+                                            className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${offlineInZone ? 'border-red-300 bg-red-50 hover:bg-red-100/70' : isOpen ? 'border-action-blue/40 bg-blue-50/60' : 'border-platinum-tint bg-cloud-mist/40 hover:bg-cloud-mist'}`}
+                                        >
+                                            <span className="flex items-center gap-2 min-w-0">
+                                                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${offlineInZone ? 'bg-red-500 text-white' : isOpen ? 'bg-action-blue text-white' : 'bg-white text-action-blue border border-platinum-tint'}`}>
+                                                    <MapPin className="w-3.5 h-3.5" />
+                                                </span>
+                                                <span className="min-w-0">
+                                                    <span className="block text-sm font-bold text-midnight-indigo truncate">{displayLabel}</span>
+                                                    <span className="block text-[11px] text-slate-blue">
+                                                        {items.length} camera · {onlineInZone} trực tuyến
+                                                        {offlineInZone > 0 && <span className="font-bold text-red-600"> · {offlineInZone} mất kết nối</span>}
+                                                    </span>
+                                                </span>
+                                            </span>
+                                            <ChevronDown className={`w-4 h-4 shrink-0 text-slate-blue transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                                        </button>
+                                        {isOpen && (
+                                            <ul className="space-y-2 mt-2 pl-3 ml-3.5 border-l-2 border-platinum-tint">
+                                                {items.map((c) => (
+                                                    <li key={c.name}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => { setSelected(c.name); setLayout('single'); }}
+                                                            aria-current={selected === c.name && layout === 'single' ? 'true' : undefined}
+                                                            className={`w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${selected === c.name && layout === 'single' ? 'border-action-blue bg-blue-50/60' : c.status !== 'online' ? 'border-red-200 bg-red-50/70 hover:bg-red-100/70' : 'border-platinum-tint hover:bg-cloud-mist'}`}
+                                                        >
+                                                            <span className="min-w-0 flex flex-wrap items-center gap-1.5">
+                                                                <span className="text-sm font-bold text-midnight-indigo truncate">{c.name}</span>
+                                                                {tagsOf(c).map((tag) => (
+                                                                    <span key={tag} className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-bold leading-none ${tagBadgeClass(tag)}`}>
+                                                                        {tag}
+                                                                    </span>
+                                                                ))}
+                                                            </span>
+                                                            <StatusBadge cam={c} />
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </div>
+                                );
+                            };
+
+                            if (node.type === 'zone') {
+                                return renderZoneBlock(node, null);
+                            }
+
+                            const bOpen = isBuildingOpen(node.building);
+                            const onlineInBuilding = node.items.filter((c) => c.status === 'online').length;
+                            const offlineInBuilding = node.items.filter((c) => c.status !== 'online').length;
                             return (
-                                <div key={z} role="group" aria-label={`Khu vực ${z}`}>
+                                <div key={`b:${node.building}`} role="group" aria-label={`Tòa ${node.building}`}>
                                     <button
                                         type="button"
-                                        onClick={() => toggleZone(z)}
-                                        aria-expanded={isOpen}
-                                        className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${offlineInZone ? 'border-red-300 bg-red-50 hover:bg-red-100/70' : isOpen ? 'border-action-blue/40 bg-blue-50/60' : 'border-platinum-tint bg-cloud-mist/40 hover:bg-cloud-mist'}`}
+                                        onClick={() => toggleBuilding(node.building)}
+                                        aria-expanded={bOpen}
+                                        className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${offlineInBuilding ? 'border-red-300 bg-red-50/80 hover:bg-red-100/70' : bOpen ? 'border-action-blue/50 bg-blue-50/80' : 'border-platinum-tint bg-white hover:bg-cloud-mist/60'}`}
                                     >
-                                        <span className="flex items-center gap-2 min-w-0">
-                                            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${offlineInZone ? 'bg-red-500 text-white' : isOpen ? 'bg-action-blue text-white' : 'bg-white text-action-blue border border-platinum-tint'}`}>
-                                                <MapPin className="w-4 h-4" />
+                                        <span className="flex items-center gap-2.5 min-w-0">
+                                            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${offlineInBuilding ? 'bg-red-500 text-white' : bOpen ? 'bg-action-blue text-white' : 'bg-blue-50 text-action-blue border border-blue-200'}`}>
+                                                <Building2 className="w-4 h-4" />
                                             </span>
                                             <span className="min-w-0">
-                                                <span className="block text-sm font-bold text-midnight-indigo truncate">{z}</span>
+                                                <span className="block text-sm font-extrabold text-midnight-indigo truncate">{node.building}</span>
                                                 <span className="block text-[11px] text-slate-blue">
-                                                    {items.length} camera · {onlineInZone} trực tuyến
-                                                    {offlineInZone > 0 && <span className="font-bold text-red-600"> · {offlineInZone} mất kết nối</span>}
+                                                    {node.subZones.length} khu vực · {node.items.length} camera · {onlineInBuilding} trực tuyến
+                                                    {offlineInBuilding > 0 && <span className="font-bold text-red-600"> · {offlineInBuilding} mất kết nối</span>}
                                                 </span>
                                             </span>
                                         </span>
-                                        <ChevronDown className={`w-4 h-4 shrink-0 text-slate-blue transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                                        <ChevronDown className={`w-4 h-4 shrink-0 text-slate-blue transition-transform ${bOpen ? 'rotate-180' : ''}`} />
                                     </button>
-                                    {isOpen && (
-                                        <ul className="space-y-2 mt-2 pl-3 ml-4 border-l-2 border-platinum-tint">
-                                            {items.map((c) => (
-                                                <li key={c.name}>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => { setSelected(c.name); setLayout('single'); }}
-                                                        aria-current={selected === c.name && layout === 'single' ? 'true' : undefined}
-                                                        className={`w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${selected === c.name && layout === 'single' ? 'border-action-blue bg-blue-50/60' : c.status !== 'online' ? 'border-red-200 bg-red-50/70 hover:bg-red-100/70' : 'border-platinum-tint hover:bg-cloud-mist'}`}
-                                                    >
-                                                        <span className="min-w-0 flex flex-wrap items-center gap-1.5">
-                                                            <span className="text-sm font-bold text-midnight-indigo truncate">{c.name}</span>
-                                                            {tagsOf(c).map((tag) => (
-                                                                <span key={tag} className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-bold leading-none ${tagBadgeClass(tag)}`}>
-                                                                    {tag}
-                                                                </span>
-                                                            ))}
-                                                        </span>
-                                                        <StatusBadge cam={c} />
-                                                    </button>
-                                                </li>
-                                            ))}
-                                        </ul>
+                                    {bOpen && (
+                                        <div className="space-y-2 mt-2 pl-3 ml-4 border-l-2 border-blue-200/70">
+                                            {node.subZones.map((sz) => renderZoneBlock(sz, node.building))}
+                                        </div>
                                     )}
                                 </div>
                             );

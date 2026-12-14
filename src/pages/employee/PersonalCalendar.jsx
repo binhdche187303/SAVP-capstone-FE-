@@ -7,11 +7,11 @@ import TimeRangeButtons from '../../components/common/TimeRangeButtons';
 import './PersonalCalendarFilters.css';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import StatisticGrid from '../../components/common/StatisticGrid';
-import { AlertTriangle, Award, Calendar as CalendarIcon, CheckCircle, Clock, Filter, Info, MapPin, PlusCircle, Radio, RefreshCw, User, UserCheck, XCircle } from 'lucide-react';
+import { AlertTriangle, Award, Calendar as CalendarIcon, CheckCircle, Clock, Filter, Info, MapPin, Radio, RefreshCw, User, UserCheck, XCircle } from 'lucide-react';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
-import { MEETING_BOOKING_ENABLED, MEETING_CALENDAR_MOCK_ENABLED } from '../../config/featureFlags';
+import { MEETING_CALENDAR_MOCK_ENABLED } from '../../config/featureFlags';
 import StatCard from '../../components/common/StatCard';
 import { ATTENDANCE_STATUS, CALENDAR_TYPES, getMockMySchedule } from '../../mocks/meetingCalendarMock';
 import { getMySchedule } from '../../service/employeeServices';
@@ -302,7 +302,7 @@ const PersonalCalendar = () => {
     return (
         <div className="space-y-6">
             {tabBar}
-            {/* Header: tiêu đề bên trái, nút Đăng ký họp bên phải; thanh công cụ riêng 1 hàng bên dưới */}
+            {/* Header: tiêu đề bên trái, trạng thái đồng bộ & nút Tải lại bên phải */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -339,15 +339,6 @@ const PersonalCalendar = () => {
                         {vpdtRefreshing ? 'Đang tải…' : 'Tải lại'}
                     </button>
                 </div>
-                {MEETING_BOOKING_ENABLED && (
-                    <button
-                        type="button"
-                        onClick={() => navigate(`/${location.pathname.split('/')[1]}/book`)}
-                        className="h-10 shrink-0 inline-flex items-center gap-2 px-4 rounded-xl bg-action-blue text-white text-sm font-bold shadow-sm hover:bg-blue-700"
-                    >
-                        <PlusCircle className="w-4 h-4" /> Đăng ký họp
-                    </button>
-                )}
             </div>
 
             <FilterBar forceStandard variant="card" className="personal-calendar-filters">

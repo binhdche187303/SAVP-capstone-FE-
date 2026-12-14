@@ -5,6 +5,7 @@ import UserAvatar from '../../../components/common/UserAvatar';
 import NotificationBell from '../../../components/common/NotificationBell';
 import Tr from '../../../i18n/Tr';
 import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
+import { useUiConfig } from '../../../context/UiConfigContext';
 
 const SystemAdminSidebar = ({
     navigationItems = [],
@@ -20,6 +21,14 @@ const SystemAdminSidebar = ({
     onLogout,
 }) => {
     const location = useLocation();
+    const { uiConfig } = useUiConfig();
+    const branding = uiConfig?.branding || {};
+    const headerCfg = uiConfig?.header || {};
+    const systemName = branding.systemName || 'VISMA IVA';
+    const tagline = branding.tagline || 'Hệ thống nhận diện thông minh';
+    const showNotifications = headerCfg.showNotifications !== false;
+    const showLanguageSwitcher = headerCfg.showLanguageSwitcher !== false;
+    const showRoleLabel = headerCfg.showRoleLabel !== false;
     const [openSections, setOpenSections] = useState([]);
     // 'notification' | 'profile' | null — chỉ 1 dropdown mở tại 1 thời điểm
     const [openDropdown, setOpenDropdown] = useState(null);
@@ -153,15 +162,19 @@ const SystemAdminSidebar = ({
 
                 {/* Tên dự án — ẩn khi mini */}
                 <div className={`flex-1 min-w-0 overflow-hidden transition-all duration-200 ${isMini ? 'w-0 opacity-0 pointer-events-none' : 'opacity-100'}`}>
-                    <p className="text-[16px] font-black text-white whitespace-nowrap leading-tight tracking-tight">
-                        VISMA IVA
+                    <p className="text-[16px] font-black text-white whitespace-nowrap leading-tight tracking-tight truncate">
+                        {systemName}
                     </p>
-                    <p className="text-[10px] text-white/70 font-semibold whitespace-nowrap leading-tight">
-                        Hệ thống nhận diện thông minh
-                    </p>
-                    <p className="text-[11px] text-steel-gray font-semibold whitespace-nowrap">
-                        System Admin
-                    </p>
+                    {tagline && (
+                        <p className="text-[10px] text-white/70 font-semibold whitespace-nowrap leading-tight truncate">
+                            {tagline}
+                        </p>
+                    )}
+                    {showRoleLabel && (
+                        <p className="text-[11px] text-steel-gray font-semibold whitespace-nowrap">
+                            System Admin
+                        </p>
+                    )}
                 </div>
 
                 {/* Nút thu gọn — chỉ hiện khi mở rộng */}
@@ -296,30 +309,36 @@ const SystemAdminSidebar = ({
             </div>
 
             {/* ══ NOTIFICATION BELL ══ */}
+            {(showNotifications || showLanguageSwitcher) && (
             <div className="shrink-0 border-t border-white/[0.08] px-2 py-2">
                 <div className={`flex items-center ${isMini ? 'justify-center' : 'gap-3 px-1.5'}`}>
-                    <NotificationBell
-                        basePath="/system-admin"
-                        dark
-                        dropUp
-                        dropdownAlign="left"
-                        isOpen={openDropdown === 'notification'}
-                        onIsOpenChange={(open) => {
-                            if (open) setOpenDropdown('notification');
-                            else setOpenDropdown(prev => prev === 'notification' ? null : prev);
-                        }}
-                    />
-                    {!isMini && (
-                        <NavLink
-                            to="/system-admin/notifications"
-                            className="text-[14px] font-semibold text-white/70 hover:text-white select-none cursor-pointer no-underline"
-                        >
-                            <Tr>Thông báo</Tr>
-                        </NavLink>
+                    {showNotifications && (
+                        <>
+                            <NotificationBell
+                                basePath="/system-admin"
+                                dark
+                                dropUp
+                                dropdownAlign="left"
+                                isOpen={openDropdown === 'notification'}
+                                onIsOpenChange={(open) => {
+                                    if (open) setOpenDropdown('notification');
+                                    else setOpenDropdown(prev => prev === 'notification' ? null : prev);
+                                }}
+                            />
+                            {!isMini && (
+                                <NavLink
+                                    to="/system-admin/notifications"
+                                    className="text-[14px] font-semibold text-white/70 hover:text-white select-none cursor-pointer no-underline"
+                                >
+                                    <Tr>Thông báo</Tr>
+                                </NavLink>
+                            )}
+                        </>
                     )}
-                    {!isMini && <LanguageSwitcher dark className="ml-auto" />}
+                    {!isMini && showLanguageSwitcher && <LanguageSwitcher dark className="ml-auto" />}
                 </div>
             </div>
+            )}
 
             {/* ══ PROFILE — bottom sidebar ══ */}
             <div

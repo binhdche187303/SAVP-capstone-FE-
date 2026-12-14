@@ -245,12 +245,18 @@ const RoomAccessLogs = () => {
     const fetchLogs = useCallback(async (silent = false) => {
         if (!silent) setLogsLoading(true);
         setError(null);
+        // Chọn tất cả phòng → không truyền mảng roomIds dài lên URL (tương đương xem tất cả phòng).
+        const effectiveRoomId =
+            Array.isArray(selectedRoomId) && rooms.length > 0 && selectedRoomId.length >= rooms.length
+                ? ''
+                : selectedRoomId;
+        const reqOpts = silent ? { skipToast: true } : undefined;
         try {
-            const firstRes = await getRoomAccessLog(selectedRoomId, selectedDate, {
+            const firstRes = await getRoomAccessLog(effectiveRoomId, selectedDate, {
                 page: 1, limit: 100,
                 search: debouncedSearch || undefined,
                 meetingId: selectedMeetingId || undefined,
-            });
+            }, reqOpts);
             if (firstRes?.success && firstRes.data) {
                 let allEvents = [...(firstRes.data.events || [])];
                 const meta = firstRes.data;
@@ -260,11 +266,11 @@ const RoomAccessLogs = () => {
                 if (backendTotalPages > 1) {
                     const results = await Promise.all(
                         Array.from({ length: backendTotalPages - 1 }, (_, i) =>
-                            getRoomAccessLog(selectedRoomId, selectedDate, {
+                            getRoomAccessLog(effectiveRoomId, selectedDate, {
                                 page: i + 2, limit: 100,
                                 search: debouncedSearch || undefined,
                                 meetingId: selectedMeetingId || undefined,
-                            }).catch(() => null)
+                            }, reqOpts).catch(() => null)
                         )
                     );
                     results.forEach(r => { if (!r?.success || !Array.isArray(r.data?.events)) throw new Error('Chưa tải đủ nhật ký. Vui lòng thử lại.'); allEvents = [...allEvents, ...r.data.events]; });
@@ -275,7 +281,7 @@ const RoomAccessLogs = () => {
             setLogsData(null);
             setError(err?.message || 'Không tải được nhật ký ra/vào phòng.');
         } finally { if (!silent) setLogsLoading(false); }
-    }, [selectedRoomId, selectedDate, debouncedSearch, selectedMeetingId]);
+    }, [selectedRoomId, rooms.length, selectedDate, debouncedSearch, selectedMeetingId]);
 
     useEffect(() => { fetchLogs(); }, [fetchLogs]);
 

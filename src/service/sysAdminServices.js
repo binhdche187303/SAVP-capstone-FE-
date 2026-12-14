@@ -686,13 +686,13 @@ export const updateEarlyVacancyConfig = async (data) => {
 // Nhật ký ra/vào phòng họp từ event camera khuôn mặt.
 // BE hỗ trợ phân trang + search server-side (xem BE_Plan_RoomAccessLog.md mục 1):
 // page, limit, date, search (lọc theo tên người dùng).
-export const getRoomAccessLog = async (roomId, date, params = {}) => {
-    if (Array.isArray(roomId)) return await get(`/ivss/access-log${buildQuery({ date, ...params, roomIds: roomId })}`);
+export const getRoomAccessLog = async (roomId, date, params = {}, options) => {
+    if (Array.isArray(roomId)) return await get(`/ivss/access-log${buildQuery({ date, ...params, roomIds: roomId })}`, options);
     const query = buildQuery({ date, ...params });
     if (!roomId || roomId === 'all') {
-        return await get(`/ivss/access-log${query}`);
+        return await get(`/ivss/access-log${query}`, options);
     }
-    return await get(`/ivss/rooms/${roomId}/access-log${query}`);
+    return await get(`/ivss/rooms/${roomId}/access-log${query}`, options);
 };
 
 // FaceID attendance cho phòng họp: đọc dữ liệu thật từ attendance_records.

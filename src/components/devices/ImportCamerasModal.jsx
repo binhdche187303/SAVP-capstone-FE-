@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
-import { FileSpreadsheet, Loader2, X } from 'lucide-react';
+import { Download, FileSpreadsheet, Loader2, X } from 'lucide-react';
 import { importHgCameras } from '../../service/hgvisionService';
 
 // Import camera từ file Excel bản vẽ Final (CameraAI.xlsx): cột Tên kí hiệu, Model, Tủ, Số bản vẽ,
@@ -16,7 +16,11 @@ const norm = (s) =>
         .replace(/[^a-z0-9]/g, '');
 
 const COLS = {
-    code: ['tenkihieu', 'tenkyhieu', 'kyhieu', 'kihieu', 'ma', 'macamera', 'ten'],
+    code: ['tenkihieu', 'tenkyhieu', 'kyhieu', 'kihieu', 'ma', 'macamera', 'mathietbi', 'code'],
+    name: ['tenhienthi', 'tencamera', 'tenthietbi', 'ten', 'name'],
+    brand: ['hang', 'hanggiaothuc', 'giaothuc', 'brand', 'protocol'],
+    zoneName: ['khuvuc', 'zone', 'tenkhuvuc', 'makhuvuc'],
+    roomName: ['phong', 'phonghoc', 'phonghop', 'room', 'maphong'],
     model: ['model'],
     cabinet: ['tu'],
     drawingNo: ['sobanve', 'banve'],
@@ -24,28 +28,123 @@ const COLS = {
     ip: ['ip', 'diachiip'],
     username: ['user', 'username', 'taikhoan'],
     password: ['password', 'matkhau'],
+    rtspUrl: ['urlrtsp', 'urlrtspneuco', 'rtsp', 'rtspurl', 'linkrtsp'],
+    usingAi: ['batai', 'ai', 'usingai'],
 };
 
-/** Đọc sheet đầu: tìm dòng tiêu đề có cột "Tên kí hiệu" + "IP", trả các dòng có mã. */
+const parseBoolAi = (v) => {
+    if (v == null || v === '') return undefined;
+    const s = norm(v);
+    if (['khong', 'no', 'false', '0', 'tat', 'off'].includes(s)) return false;
+    if (['co', 'yes', 'true', '1', 'bat', 'on'].includes(s)) return true;
+    return undefined;
+};
+
+/** Tạo và tải file Excel mẫu tối giản cho người dùng điền danh sách camera. */
+export const downloadCameraTemplate = () => {
+    const sampleRows = [
+        [
+            'Mã camera',
+            'Tên hiển thị',
+            'IP',
+            'Tài khoản',
+            'Mật khẩu',
+            'Hãng / Giao thức',
+            'Khu vực',
+            'Phòng',
+            'Bật AI',
+            'URL RTSP (nếu có)',
+        ],
+        [
+            'CAM-TM-A-01',
+            'Camera thang máy giữa tòa A - 1',
+            '10.43.31.51',
+            'admin',
+            'MatKhau@123',
+            'Samsung',
+            'Khối A1 – Tầng trệt',
+            '',
+            'Có',
+            '',
+        ],
+        [
+            'CAM-A512',
+            'Camera lớp học A.512',
+            '192.168.31.27',
+            'admin',
+            'MatKhau@123',
+            'Hikvision',
+            '',
+            'A.512',
+            'Có',
+            '',
+        ],
+        [
+            'Gate1-1',
+            'Camera Cổng 1 - 1',
+            '10.43.31.242',
+            'admin',
+            'MatKhau@123',
+            'Dahua',
+            'Cổng 1',
+            '',
+            'Có',
+            '',
+        ],
+    ];
+    const guideRows = [
+        ['Cột', 'Bắt buộc', 'Hướng dẫn điền'],
+        ['Mã camera', 'Bắt buộc', 'Mã duy nhất của camera (vd: CAM-TM-A-01, CAM-A512, Gate1-1).'],
+        ['Tên hiển thị', 'Tùy chọn', 'Tên dễ nhớ hiển thị trên hệ thống. Bỏ trống sẽ tự lấy theo Mã camera.'],
+        ['IP', 'Bắt buộc', 'Địa chỉ IPv4 của camera (vd: 10.43.31.51 — không ghi kèm /24).'],
+        ['Tài khoản / Mật khẩu', 'Bắt buộc*', 'Tài khoản đăng nhập camera (vd: admin / MatKhau@123). Hệ thống tự xử lý ký tự @.'],
+        ['Hãng / Giao thức', 'Tùy chọn', 'Nhập: Samsung, Hikvision, Dahua hoặc ONVIF. Chọn Samsung/Hikvision hệ thống tự sinh link RTSP chuẩn.'],
+        ['Khu vực', 'Tùy chọn', 'Tên hoặc mã khu vực đã có trong hệ thống (vd: Khối A1 – Lầu 1, Cổng 1).'],
+        ['Phòng', 'Tùy chọn', 'Mã hoặc tên phòng họp/lớp học (vd: A.512, Phòng A.102).'],
+        ['Bật AI', 'Tùy chọn', 'Nhập "Có" hoặc "Không" (mặc định: Có).'],
+        ['URL RTSP (nếu có)', 'Tùy chọn', 'Chỉ điền khi camera dùng link RTSP đặc biệt khác chuẩn hãng.'],
+    ];
+    const wb = XLSX.utils.book_new();
+    const ws1 = XLSX.utils.aoa_to_sheet(sampleRows);
+    ws1['!cols'] = [
+        { wch: 16 }, { wch: 30 }, { wch: 16 }, { wch: 12 }, { wch: 14 },
+        { wch: 18 }, { wch: 24 }, { wch: 14 }, { wch: 10 }, { wch: 36 },
+    ];
+    const ws2 = XLSX.utils.aoa_to_sheet(guideRows);
+    ws2['!cols'] = [{ wch: 22 }, { wch: 12 }, { wch: 80 }];
+    XLSX.utils.book_append_sheet(wb, ws1, 'Danh_sach_camera');
+    XLSX.utils.book_append_sheet(wb, ws2, 'Huong_dan');
+    XLSX.writeFile(wb, 'Mau_Nhap_Camera.xlsx');
+};
+
+/** Đọc sheet đầu: tìm dòng tiêu đề có cột Mã camera / Tên kí hiệu + IP, trả các dòng có mã. */
 export const parseCameraSheet = (rows) => {
     const headerIdx = rows.findIndex((r) => {
         const keys = r.map(norm);
-        return COLS.code.some((k) => keys.includes(k)) && keys.includes('ip');
+        return COLS.code.some((k) => keys.includes(k)) && COLS.ip.some((k) => keys.includes(k));
     });
-    if (headerIdx < 0) throw new Error('Không thấy dòng tiêu đề (cần cột "Tên kí hiệu" và "IP").');
+    if (headerIdx < 0) throw new Error('Không thấy dòng tiêu đề (cần cột "Mã camera" / "Tên kí hiệu" và "IP").');
     const header = rows[headerIdx].map(norm);
     const idx = Object.fromEntries(
         Object.entries(COLS).map(([f, keys]) => [f, header.findIndex((h) => keys.includes(h))]),
     );
     return rows
         .slice(headerIdx + 1)
-        .map((r) =>
-            Object.fromEntries(
-                Object.entries(idx)
-                    .filter(([, i]) => i >= 0)
-                    .map(([f, i]) => [f, r[i] == null ? '' : String(r[i]).trim()]),
-            ),
-        )
+        .map((r) => {
+            const obj = {};
+            for (const [f, i] of Object.entries(idx)) {
+                if (i < 0) continue;
+                const raw = r[i];
+                if (f === 'usingAi') {
+                    const parsedBool = parseBoolAi(raw);
+                    if (parsedBool !== undefined) obj[f] = parsedBool;
+                } else {
+                    const text = raw == null ? '' : String(raw).trim();
+                    if (text !== '') obj[f] = text;
+                }
+            }
+            return obj;
+        })
         .filter((r) => r.code);
 };
 
@@ -137,13 +236,18 @@ const ImportCamerasModal = ({ open, onClose, onDone }) => {
 
                 <div className="p-5 space-y-4 overflow-y-auto">
                     <p className="text-sm text-slate-blue">
-                        File theo mẫu <b>CameraAI.xlsx</b>: cột Tên kí hiệu, Model, Tủ, Số bản vẽ, Seri Number, IP, User,
-                        Password. Khu vực gán theo mã: <b>G-</b> A1 tầng trệt, <b>T1-/T2-</b> A1 lầu 1/2, <b>HT-</b> Hội
-                        trường, <b>B1-</b> B1 tầng trệt, <b>Gate1/2/2A/3-</b> các cổng. Trùng mã hoặc IP thì cập nhật
-                        thiết bị cũ. Mật khẩu camera chỉ chuyển sang HGVision, không lưu ở SAVP.
+                        Tải file mẫu <b>Mau_Nhap_Camera.xlsx</b> để điền nhanh (chỉ cần Mã camera, IP, Tài khoản, Mật khẩu và chọn Hãng <b>Samsung / Hikvision / Dahua / ONVIF</b> — hệ thống tự sinh link RTSP chuẩn). Vẫn hỗ trợ nhập trực tiếp file bản vẽ <b>CameraAI.xlsx</b> cũ. Trùng mã hoặc IP sẽ cập nhật thiết bị cũ.
                     </p>
 
                     <div className="flex flex-wrap items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={downloadCameraTemplate}
+                            disabled={busy}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-action-blue text-action-blue bg-blue-50/50 text-sm font-semibold hover:bg-blue-50 disabled:opacity-50"
+                        >
+                            <Download className="w-4 h-4" /> Tải file mẫu (.xlsx)
+                        </button>
                         <label className="inline-flex items-center px-4 py-2 rounded-xl border border-platinum-tint text-sm font-semibold cursor-pointer hover:bg-slate-50">
                             Chọn file .xlsx
                             <input type="file" accept=".xlsx,.xls" className="hidden" onChange={onFile} disabled={busy} />
@@ -177,7 +281,7 @@ const ImportCamerasModal = ({ open, onClose, onDone }) => {
                                         <th className="px-3 py-2">#</th>
                                         <th className="px-3 py-2">Mã</th>
                                         <th className="px-3 py-2">IP</th>
-                                        <th className="px-3 py-2">Khu vực</th>
+                                        <th className="px-3 py-2">Khu vực / Phòng</th>
                                         <th className="px-3 py-2">Hành động</th>
                                         {result && <th className="px-3 py-2">HGVision</th>}
                                         <th className="px-3 py-2">Ghi chú</th>
@@ -213,7 +317,7 @@ const ImportCamerasModal = ({ open, onClose, onDone }) => {
                             onChange={(e) => setPushToHg(e.target.checked)}
                             disabled={busy || !!result}
                         />
-                        Thêm camera sang HGVision (ONVIF) + chuẩn hoá luồng chính 2560x1440 · 20fps · H.264 · 4096kbps, luồng phụ H.264
+                        Thêm camera sang Hệ thống nhận diện (tự chọn RTSP cho Samsung/Hikvision, ONVIF cho Dahua)
                     </label>
                     <div className="flex gap-2">
                         <button onClick={close} className="px-4 py-2 rounded-xl border border-platinum-tint text-sm font-semibold">
