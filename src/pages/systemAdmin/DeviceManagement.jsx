@@ -310,7 +310,8 @@ const DeviceManagement = () => {
             deviceType: 'ip_camera',
             roomId: '',
             ipAddress: '',
-            agentVersion: 'v1.0.0'
+            agentVersion: 'v1.0.0',
+            tagsText: '',
         });
         setIsRegisterModalOpen(true);
     };
@@ -368,6 +369,7 @@ const DeviceManagement = () => {
                 if (!hgRes?.success) throw new Error(hgRes?.error?.message || hgRes?.message || 'Không thêm được camera sang HGVision.');
                 if (hgRes.data?.h264 === 'failed') h264Warn = hgRes.data?.h264Message || 'Không đổi được sang H.264 — đổi tay trong HGVision (Quét API).';
             }
+            const tags = (formData.tagsText || '').split(',').map((t) => t.trim()).filter(Boolean);
             const payload = {
                 device_code: formData.deviceCode.trim(),
                 device_name: formData.deviceName.trim(),
@@ -375,6 +377,7 @@ const DeviceManagement = () => {
                 ip_address: formData.ipAddress.trim() || undefined,
                 metadata_json: {
                     agent_version: formData.agentVersion || 'v1.0.0',
+                    ...(tags.length > 0 && { tags }),
                     ...(pushToHg && { source: 'hgvision', camera_name: camName }),
                     ...(formData.deviceType === 'anpr_camera' && {
                         anpr: { lane_direction: formData.laneDirection || 'in', lane_no: 1 },
@@ -1399,6 +1402,18 @@ const DeviceManagement = () => {
                                     />
                                     <FieldError msg={fieldErrors.ipAddress} />
                                 </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-blue uppercase mb-1">
+                                        Tag vai trò / khu vực (tùy chọn)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={formData.tagsText || ''}
+                                        onChange={(e) => setField('tagsText', e.target.value)}
+                                        placeholder="VD: Phòng họp 103, Hành lang, Cổng"
+                                        className="w-full px-3 py-2 border border-platinum-tint focus:border-action-blue rounded-xl text-sm focus:outline-none"
+                                    />
+                                </div>
                             </div>
                             {isCameraType && (
                                 <div className="space-y-3 rounded-xl border border-platinum-tint p-3">
@@ -1506,9 +1521,10 @@ const DeviceManagement = () => {
                             </div>
                             <div>
                                 <label htmlFor="device-edit-type" className="block text-xs font-bold text-slate-blue uppercase mb-1">Loại thiết bị</label>
-                                <select id="device-edit-type" value={formData.deviceType} onChange={e => setField('deviceType', e.target.value)}
+                                <select id="device-edit-type" value={normalizeTypeBucket(formData.deviceType)} onChange={e => setField('deviceType', e.target.value)}
                                     className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue bg-white">
-                                    {Object.entries(TYPE_MAP).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                    <option value="ip_camera">Camera AI</option>
+                                    <option value="security_camera">Camera an ninh</option>
                                 </select>
                             </div>
                             <div>

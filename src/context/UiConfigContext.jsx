@@ -28,7 +28,7 @@ export const DEFAULT_UI_CONFIG = {
     login: {
         bannerUrl: '',
         welcomeTitle: 'Hệ thống nhận diện thông minh',
-        welcomeSubtitle: 'Quản lý lịch họp, điểm danh khuôn mặt và giám sát an ninh khuôn viên.',
+        welcomeSubtitle: '',
     },
 };
 
