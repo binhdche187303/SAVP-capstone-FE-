@@ -698,6 +698,18 @@ const AuditLogs = () => {
                             </div>
 
                             {/* Description */}
+                            {(selectedLog.reason || selectedLog.payload?.reason ||
+                                (selectedLog.entityType === 'iot_devices' && selectedLog.actionType === 'update')) && (
+                                <div className="bg-cloud-mist/40 rounded-xl p-3.5 border border-platinum-tint/60">
+                                    <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-1">Lý do</span>
+                                    <p className="text-sm text-midnight-indigo whitespace-pre-wrap break-words">
+                                        {typeof (selectedLog.reason || selectedLog.payload?.reason) === 'string'
+                                            ? (selectedLog.reason || selectedLog.payload.reason)
+                                            : 'Chưa ghi nhận lý do'}
+                                    </p>
+                                </div>
+                            )}
+
                             {selectedLog.description && (
                                 <div className="rounded-xl border border-outline-gray/50 p-4 bg-white">
                                     <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-2">Mô tả hành động</span>
