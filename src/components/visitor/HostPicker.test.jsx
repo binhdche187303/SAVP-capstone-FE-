@@ -6,13 +6,13 @@ jest.mock('../../service/visitorService', () => ({ searchHosts: jest.fn() }));
 
 test('ranks names first and explains results that match the department', async () => {
     searchHosts.mockResolvedValue({ success: true, data: [
-        { id: 'adam', fullName: 'Adam Edward Atter', departmentName: 'Viện Quốc tế UEL' },
+        { id: 'adam', fullName: 'Adam Edward Atter', departmentName: 'Phòng Quy hoạch' },
         { id: 'quynh', fullName: 'Nguyễn Thị Quỳnh', departmentName: 'Đào tạo' },
         { id: 'irrelevant', fullName: 'Nguyễn Văn Nam', departmentName: 'Nhân sự' },
     ] });
     render(<HostPicker value={null} onChange={jest.fn()} />);
     const input = screen.getByPlaceholderText('Gõ tên cán bộ hoặc đơn vị…');
-    fireEvent.change(input, { target: { value: 'qu' } });
+    fireEvent.change(input, { target: { value: 'quy' } });
     await screen.findByText('Nguyễn Thị Quỳnh');
     expect(screen.getAllByRole('button')[0]).toHaveTextContent('Nguyễn Thị Quỳnh');
     expect(screen.getByText('(Khớp đơn vị)')).toBeInTheDocument();
@@ -21,12 +21,12 @@ test('ranks names first and explains results that match the department', async (
 
 test('a slow old search cannot replace the current results', async () => {
     let resolveOld;
-    searchHosts.mockImplementation(query => query === 'qu'
+    searchHosts.mockImplementation(query => query === 'quy'
         ? new Promise(resolve => { resolveOld = resolve; })
         : Promise.resolve({ success: true, data: [{ id: 'nam', fullName: 'Nguyễn Văn Nam', departmentName: 'Nhân sự' }] }));
     render(<HostPicker value={null} onChange={jest.fn()} />);
     const input = screen.getByPlaceholderText('Gõ tên cán bộ hoặc đơn vị…');
-    fireEvent.change(input, { target: { value: 'qu' } });
+    fireEvent.change(input, { target: { value: 'quy' } });
     await waitFor(() => expect(resolveOld).toEqual(expect.any(Function)));
     fireEvent.change(input, { target: { value: 'nam' } });
     await screen.findByText('Nguyễn Văn Nam');
@@ -36,7 +36,7 @@ test('a slow old search cannot replace the current results', async () => {
 });
 
 
-test('searches after one character but not when empty', async () => {
+test('searches from 3 characters, shows a hint below that', async () => {
     searchHosts.mockClear();
     searchHosts.mockResolvedValue({ success: true, data: [
         { id: 'quynh', fullName: 'Quỳnh', departmentName: 'Đào tạo' },
@@ -45,9 +45,13 @@ test('searches after one character but not when empty', async () => {
     const input = screen.getByPlaceholderText('Gõ tên cán bộ hoặc đơn vị…');
     fireEvent.focus(input);
     expect(searchHosts).not.toHaveBeenCalled();
-    fireEvent.change(input, { target: { value: 'q' } });
+    fireEvent.change(input, { target: { value: 'qu' } });
+    expect(screen.getByText('Gõ ít nhất 3 ký tự để tìm')).toBeInTheDocument();
+    await new Promise(r => setTimeout(r, 350));
+    expect(searchHosts).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: 'quy' } });
     expect(await screen.findByText('Quỳnh')).toBeInTheDocument();
-    expect(searchHosts).toHaveBeenCalledWith('q');
+    expect(searchHosts).toHaveBeenCalledWith('quy');
     fireEvent.change(input, { target: { value: '' } });
     expect(screen.queryByText('Quỳnh')).not.toBeInTheDocument();
 });

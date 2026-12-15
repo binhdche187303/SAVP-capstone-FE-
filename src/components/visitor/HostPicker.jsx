@@ -4,6 +4,9 @@ import { searchHosts } from '../../service/visitorService';
 import { searchInputCls } from '../common/uiClasses';
 import { filterHosts, hostMatchRank } from '../../utils/hostSearch';
 
+// Khớp BE: dưới 3 ký tự không tìm (chống dò danh bạ qua API công khai).
+export const HOST_SEARCH_MIN_LENGTH = 3;
+
 // Ô gõ tìm người cần gặp. value: { id, fullName, departmentName } hoặc null.
 const HostPicker = ({ value, onChange, inputId = 'host-picker' }) => {
     const [query, setQuery] = useState('');
@@ -15,7 +18,7 @@ const HostPicker = ({ value, onChange, inputId = 'host-picker' }) => {
     useEffect(() => {
         setResults([]);
         setLoading(false);
-        if (!open || query.trim().length < 1) return undefined;
+        if (!open || query.trim().length < HOST_SEARCH_MIN_LENGTH) return undefined;
         setLoading(true);
         let cancelled = false;
         const timer = setTimeout(async () => {
@@ -63,7 +66,9 @@ const HostPicker = ({ value, onChange, inputId = 'host-picker' }) => {
             />
             {open && query.trim().length >= 1 && (
                 <ul className="absolute top-full left-0 right-0 z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-platinum-tint rounded-xl shadow-sm-2">
-                    {loading ? (
+                    {query.trim().length < HOST_SEARCH_MIN_LENGTH ? (
+                        <li className="px-3 py-2 text-xs text-slate-blue">Gõ ít nhất {HOST_SEARCH_MIN_LENGTH} ký tự để tìm</li>
+                    ) : loading ? (
                         <li className="px-3 py-2 text-xs text-slate-blue" role="status">Đang tìm người cần gặp…</li>
                     ) : results.length === 0 ? (
                         <li className="px-3 py-2 text-xs text-slate-blue">Không tìm thấy cán bộ phù hợp</li>
