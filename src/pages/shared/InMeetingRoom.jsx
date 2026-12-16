@@ -1225,10 +1225,11 @@ const InMeetingRoom = ({ isPublic = false }) => {
     };
 
     const getDeviceType = (device) => device?.device_type || device?.deviceType || device?.type;
-    const isRecordingCamera = (device) => ['room_camera', 'ip_camera'].includes(getDeviceType(device));
+    const isRecordingCamera = (device) => ['room_camera', 'ip_camera', 'security_camera'].includes(getDeviceType(device));
     const pickRecordingCamera = () =>
         roomDevices.find(d => isRecordingCamera(d) && getDeviceType(d) === 'room_camera')
-        || roomDevices.find(d => isRecordingCamera(d) && getDeviceType(d) === 'ip_camera');
+        || roomDevices.find(d => isRecordingCamera(d) && getDeviceType(d) === 'ip_camera')
+        || roomDevices.find(d => isRecordingCamera(d) && getDeviceType(d) === 'security_camera');
 
     const checkedInCount = meetingState?.participants?.filter(p => isCheckedIn(p)).length || 0;
     const uncheckedAttendanceParticipants = (meetingState?.participants || []).filter(p => !isCheckedIn(p));
@@ -1446,7 +1447,8 @@ const InMeetingRoom = ({ isPublic = false }) => {
         if (!camera) {
             const latestDevices = await loadRoomDevices(roomId, { force: true });
             camera = latestDevices.find(d => isRecordingCamera(d) && getDeviceType(d) === 'room_camera')
-                || latestDevices.find(d => isRecordingCamera(d) && getDeviceType(d) === 'ip_camera');
+                || latestDevices.find(d => isRecordingCamera(d) && getDeviceType(d) === 'ip_camera')
+                || latestDevices.find(d => isRecordingCamera(d) && getDeviceType(d) === 'security_camera');
         }
 
         if (!camera) {

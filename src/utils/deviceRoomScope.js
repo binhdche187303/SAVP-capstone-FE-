@@ -16,7 +16,7 @@ export function getDeviceRoomOptions(device, rooms) {
     const active = rooms.filter(room => room.isActive !== false && room.is_active !== false);
     // A face server is shared processing infrastructure, not a physical camera.
     if (device.device_type === 'face_server') return active;
-    if (!['ip_camera', 'room_camera'].includes(device.device_type)) return [];
+    if (!['ip_camera', 'security_camera', 'room_camera'].includes(device.device_type)) return [];
     const confirmed = CONFIRMED_ROOMS[String(device.device_code || '').toUpperCase()];
     if (confirmed) return active.filter(room => confirmed.map(normalize).includes(normalize(room.roomCode)));
 

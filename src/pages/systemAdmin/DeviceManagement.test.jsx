@@ -248,7 +248,7 @@ test('sửa mọi trường thiết bị yêu cầu lý do trước khi gửi v�
     render(<MemoryRouter><DeviceManagement /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'Chỉnh sửa thiết bị' }));
     fireEvent.change(screen.getByLabelText(/Mã thiết bị/), { target: { value: 'HT-NEW' } });
-    fireEvent.change(screen.getByLabelText('Loại thiết bị'), { target: { value: 'room_camera' } });
+    fireEvent.change(screen.getByLabelText('Loại thiết bị'), { target: { value: 'security_camera' } });
     fireEvent.change(screen.getByPlaceholderText('Ví dụ: Camera chính Phòng 101'), { target: { value: 'Camera hội trường mới' } });
     fireEvent.change(screen.getByPlaceholderText('192.168.1.50'), { target: { value: '10.43.31.239' } });
     fireEvent.change(screen.getByPlaceholderText('VD: Phòng họp 103, Hành lang'), { target: { value: 'Hội trường, Hành lang' } });
@@ -258,7 +258,7 @@ test('sửa mọi trường thiết bị yêu cầu lý do trước khi gửi v�
     fireEvent.change(screen.getByLabelText(/Lý do thay đổi/), { target: { value: '  Hiệu chỉnh thông tin lắp đặt  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() => expect(updateDevice).toHaveBeenCalledWith('camera-1', {
-        device_code: 'HT-NEW', device_type: 'room_camera', device_name: 'Camera hội trường mới', ip_address: '10.43.31.239',
+        device_code: 'HT-NEW', device_type: 'security_camera', device_name: 'Camera hội trường mới', ip_address: '10.43.31.239',
         tags: ['Hội trường', 'Hành lang'], reason: 'Hiệu chỉnh thông tin lắp đặt',
     }));
     await waitFor(() => expect(screen.queryByText('Cấu hình thông tin thiết bị')).not.toBeInTheDocument());

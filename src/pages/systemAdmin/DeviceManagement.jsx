@@ -492,6 +492,7 @@ const DeviceManagement = () => {
         RTSP_INVALID_STREAM: 'Camera chưa cung cấp luồng hình ảnh hợp lệ.',
         PROBE_TOOL_UNAVAILABLE: 'Máy chủ chưa có công cụ kiểm tra kết nối camera.',
         RTSP_PROBE_FAILED: 'Chưa kiểm tra được luồng hình ảnh của camera.',
+        RTSP_PORT_UNVERIFIED: 'Thiết bị còn kết nối mạng nhưng cổng RTSP (554) không phản hồi, chưa xác nhận được luồng hình.',
     };
     const handleCheckAvailability = async (device) => {
         if (availabilityInFlight.current) return;
@@ -504,7 +505,9 @@ const DeviceManagement = () => {
                 throw new Error(res?.error?.message || res?.message || 'Chưa nhận được kết quả kiểm tra từ máy chủ.');
             }
             const av = res.data.availability;
-            if (av.is_available) {
+            if (av.is_available && av.reason_code) {
+                toast.warning(`Thiết bị ${deviceName}: ${AVAILABILITY_REASON_VI[av.reason_code] || 'Kết nối được nhưng có cảnh báo.'}`);
+            } else if (av.is_available) {
                 toast.success(`Thiết bị ${deviceName}: Kiểm tra kết nối thành công.`);
             } else {
                 const reason = AVAILABILITY_REASON_VI[av.reason_code] || 'Vui lòng kiểm tra kết nối và cấu hình thiết bị.';
