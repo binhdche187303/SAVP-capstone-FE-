@@ -26,7 +26,8 @@ export default function VisitorFaceScan({ value, onChange }) {
         const focused = document.activeElement;
         const overflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
-        const dialog = document.querySelector('[role="dialog"][aria-label="Đăng ký FaceID cho khách"]');
+        // aria-label đổi sang tiếng Anh khi chọn EN (domTranslator) → tìm theo cả hai nhãn.
+        const dialog = document.querySelector('[role="dialog"][aria-label="Đăng ký FaceID cho khách"], [role="dialog"][aria-label="Register visitor FaceID"]');
         dialog?.setAttribute('tabindex', '-1');
         dialog?.focus();
         const keydown = event => {

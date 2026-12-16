@@ -31,9 +31,12 @@ export const createTranslator = ({ statics = {}, templates = [] } = {}) => {
         .map(([vi, en]) => {
             const key = norm(vi);
             const order = [];
-            const src = key.split(/(\{\d+\})/).map((part) => {
+            const pieces = key.split(/(\{\d+\})/);
+            const src = pieces.map((part, i) => {
                 const m = part.match(/^\{(\d+)\}$/);
-                if (m) { order.push(Number(m[1])); return '([\\s\\S]+?)'; }
+                // Chỗ chèn ở cuối câu thường là phần đuôi tùy chọn (`...buổi)${extra ? ' · …' : ''}`) → cho phép rỗng.
+                const tail = i === pieces.length - 2 && pieces[i + 1] === '';
+                if (m) { order.push(Number(m[1])); return tail ? '([\\s\\S]*?)' : '([\\s\\S]+?)'; }
                 return escapeRe(part);
             }).join('');
             return { re: new RegExp(`^${src}$`), order, en, weight: key.replace(/\{\d+\}/g, '').length };
@@ -103,7 +106,8 @@ export const createTranslator = ({ statics = {}, templates = [] } = {}) => {
                     const v = m[i + 1];
                     if (!VI.test(v)) { values[idx] = v; return true; }
                     const tv = lookupNoSplit(norm(v));
-                    values[idx] = tv;
+                    // Giữ khoảng trắng hai đầu của giá trị chèn (" · 2 buổi…" → " · 2 sessions…").
+                    values[idx] = tv == null ? null : v.match(/^\s*/)[0] + tv + v.match(/\s*$/)[0];
                     return tv != null;
                 });
                 if (!ok) continue;
