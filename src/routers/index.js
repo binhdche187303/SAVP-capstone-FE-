@@ -639,10 +639,6 @@ export const router = [
                 element: <ANPRManagement guardMode guardView="unknown" key="guard-unknown" />
             },
             {
-                path: 'user-journey',
-                element: <UserJourney />
-            },
-            {
                 path: 'visitors/desk',
                 element: <VisitorDesk />
             },
