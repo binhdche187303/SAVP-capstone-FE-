@@ -8872,7 +8872,27 @@
     "Th9": "Sep",
     "Th10": "Oct",
     "Th11": "Nov",
-    "Th12": "Dec"
+    "Th12": "Dec",
+    "Không xác định được camera của lượt ghi nhận này.": "Could not determine the camera for this detection.",
+    "Không mở được video cho lượt ghi nhận này.": "Could not open the video for this detection.",
+    "HGVision không có dữ liệu hành trình cho lượt này.": "HGVision has no trajectory data for this detection.",
+    "Không tải được hành trình.": "Could not load the trajectory.",
+    "Chi tiết lượt ghi nhận": "Detection details",
+    "Đang kiểm tra camera…": "Checking camera…",
+    "Đang kiểm tra camera": "Checking camera",
+    "Đang tải ảnh": "Loading image",
+    "Không có ảnh cho lượt ghi nhận này.": "No image for this detection.",
+    "Đang tải hành trình từ HGVision…": "Loading trajectory from HGVision…",
+    "Người đi bộ": "Pedestrian",
+    "Quỹ đạo di chuyển": "Movement path",
+    "Vị trí hiện tại": "Current position",
+    "Vạch đếm": "Counting line",
+    "Chiều VÀO": "IN direction",
+    "điểm hành trình": "trajectory points",
+    "Điểm được chốt khi cuộc họp kết thúc": "Points are finalized when the meeting ends",
+    "Chạy lại": "Replay",
+    "Xem hành trình": "View trajectory",
+    "Xem video": "Watch video"
   },
   "templates": [
     [
@@ -12134,6 +12154,18 @@
     [
       "Xem & duyệt ({0})",
       "Review & approve ({0})"
+    ],
+    [
+      "{0} – hành trình",
+      "{0} – trajectory"
+    ],
+    [
+      "{0} chưa diễn ra",
+      "{0} not started"
+    ],
+    [
+      "{0} chưa đến",
+      "{0} not arrived"
     ]
   ]
 }

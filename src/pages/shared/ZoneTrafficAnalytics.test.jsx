@@ -5,7 +5,7 @@ import { getZoneTraffic } from '../../service/campusService';
 import { getZones } from '../../service/zoneServices';
 import { getCameraGroups } from '../../service/cameraGroupServices';
 
-jest.mock('../../service/campusService', () => ({ getZoneTraffic: jest.fn(), getZoneTrafficCountingStatus: jest.fn(() => Promise.resolve({ success: false })) }));
+jest.mock('../../service/campusService', () => ({ getZoneTraffic: jest.fn() }));
 jest.mock('../../service/zoneServices', () => ({ getZones: jest.fn() }));
 jest.mock('../../service/cameraGroupServices', () => ({ getCameraGroups: jest.fn() }));
 jest.mock('recharts', () => ({

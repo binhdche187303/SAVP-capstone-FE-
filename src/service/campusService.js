@@ -82,13 +82,6 @@ export const getZoneTraffic = async (params = {}) => {
 };
 
 /**
- * Tình trạng vạch đếm HGVision ở lượt quét gần nhất (nguồn số liệu của trang lưu lượng).
- * GET /hgvision/counting/status (campus_dashboard.traffic.read)
- * @returns {Promise<object>} { success, data: { enabled, lastTickAt, lastError, lines: [{ lineId, lineName, cameraName, zoneId, zoneName, mapped, lastIn, lastOut, readError }] } }
- */
-export const getZoneTrafficCountingStatus = async () => await get('/hgvision/counting/status');
-
-/**
  * GIS: Bản đồ khuôn viên — vị trí zone (GPS) kèm camera và cảnh báo an ninh gần đây
  * GET /campus-dashboard/map (campus_dashboard.overview.read)
  * @param {object} params - { hours? (1–168, mặc định 24), building? }

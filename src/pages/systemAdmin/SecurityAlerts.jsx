@@ -721,16 +721,16 @@ const SecurityAlerts = () => {
                                     <tr key={alert.id} className={`transition-colors duration-700 ${flashIds.has(alert.id) ? 'bg-amber-100' : freshBumps[alert.id] ? 'bg-amber-50/60 hover:bg-amber-50' : 'hover:bg-slate-50/50'}`}>
                                         <td className="p-4 text-center whitespace-nowrap">
                                             <p className="text-sm font-bold text-midnight-indigo">
-                                                {formatDate(alert.updated_at || alert.triggered_at)}
+                                                {formatDate(alert.last_seen_at || alert.triggered_at)}
                                             </p>
                                         </td>
                                         <td className="p-4 text-center whitespace-nowrap">
                                             <p className="text-sm font-bold text-midnight-indigo" title="Cập nhật gần nhất">
-                                                {formatTime(alert.updated_at || alert.triggered_at)}
+                                                {formatTime(alert.last_seen_at || alert.triggered_at)}
                                             </p>
                                             <p data-ui-text="primary" className="text-[10px] text-slate-blue mt-1" title="Xảy ra lần đầu"
-                                                data-same-time={formatTime(alert.created_at || alert.triggered_at) === formatTime(alert.updated_at || alert.triggered_at) ? '' : undefined}>
-                                                Lần đầu: {formatTime(alert.created_at || alert.triggered_at)}
+                                                data-same-time={formatTime(alert.triggered_at || alert.created_at) === formatTime(alert.last_seen_at || alert.triggered_at) ? '' : undefined}>
+                                                Lần đầu: {formatTime(alert.triggered_at || alert.created_at)}
                                             </p>
                                         </td>
                                         <td className="p-4 text-center">
@@ -1322,8 +1322,8 @@ const SecurityAlerts = () => {
                     { label: 'Mức độ', value: getSeverityMeta(snapshotAlert.severity).label },
                     { label: 'Vị trí', value: zones.find(z => z.id === snapshotAlert.zone_id)?.zone_name || snapshotAlert.payload_json?.roomName || 'Hệ thống' },
                     { label: 'Camera', value: snapshotAlert.payload_json?.cameraName || snapshotAlert.payload_json?.deviceName },
-                    { label: 'Lần đầu', value: formatDateTime(snapshotAlert.created_at || snapshotAlert.triggered_at) },
-                    { label: 'Lần cuối', value: formatDateTime(snapshotAlert.last_seen_at || snapshotAlert.updated_at || snapshotAlert.triggered_at) },
+                    { label: 'Lần đầu', value: formatDateTime(snapshotAlert.triggered_at || snapshotAlert.created_at) },
+                    { label: 'Lần cuối', value: formatDateTime(snapshotAlert.last_seen_at || snapshotAlert.triggered_at) },
                     ...(getAlertPlateNumber(snapshotAlert) ? [{ label: 'Biển số xe', value: getAlertPlateNumber(snapshotAlert), plate: true }] : []),
                 ] : null}
                 actions={snapshotAlert ? (() => {
@@ -1331,8 +1331,8 @@ const SecurityAlerts = () => {
                     return (
                         <button type="button" title={cameraName ? 'Xem lại video' : 'Không rõ camera'} disabled={!cameraName}
                             onClick={() => {
-                                const first = snapshotAlert.created_at || snapshotAlert.triggered_at;
-                                const last = snapshotAlert.last_seen_at || snapshotAlert.updated_at || first;
+                                const first = snapshotAlert.triggered_at || snapshotAlert.created_at;
+                                const last = snapshotAlert.last_seen_at || first;
                                 // updated_at đổi khi xử lý cảnh báo → khoảng quá 5 phút thì chỉ xem quanh lần đầu.
                                 const tooLong = new Date(last) - new Date(first) > 5 * 60 * 1000;
                                 setPlaybackItem({ cameraName, firstSeenAt: first, lastSeenAt: tooLong ? first : last });
