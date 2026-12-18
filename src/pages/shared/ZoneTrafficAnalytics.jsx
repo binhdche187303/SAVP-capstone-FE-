@@ -15,6 +15,7 @@ import {
     Tooltip, ResponsiveContainer
 } from 'recharts';
 import { getZoneTraffic } from '../../service/campusService';
+import CountingSourcesPanel from './CountingSourcesPanel';
 import { getZones } from '../../service/zoneServices';
 import { getCameraGroups } from '../../service/cameraGroupServices';
 import { downloadReport, currentUserName, fmtVN, toDate } from '../../utils/exportExcel';
@@ -531,6 +532,8 @@ const ZoneTrafficAnalytics = () => {
                     <p>{error}</p>
                 </div>
             )}
+
+            <CountingSourcesPanel refreshKey={lastUpdated?.getTime() || 0} />
 
             {/* Summary Cards */}
             <KpiTiles items={kpiItems} maxVisible={4} ariaLabel="Thống kê lưu lượng khu vực" />
