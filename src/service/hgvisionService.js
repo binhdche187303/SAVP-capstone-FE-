@@ -48,6 +48,14 @@ export const getHgSnapshotFile = (id, options = {}) =>
 export const getHgPlaybackRecordings = ({ camera, from, to }, options = {}) =>
     get(`/hgvision/playback/recordings${buildQuery({ camera, from, to })}`, { skipToast: true, ...options });
 
+/** Lịch sử di chuyển: camera + thời điểm của 1 lượt nhận diện (để xem lại video). */
+export const getHgEventMedia = (eventId, options = {}) =>
+    get(`/hgvision/events/${encodeURIComponent(eventId)}/media`, { skipToast: true, ...options });
+
+/** Lịch sử di chuyển: quỹ đạo đối tượng của 1 lượt nhận diện. */
+export const getHgEventTrajectory = (eventId, options = {}) =>
+    get(`/hgvision/events/${encodeURIComponent(eventId)}/trajectory`, { skipToast: true, timeout: 30000, ...options });
+
 /** URL tuyệt đối của playlist HLS xem lại (HlsPlayer tự gắn Bearer token). */
 export const hgPlaybackPlaylistUrl = ({ camera, from, to }) =>
     toBackendUrl(`/api/v1/hgvision/playback/playlist.m3u8${buildQuery({ camera, from, to })}`);

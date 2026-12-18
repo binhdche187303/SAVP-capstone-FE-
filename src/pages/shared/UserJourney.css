@@ -67,6 +67,10 @@
 .journey-row-photo figcaption { font-size: 12px; color: #144E8C; }
 .journey-row-photo-img { width: 240px; aspect-ratio: 16 / 9; }
 .journey-row-photo-empty { display: flex; align-items: center; justify-content: center; border: 1px dashed #cbd5e1; border-radius: 8px; background: #fff; color: #94a3b8; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+/* Nút mở chế độ xem lại (video / hành trình) trong phần chi tiết. */
+.journey-row-action { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #dbe3ee; border-radius: 8px; background: #fff; color: #1e3a8a; font-size: 13px; font-weight: 600; cursor: pointer; }
+.journey-row-action:hover { border-color: #1e90ff; color: #1e90ff; }
+.journey-row-action:focus-visible { outline: 2px solid #1e90ff; outline-offset: 2px; }
 @media (max-width: 760px) { .journey-row-photo-img { width: 100%; max-width: 320px; } }
 
 @media screen and (max-width: 639px) {

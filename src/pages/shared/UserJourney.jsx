@@ -10,14 +10,14 @@ import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import CalendarRangePresets from '../../components/common/CalendarRangePresets';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { AlertCircle, AlertTriangle, ArrowUpDown, Calendar, CalendarCheck, Car, Check, ChevronDown, Clock, Eye, Map, RefreshCw, Filter, Search, User, Loader2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ArrowUpDown, Calendar, CalendarCheck, Car, Check, ChevronDown, Clock, Eye, Film, Map, RefreshCw, Route, Filter, Search, User, Loader2 } from 'lucide-react';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ExportMenu from '../../components/report/ExportMenu';
 import { downloadReport, currentUserName, fmtVN } from '../../utils/exportExcel';
 import toast from '../../utils/toast';
 
-import EventSnapshotModal from '../../components/security/EventSnapshotModal';
+import JourneyEventViewer from '../../components/journey/JourneyEventViewer';
 import ThumbnailImage from '../../components/common/ThumbnailImage';
 import { getUsers, getUserById } from '../../service/businessAdminServices';
 import { getUserJourney, getMyUserJourney } from '../../service/campusService';
@@ -162,8 +162,8 @@ const UserJourney = () => {
     const [expanded, setExpanded] = useState(() => new Set());
 
 
-    const [snapshotEventId, setSnapshotEventId] = useState(null);
-    const [isSnapshotOpen, setIsSnapshotOpen] = useState(false);
+    // Cửa sổ chi tiết 1 lượt ghi nhận: Ảnh / Xem video / Hành trình.
+    const [viewer, setViewer] = useState(null);
 
     const dropdownRef = useRef(null);
     const urlUserId = searchParams.get('userId');
@@ -446,6 +446,12 @@ const UserJourney = () => {
                 ? (dir === 'stay' ? 'Có mặt tại khu vực' : dir === 'disappear' ? 'Ghi nhận rời khỏi khu vực' : 'Ghi nhận hiện diện tại khu vực')
                 : event.detail || 'Ghi nhận tham dự cuộc họp';
         const camera = event.deviceName || event.deviceCode;
+        const openViewer = (id, tab) => setViewer({
+            eventId: id,
+            tab,
+            title: getPlace(event) || 'Chi tiết lượt ghi nhận',
+            subtitle: [toVNFull(event.time), camera].filter(Boolean).join(' · '),
+        });
 
         return (
             <li key={key} className="journey-row" data-tone={tone} data-open={isOpen || undefined}>
@@ -469,7 +475,7 @@ const UserJourney = () => {
                     <span className="journey-row-thumb-slot">
                         {event.sourceEventId && (
                             <ThumbnailImage hideOnError eventId={event.sourceEventId} className="journey-row-thumb aspect-video"
-                                onClick={() => { setSnapshotEventId(event.sourceEventId); setIsSnapshotOpen(true); }} />
+                                onClick={() => openViewer(event.sourceEventId, 'photo')} />
                         )}
                     </span>
                 </div>
@@ -486,6 +492,21 @@ const UserJourney = () => {
                         {event.groupNames?.length > 0 && <div><dt data-ui-text="label">Nhóm camera</dt><dd data-ui-text="body">{event.groupNames.join(', ')}</dd></div>}
                         <div><dt data-ui-text="label">Thời điểm</dt><dd data-ui-text="body">{toVNFull(event.time)}{event.endTime ? ` → ${toVNFull(event.endTime)}` : ''}</dd></div>
                         {type === 'meeting' && event.eventCount > 0 && <div><dt data-ui-text="label">Số lần ghi nhận</dt><dd data-ui-text="body">{event.eventCount} lần trong buổi họp</dd></div>}
+                        {event.sourceEventId && (
+                            <div>
+                                <dt data-ui-text="label">Xem lại</dt>
+                                <dd className="flex flex-wrap gap-2">
+                                    <button type="button" className="journey-row-action" onClick={() => openViewer(event.sourceEventId, 'video')}>
+                                        <Film size={14} aria-hidden="true" /> Xem video
+                                    </button>
+                                    {type !== 'gate' && (
+                                        <button type="button" className="journey-row-action" onClick={() => openViewer(event.sourceEventId, 'trajectory')}>
+                                            <Route size={14} aria-hidden="true" /> Xem hành trình
+                                        </button>
+                                    )}
+                                </dd>
+                            </div>
+                        )}
                         <div className="journey-row-photos">
                             <dt data-ui-text="label">Ảnh hiện trường</dt>
                             <dd>
@@ -493,7 +514,7 @@ const UserJourney = () => {
                                     <figure key={i} className="journey-row-photo">
                                         {id ? (
                                             <ThumbnailImage eventId={id} className="journey-row-photo-img"
-                                                onClick={() => { setSnapshotEventId(id); setIsSnapshotOpen(true); }} />
+                                                onClick={() => openViewer(id, 'photo')} />
                                         ) : (
                                             <span className="journey-row-photo-img journey-row-photo-empty">Không có ảnh</span>
                                         )}
@@ -862,12 +883,10 @@ const UserJourney = () => {
                 </div>
             )}
 
-            {/* Snapshot fullscreen modal */}
-            <EventSnapshotModal
-                isOpen={isSnapshotOpen}
-                onClose={() => setIsSnapshotOpen(false)}
-                eventId={snapshotEventId}
-            />
+            {viewer && (
+                <JourneyEventViewer key={`${viewer.eventId}-${viewer.tab}`} eventId={viewer.eventId} initialTab={viewer.tab}
+                    title={viewer.title} subtitle={viewer.subtitle} onClose={() => setViewer(null)} />
+            )}
         </div>
     );
 };
