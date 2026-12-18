@@ -6,7 +6,7 @@ import PageHeading from '../../components/common/PageHeading';
 import RefreshButton from '../../components/common/RefreshButton';
 import LoadingState from '../../components/common/LoadingState';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
-import MeetingAccessHistory from './MeetingAccessHistory';
+import { ParticipantRows } from './AttendancePenaltyReport';
 import { matchesSearch } from '../../hooks/useInstantSearch';
 import { pageCls } from '../../components/common/uiClasses';
 
@@ -51,14 +51,12 @@ export default function MyMeetingHistoryDetail() {
             {area === 'manager' && <FilterBar forceStandard className="flex flex-wrap gap-3" variant="card">
                 <FilterField label="Tìm người tham dự"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue" aria-hidden="true" /><input className="w-full rounded-xl border border-platinum-tint py-2 pl-9 pr-3 text-sm" placeholder="Họ tên, email hoặc mã nhân viên..." value={search} onChange={e => setSearch(e.target.value)} /></div></FilterField>
             </FilterBar>}
-            <div className="space-y-4">
-                {data.items.filter(item => area !== 'manager' || matchesSearch({ fullName: item.fullName, email: item.email, employeeCode: item.employeeCode }, search)).map(person => (
-                    <div key={person.userId} className="rounded-2xl border border-platinum-tint bg-white p-4 sm:p-5">
-                        <MeetingAccessHistory collapsible={data.items.length > 1} variant="table" person={person} showPersonTitle={data.items.length > 1} />
-                    </div>
-                ))}
-                {(!data.items.length || (area === 'manager' && !data.items.some(item => matchesSearch({ fullName: item.fullName, email: item.email, employeeCode: item.employeeCode }, search)))) && <p className="rounded-xl border border-platinum-tint bg-white p-5 text-sm text-slate-blue">Không có lịch sử phù hợp.</p>}
-            </div>
+            {/* Giống chi tiết báo cáo điểm chuyên cần: vào lần đầu, ra lần cuối, tình trạng, lý do, điểm + lịch sử ra/vào (ảnh, camera). */}
+            {(() => {
+                const people = data.items.filter(item => area !== 'manager' || matchesSearch({ fullName: item.fullName, email: item.email, employeeCode: item.employeeCode }, search));
+                if (!people.length) return <p className="rounded-xl border border-platinum-tint bg-white p-5 text-sm text-slate-blue">Không có lịch sử phù hợp.</p>;
+                return <ParticipantRows items={people} alwaysShowHistory={people.length === 1} showPoints={data.meeting.status !== 'cancelled'} />;
+            })()}
         </>}
     </div>;
 }

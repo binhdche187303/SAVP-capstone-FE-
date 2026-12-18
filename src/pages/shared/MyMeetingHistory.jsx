@@ -17,6 +17,12 @@ import { useDebouncedValue } from '../../hooks/useInstantSearch';
 import { getMyMeetingHistory } from '../../service/employeeServices';
 
 const PAGE_SIZE = 10;
+// Cuộc họp đang diễn ra cũng hiện để theo dõi ra/vào của mình real time (không đợi kết thúc).
+const STATUS_BADGE = {
+    in_progress: { label: 'Đang diễn ra', cls: 'bg-sky-50 text-sky-700' },
+    completed: { label: 'Đã kết thúc', cls: 'bg-emerald-50 text-emerald-700' },
+    cancelled: { label: 'Đã hủy', cls: 'bg-rose-50 text-rose-700' },
+};
 const formatTime = value => value ? new Date(value).toLocaleString('vi-VN', {
     timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric',
 }) : 'Chưa ghi nhận';
@@ -46,7 +52,7 @@ export default function MyMeetingHistory() {
         setLoading(true);
         setError('');
         try {
-            const result = await getMyMeetingHistory({ page, limit: PAGE_SIZE, status: status ? [status] : ['completed', 'cancelled'],
+            const result = await getMyMeetingHistory({ page, limit: PAGE_SIZE, status: status ? [status] : ['in_progress', 'completed', 'cancelled'],
                 roomId: roomId || undefined, includeRooms: true,
                 q: query.trim() || undefined,
                 from: from ? `${from}T00:00:00+07:00` : undefined,
@@ -83,7 +89,7 @@ export default function MyMeetingHistory() {
                 {rooms.map(room => <option key={room.id} value={room.id}>{room.roomName}</option>)}
             </FilterMultiSelect></FilterField>
             <FilterField label="Trạng thái"><FilterMultiSelect singleSelect value={status} onChange={e => change(setStatus, e.target.value)}>
-                <option value="">Tất cả trạng thái</option><option value="completed">Đã kết thúc</option><option value="cancelled">Đã hủy</option>
+                <option value="">Tất cả trạng thái</option><option value="in_progress">Đang diễn ra</option><option value="completed">Đã kết thúc</option><option value="cancelled">Đã hủy</option>
             </FilterMultiSelect></FilterField>
             <div className="my-meeting-history-period">
                 <TimeRangeButtons value={rangePreset} options={['day', 'week', 'month', 'year', 'custom'].map(value => ({ value, label: value }))} customLabel="Tùy chọn khoảng" onChange={value => {
@@ -111,7 +117,7 @@ export default function MyMeetingHistory() {
                         <td className="px-4 py-3 text-slate-blue tabular-nums">{formatTime(item.endTime)}</td>
                         <td className="px-4 py-3 text-slate-blue">{item.room?.roomName || 'Chưa gắn phòng'}</td>
                         <td className="px-4 py-3 text-slate-blue">{item.organizerName || 'Chưa cung cấp'}</td>
-                        <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${item.status === 'cancelled' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{item.status === 'cancelled' ? 'Đã hủy' : 'Đã kết thúc'}</span></td>
+                        <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold whitespace-nowrap ${(STATUS_BADGE[item.status] || STATUS_BADGE.completed).cls}`}>{(STATUS_BADGE[item.status] || STATUS_BADGE.completed).label}</span></td>
                         <td className="px-4 py-3 text-right"><Link className="inline-flex items-center gap-2 rounded-lg border border-platinum-tint px-3 py-2 text-xs font-semibold text-action-blue whitespace-nowrap" to={`${basePath}/meeting-history/${item.meetingId}`}><Eye className="w-4 h-4" />Xem</Link></td>
                     </tr>) : <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-blue">{error ? 'Chưa tải được dữ liệu.' : 'Không có cuộc họp phù hợp với bộ lọc.'}</td></tr>}</tbody>
                 </ResponsiveTable>

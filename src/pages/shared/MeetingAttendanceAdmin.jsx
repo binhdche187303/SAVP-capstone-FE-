@@ -52,9 +52,12 @@ const toLocalDateStr = (date) => {
 // Chế độ GIÁM SÁT (chỉ đọc): admin xem điểm danh cuộc họp đã kết thúc/đang diễn ra qua IVSS,
 // không mở trang chi tiết cuộc họp (biên bản, ghi chú riêng), không tham gia, không sửa.
 const STATUS_TABS = [
-    { value: 'completed', label: 'Đã kết thúc', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
     { value: 'in_progress', label: 'Đang diễn ra', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    { value: 'scheduled', label: 'Sắp diễn ra', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+    { value: 'completed', label: 'Đã kết thúc', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
 ];
+// Nhãn theo trạng thái THẬT của từng cuộc họp (tab có thể lệch nếu cuộc họp vừa đổi trạng thái).
+const statusMeta = (status, fallback) => STATUS_TABS.find(t => t.value === status) || fallback;
 
 const meetingTotal = response => {
     const value = response?.data?.meta?.total ?? response?.meta?.total ?? response?.data?.total;
@@ -81,7 +84,8 @@ const MeetingAttendanceAdmin = () => {
     const [selectedDeptId, setSelectedDeptId] = useState('');
 
     const [selectedMeeting, setSelectedMeeting] = useState(null);
-    const [statusFilter, setStatusFilter] = useState('completed');
+    // Mặc định xem cuộc họp đang diễn ra để theo dõi ra vào real time (họp xong mới hiện là sai).
+    const [statusFilter, setStatusFilter] = useState('in_progress');
     const statusTab = STATUS_TABS.find(t => t.value === statusFilter);
     const [statusCounts, setStatusCounts] = useState({});
     const [countsLoading, setCountsLoading] = useState(true);
@@ -165,7 +169,7 @@ const MeetingAttendanceAdmin = () => {
         setSelectedDeptId('');
         setFromDate('');
         setToDate('');
-        setStatusFilter('completed');
+        setStatusFilter('in_progress');
         setPage(1);
     };
 
@@ -183,8 +187,8 @@ const MeetingAttendanceAdmin = () => {
                 <div className="bg-white rounded-2xl border border-platinum-tint p-5 shadow-sm-2">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
                         <h2 className="text-base font-bold text-midnight-indigo">{selectedMeeting.title || selectedMeeting.name || 'Cuộc họp'}</h2>
-                        <span data-ui-text="badge" className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusTab.badge}`}>
-                            {statusTab.label}
+                        <span data-ui-text="badge" className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusMeta(selectedMeeting.status, statusTab).badge}`}>
+                            {statusMeta(selectedMeeting.status, statusTab).label}
                         </span>
                     </div>
                     <div className="flex flex-wrap gap-x-5 gap-y-1 mt-1 text-xs text-slate-blue">
@@ -382,8 +386,8 @@ const MeetingAttendanceAdmin = () => {
 
                                     {/* CTA button */}
                                     <div className="w-full sm:w-auto flex-shrink-0 sm:self-center pl-4 sm:pl-0 flex flex-row sm:flex-col items-center justify-between sm:justify-center gap-2">
-                                        <span data-ui-text="badge" className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusTab.badge}`}>
-                                            {statusTab.label}
+                                        <span data-ui-text="badge" className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusMeta(m.status, statusTab).badge}`}>
+                                            {statusMeta(m.status, statusTab).label}
                                         </span>
                                         <button data-ui-text="action"
                                             onClick={() => setSelectedMeeting(m)}

@@ -173,3 +173,23 @@ test('thẻ trong chi tiết cuộc họp lọc người tham dự, bấm lại 
     fireEvent.click(card('Được mời'));
     expect(within(modal).getByText('Người vắng')).toBeInTheDocument();
 });
+
+describe('MeetingRows — cuộc họp trong ngày chưa kết thúc', () => {
+    it('hiện Chưa đến / Chưa diễn ra, nhãn trạng thái và chưa chốt điểm', () => {
+        const { MeetingRows } = require('./AttendancePenaltyReport');
+        const { MemoryRouter } = require('react-router-dom');
+        const { render, screen } = require('@testing-library/react');
+        render(<MemoryRouter><MeetingRows basePath="/x" items={[
+            { meetingId: 'm1', title: 'Họp đang diễn ra', meetingCode: 'A', startTime: '2026-12-19T08:00:00+07:00', phase: 'in_progress', category: 'not_arrived', points: 0 },
+            { meetingId: 'm2', title: 'Họp chiều', meetingCode: 'B', startTime: '2026-12-19T14:00:00+07:00', phase: 'upcoming', category: 'upcoming', points: 0 },
+            { meetingId: 'm3', title: 'Họp hôm qua', meetingCode: 'C', startTime: '2026-12-18T08:00:00+07:00', phase: 'ended', category: 'absent', points: -2 },
+        ]} /></MemoryRouter>);
+        expect(screen.getByText('Chưa đến')).toBeInTheDocument();
+        expect(screen.getByText('Chưa diễn ra')).toBeInTheDocument();
+        expect(screen.getByText('Đang diễn ra')).toBeInTheDocument();
+        expect(screen.getByText('Sắp diễn ra')).toBeInTheDocument();
+        expect(screen.getAllByTitle('Điểm được chốt khi cuộc họp kết thúc')).toHaveLength(2);
+        expect(screen.getByText('Vắng mặt')).toBeInTheDocument();
+        expect(screen.getByText('-2')).toBeInTheDocument();
+    });
+});

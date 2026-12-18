@@ -11,7 +11,7 @@ test.each(['manager', 'teacher', 'employee'])('%s mở đúng chi tiết, dùng 
     render(<MemoryRouter initialEntries={[`/${role}/meeting-history`]}><MyMeetingHistory /></MemoryRouter>);
     expect(await screen.findByText('Cuộc họp của tôi')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Xem' })).toHaveAttribute('href', `/${role}/meeting-history/my-meeting`);
-    expect(getMyMeetingHistory).toHaveBeenLastCalledWith(expect.objectContaining({ status: ['completed', 'cancelled'], includeRooms: true, page: 1, limit: 10 }), { skipToast: true });
+    expect(getMyMeetingHistory).toHaveBeenLastCalledWith(expect.objectContaining({ status: ['in_progress', 'completed', 'cancelled'], includeRooms: true, page: 1, limit: 10 }), { skipToast: true });
     fireEvent.click(screen.getByRole('button', { name: 'Sau' }));
     await waitFor(() => expect(getMyMeetingHistory).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), expect.anything()));
 });
@@ -48,5 +48,5 @@ test('bộ lọc chung: chọn phòng, trạng thái, tháng và xóa bộ lọc
     fireEvent.click(screen.getByRole('button', { name: 'Tháng', exact: true }));
     await waitFor(() => expect(getMyMeetingHistory).toHaveBeenLastCalledWith(expect.objectContaining({ from: expect.stringMatching(/T00:00:00\+07:00$/), to: expect.stringMatching(/T23:59:59.999\+07:00$/) }), expect.anything()));
     fireEvent.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
-    await waitFor(() => expect(getMyMeetingHistory).toHaveBeenLastCalledWith(expect.objectContaining({ roomId: undefined, from: undefined, to: undefined, status: ['completed', 'cancelled'] }), expect.anything()));
+    await waitFor(() => expect(getMyMeetingHistory).toHaveBeenLastCalledWith(expect.objectContaining({ roomId: undefined, from: undefined, to: undefined, status: ['in_progress', 'completed', 'cancelled'] }), expect.anything()));
 });

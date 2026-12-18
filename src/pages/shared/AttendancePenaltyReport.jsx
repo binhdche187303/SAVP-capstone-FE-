@@ -33,7 +33,21 @@ const CATEGORY_MAP = {
     left_early: { label: 'Về sớm',       cls: 'bg-orange-50 text-orange-700' },
     absent:     { label: 'Vắng mặt',     cls: 'bg-rose-50 text-rose-700' },
     excused:    { label: 'Có lý do',     cls: 'bg-sky-50 text-sky-700' },
+    // Cuộc họp chưa kết thúc (trong ngày): chưa chốt vắng / chưa trừ điểm.
+    not_arrived: { label: 'Chưa đến',    cls: 'bg-slate-100 text-slate-700' },
+    upcoming:   { label: 'Chưa diễn ra', cls: 'bg-indigo-50 text-indigo-700' },
 };
+
+// Trạng thái cuộc họp trong ngày — để theo dõi ra vào real time trước khi kết thúc.
+const PHASE_MAP = {
+    in_progress: { label: 'Đang diễn ra', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    upcoming:    { label: 'Sắp diễn ra',  cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+};
+const isLive = (phase) => phase === 'in_progress' || phase === 'upcoming';
+const PhaseBadge = ({ phase }) => (PHASE_MAP[phase] ? (
+    <span data-ui-text="badge" className={`inline-block ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${PHASE_MAP[phase].cls}`}>{PHASE_MAP[phase].label}</span>
+) : null);
+const LIVE_POINTS_HINT = 'Điểm được chốt khi cuộc họp kết thúc';
 
 const EXCUSE_MAP = {
     pending:  'Lý do chờ duyệt',
@@ -132,6 +146,7 @@ export const MeetingRows = ({ items, basePath, title, showReason = true, categor
                         <td className="px-4 py-3 whitespace-nowrap text-sm text-midnight-indigo tabular-nums">{fmtDate(i.startTime)}</td>
                         <td className="px-4 py-3">
                             <Link to={`${basePath}/meeting/${i.meetingId}`} className="font-semibold text-sm text-midnight-indigo hover:text-action-blue">{i.title}</Link>
+                            <PhaseBadge phase={i.phase} />
                             <p data-ui-text="secondary" className="text-xs text-slate-blue mt-0.5">{i.meetingCode}</p>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
@@ -151,7 +166,7 @@ export const MeetingRows = ({ items, basePath, title, showReason = true, categor
                                 </>
                             ) : '--'}
                         </td>}
-                        <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${pointsCls(i.points)}`}>{fmtPoints(i.points)}</td>
+                        <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${isLive(i.phase) ? 'text-slate-blue' : pointsCls(i.points)}`} title={isLive(i.phase) ? LIVE_POINTS_HINT : undefined}>{isLive(i.phase) ? '—' : fmtPoints(i.points)}</td>
                     </tr>
                 ))(camaiRecord, camaiStartIndex + camaiIndex, (items)))}
             </tbody>
@@ -211,7 +226,7 @@ export const ParticipantRows = ({ items, alwaysShowHistory = false, showPoints =
                             {i.note && <span className="block break-words text-slate-blue">Ghi chú: {i.note}</span>}
                             {!i.excuseStatus && !i.note && '--'}
                         </td>
-                        {showPoints && <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${pointsCls(i.points)}`}>{fmtPoints(i.points)}</td>}
+                        {showPoints && <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${isLive(i.phase) ? 'text-slate-blue' : pointsCls(i.points)}`} title={isLive(i.phase) ? LIVE_POINTS_HINT : undefined}>{isLive(i.phase) ? '—' : fmtPoints(i.points)}</td>}
                         {!alwaysShowHistory && <td className="px-3 py-3 text-right">
                             <button type="button" aria-expanded={expandedUserId === i.userId}
                                 aria-controls={`access-history-${i.userId}`}
@@ -645,7 +660,7 @@ const AttendancePenaltyReport = () => {
                                     ) : camaiPageItems.map((camaiRecord, camaiIndex) => ((r) => (
                                         <tr key={r.meetingId} onClick={() => openMeetingDetail(r)} className="hover:bg-cloud-mist/30 cursor-pointer">
                                             <td className="px-4 py-3">
-                                                <p data-ui-text="primary" className="font-semibold text-sm text-midnight-indigo">{r.title}</p>
+                                                <p data-ui-text="primary" className="font-semibold text-sm text-midnight-indigo">{r.title}<PhaseBadge phase={r.phase} /></p>
                                                 <p data-ui-text="secondary" className="text-xs text-slate-blue mt-0.5">{[r.roomName, r.hostName && `Chủ trì: ${r.hostName}`].filter(Boolean).join(' • ')}</p>
                                             </td>
                                             <td className="px-3 py-3 whitespace-nowrap text-sm text-midnight-indigo">
@@ -656,12 +671,15 @@ const AttendancePenaltyReport = () => {
                                             <td className="px-3 py-3 text-center text-sm font-semibold tabular-nums text-midnight-indigo">{r.present}</td>
                                             <td className="px-3 py-3 text-center text-sm font-semibold tabular-nums text-amber-700">{r.late || '-'}</td>
                                             <td className="px-3 py-3 text-center text-sm font-semibold tabular-nums text-orange-700">{r.leftEarly || '-'}</td>
-                                            <td className="px-3 py-3 text-center text-sm font-semibold tabular-nums text-rose-700">{r.absent || '-'}</td>
+                                            <td className="px-3 py-3 text-center text-sm font-semibold tabular-nums text-rose-700">
+                                                {r.absent || '-'}
+                                                {isLive(r.phase) && (r.notArrived > 0 || r.upcoming > 0) && <span data-ui-text="secondary" className="block text-[11px] font-medium text-slate-blue">{r.phase === 'upcoming' ? `${r.upcoming} chưa diễn ra` : `${r.notArrived} chưa đến`}</span>}
+                                            </td>
                                             <td className="px-3 py-3 text-center text-sm font-semibold tabular-nums text-sky-700">
                                                 {r.excused || '-'}
                                                 {r.pendingExcuses > 0 && <span data-ui-text="secondary" className="block text-[11px] font-medium text-amber-600">{r.pendingExcuses} chờ duyệt</span>}
                                             </td>
-                                            <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${pointsCls(r.totalPoints)}`}>{fmtPoints(r.totalPoints)}</td>
+                                            <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${isLive(r.phase) ? 'text-slate-blue' : pointsCls(r.totalPoints)}`} title={isLive(r.phase) ? LIVE_POINTS_HINT : undefined}>{isLive(r.phase) ? '—' : fmtPoints(r.totalPoints)}</td>
                                         </tr>
                                     ))(camaiRecord, camaiStartIndex + camaiIndex, (meetingRows)))}
                                 </tbody>

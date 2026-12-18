@@ -126,7 +126,7 @@ const EmployeeAttendanceCard = ({ stats, penaltySummary, loading }) => {
                             <p className="text-xs font-bold emp-ink">Điểm chuyên cần tháng</p>
                             <p className="text-[11px] emp-muted truncate">
                                 {penaltySummary
-                                    ? `${penaltySummary.totalMeetings ?? 0} cuộc họp đã đánh giá`
+                                    ? `${penaltySummary.evaluatedMeetings ?? penaltySummary.totalMeetings ?? 0} cuộc họp đã đánh giá`
                                     : 'Xem bảng tổng hợp quy định'}
                             </p>
                         </div>
