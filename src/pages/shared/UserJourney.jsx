@@ -460,6 +460,7 @@ const UserJourney = () => {
                             <span data-ui-text="primary" className="font-semibold">{getPlace(event) || '—'}</span>
                             {duration && <span data-ui-text="secondary" className="journey-row-muted"> · {duration}</span>}
                             {partial && <span data-ui-text="secondary" className="journey-row-muted"> · {partial}</span>}
+                            {type === 'meeting' && event.meetingTitle && <span data-ui-text="secondary" className="journey-row-muted"> · {event.meetingTitle}</span>}
                             {type === 'gate' && event.plateNumber && <span data-ui-text="primary" className="journey-event-plate">{event.plateNumber}</span>}
                         </span>
                         <span data-ui-text="secondary" className="journey-row-camera">{camera || ''}</span>
