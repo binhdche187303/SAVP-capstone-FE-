@@ -40,6 +40,12 @@ const THRESHOLD_DEFAULTS = {
     'campus.journey.gap_threshold_seconds': 600,
     'attendance.late_grace_minutes': 0,
 };
+// ISO F09: thời hạn lưu dữ liệu cá nhân — key trong system_configs, mức tối thiểu khớp allowlist BE.
+const RETENTION_FIELDS = [
+    { key: 'snapshot_retention_days', min: 7, label: 'Ảnh chụp sự kiện', hint: 'Ảnh người lạ, khuôn mặt, biển số, tụ tập do camera chụp. Ảnh của cảnh báo chưa đóng được giữ lại.' },
+    { key: 'access_log_retention_days', min: 30, label: 'Nhật ký ra vào và lịch sử di chuyển', hint: 'Lượt qua cổng, sự kiện camera, lịch sử di chuyển theo khu vực.' },
+    { key: 'audit_log_retention_days', min: 90, label: 'Nhật ký thao tác hệ thống', hint: 'Audit log: ai làm gì, lúc nào trên hệ thống.' },
+];
 const validInteger = (value, min, max = Number.MAX_SAFE_INTEGER) => (
     value !== '' && value != null && Number.isInteger(Number(value)) && Number(value) >= min && Number(value) <= max
 );
@@ -114,7 +120,12 @@ const SystemSettings = () => {
     const [configs, setConfigs] = useState({
         recording_retention_days: 90,
         is_recording_consent_required: true,
-        overrun_grace_minutes: 10
+        overrun_grace_minutes: 10,
+        // ISO F09: thời hạn lưu dữ liệu cá nhân (job xoá mỗi đêm 04:30)
+        data_retention_enabled: true,
+        snapshot_retention_days: 90,
+        access_log_retention_days: 365,
+        audit_log_retention_days: 365
     });
 
     // Channel Maps State (4 map ánh xạ kênh + 3 ngưỡng camera/attendance)
@@ -423,6 +434,12 @@ const SystemSettings = () => {
         for (const [value, min, label] of checks) {
             if (!validInteger(value, min)) {
                 setError(`${label} phải là số nguyên từ ${min} trở lên, không được để trống.`);
+                return false;
+            }
+        }
+        for (const [value, min, label] of RETENTION_FIELDS.map(f => [data[f.key], f.min, f.label])) {
+            if (!validInteger(value, min, 3650)) {
+                setError(`${label} phải là số nguyên từ ${min} đến 3650 ngày.`);
                 return false;
             }
         }
@@ -1079,6 +1096,56 @@ const SystemSettings = () => {
                                             <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">phút</span>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+
+                            {/* SECTION C: Thời hạn lưu dữ liệu cá nhân (ISO F09) */}
+                            <div className="space-y-4">
+                                <div className="border-b border-platinum-tint/60 pb-3">
+                                    <h2 className="text-base font-bold text-midnight-indigo">Thời hạn lưu dữ liệu</h2>
+                                    <p className="text-xs text-slate-blue mt-1">Hệ thống tự xoá dữ liệu quá thời hạn lúc 04:30 mỗi đêm và ghi nhật ký mỗi lần xoá.</p>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-stretch">
+                                    <div className="p-4 bg-cloud-mist/50 border border-platinum-tint/70 rounded-xl flex flex-col justify-between h-full">
+                                        <div>
+                                            <span className="block text-xs font-bold text-slate-blue uppercase">Tự động xoá</span>
+                                            <span className="text-xs text-steel-gray mt-1 block">Tắt thì dữ liệu được giữ vô thời hạn.</span>
+                                        </div>
+                                        <div className="flex items-center mt-3">
+                                            <label className="relative inline-flex items-center cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={!!configs.data_retention_enabled}
+                                                    disabled={saving}
+                                                    onChange={(e) => handleChange('data_retention_enabled', e.target.checked)}
+                                                    className="sr-only peer"
+                                                />
+                                                <div className="w-11 h-6 bg-platinum-tint peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-action-blue"></div>
+                                                <span className="ml-3 text-sm font-semibold text-midnight-indigo">
+                                                    {configs.data_retention_enabled ? 'Bật' : 'Tắt'}
+                                                </span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {RETENTION_FIELDS.map((f) => (
+                                        <div key={f.key} className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
+                                            <label htmlFor={`retention-${f.key}`} className="block text-xs font-bold text-slate-blue uppercase">{f.label}</label>
+                                            <span className="text-xs text-steel-gray mt-1 block flex-1">{f.hint}</span>
+                                            <div className="mt-3 flex min-w-0 items-center gap-[12px]">
+                                                <input
+                                                    id={`retention-${f.key}`}
+                                                    type="number"
+                                                    min={f.min}
+                                                    max="3650"
+                                                    value={configs[f.key]}
+                                                    disabled={saving || !configs.data_retention_enabled}
+                                                    onChange={(e) => handleChange(f.key, e.target.value === '' ? '' : Number(e.target.value))}
+                                                    className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue disabled:bg-cloud-mist"
+                                                />
+                                                <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">ngày</span>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
 
