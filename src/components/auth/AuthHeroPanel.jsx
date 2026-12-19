@@ -17,11 +17,11 @@ const AuthHeroPanel = ({ variant = 'login' }) => {
         forgot: {
             tag: "Bảo mật tài khoản",
             title: "BẢO VỆ DỮ LIỆU",
-            slogan: "Khôi phục quyền truy cập nhanh chóng và an toàn tuyệt đối với chuẩn mã hóa doanh nghiệp.",
+            slogan: "Khôi phục quyền truy cập bằng mã xác thực gửi tới email của bạn.",
         },
         otp: {
             tag: "Xác thực 2 lớp",
-            title: "AN TOÀN TUYỆT ĐỐI",
+            title: "XÁC THỰC MÃ OTP",
             slogan: "Mã OTP đảm bảo chỉ có bạn mới có quyền can thiệp vào tài khoản cá nhân.",
         },
         changepass: {

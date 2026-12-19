@@ -28,22 +28,24 @@ export const FACE_STATE = {
     rejected: { label: 'Bị gỡ', badge: 'bg-red-50 text-red-700 border-red-200' },
 };
 
-// [2026-11-23] Nội dung cam kết PDPA (NĐ 13/2023/NĐ-CP) — giữ nguyên văn bản pháp lý của trang đăng ký cũ.
+// [2026-11-23] Nội dung cam kết PDPA (NĐ 13/2023/NĐ-CP).
+// [2026-12-19] ISO F08: bỏ các lời hứa chưa có bằng chứng ("mã hóa bảo mật cấp cao", "chống giả mạo") — chỉ nêu đúng
+// nơi lưu, người được xem, thời hạn và cách tự rút đồng ý (F14). Khớp với components/privacy/BiometricConsentTerms.jsx.
 const PDPA_COPY = {
     student: {
         purpose: 'Hệ thống nhận diện thông minh - VISMA IVA thu thập hình ảnh khuôn mặt của sinh viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh lớp học tự động, theo dõi chuyên cần và xác thực danh tính khi ra/vào khu vực học tập.',
-        revoke: 'Bất cứ lúc nào, sinh viên có quyền yêu cầu xóa dữ liệu khuôn mặt và hủy liên kết FaceID thông qua bộ phận quản trị hệ thống hoặc đơn vị phụ trách học vụ.',
+        revoke: 'Bất cứ lúc nào, sinh viên có thể tự rút lại đồng ý và xoá dữ liệu khuôn mặt tại trang Hồ sơ cá nhân (mục "Dữ liệu cá nhân của tôi"), hoặc liên hệ bộ phận quản trị hệ thống / đơn vị phụ trách học vụ.',
     },
     teacher: {
         purpose: 'Hệ thống nhận diện thông minh - VISMA IVA thu thập hình ảnh khuôn mặt của giảng viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh lớp học tự động, xác thực giảng viên phụ trách buổi học và kiểm soát ra/vào khu vực học tập.',
-        revoke: 'Bất cứ lúc nào, giảng viên có quyền yêu cầu xóa dữ liệu khuôn mặt và hủy liên kết FaceID thông qua bộ phận quản trị hệ thống hoặc đơn vị phụ trách đào tạo.',
+        revoke: 'Bất cứ lúc nào, giảng viên có thể tự rút lại đồng ý và xoá dữ liệu khuôn mặt tại trang Hồ sơ cá nhân (mục "Dữ liệu cá nhân của tôi"), hoặc liên hệ bộ phận quản trị hệ thống / đơn vị phụ trách đào tạo.',
     },
     employee: {
-        purpose: 'Hệ thống nhận diện thông minh - VISMA IVA thu thập hình ảnh khuôn mặt của nhân viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh tự động tại cửa phòng họp, kiểm soát ra vào bảo mật và chống giả mạo chấm công.',
-        revoke: 'Bất cứ lúc nào, nhân viên có quyền yêu cầu xóa dữ liệu khuôn mặt và hủy liên kết FaceID thông qua bộ phận Quản lý tài nguyên hệ thống hoặc Phòng Nhân sự.',
+        purpose: 'Hệ thống nhận diện thông minh - VISMA IVA thu thập hình ảnh khuôn mặt của nhân viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh tự động tại cửa phòng họp và ghi nhận ra/vào khu vực làm việc.',
+        revoke: 'Bất cứ lúc nào, nhân viên có thể tự rút lại đồng ý và xoá dữ liệu khuôn mặt tại trang Hồ sơ cá nhân (mục "Dữ liệu cá nhân của tôi"), hoặc liên hệ bộ phận quản trị hệ thống / Phòng Nhân sự.',
     },
 };
-const PDPA_STORAGE = 'Ảnh khuôn mặt gốc và vector đặc trưng được mã hóa bảo mật cấp cao, lưu trữ độc lập trên hệ thống nội bộ của doanh nghiệp và tuân thủ chặt chẽ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Chúng tôi cam kết KHÔNG chia sẻ dữ liệu này cho bên thứ ba.';
+const PDPA_STORAGE = 'Ảnh khuôn mặt và đặc trưng khuôn mặt được lưu trên máy chủ và thiết bị nhận diện do Trường quản lý, truyền qua kết nối mã hoá (HTTPS). Chỉ người có thẩm quyền trong Trường được xem; dữ liệu không được chia sẻ cho bên thứ ba ngoài các mục đích nêu trên. Ảnh đăng ký được giữ trong thời gian tài khoản còn hoạt động hoặc đến khi bạn rút lại đồng ý.';
 
 /** Chọn văn bản PDPA theo vai trò của người đang đăng nhập (sinh viên / giảng viên / còn lại). */
 const pdpaCopyForUser = () => {

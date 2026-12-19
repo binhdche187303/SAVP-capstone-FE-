@@ -104,22 +104,22 @@ const LegalAndSupport = () => {
                 return (
                     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <h1 className="text-4xl md:text-5xl font-extrabold text-midnight-indigo tracking-tight mb-4">Chính sách Quyền riêng tư</h1>
-                        <p className="text-slate-blue text-sm mb-10">Cập nhật lần cuối: 01 Tháng 08, 2026</p>
+                        <p className="text-slate-blue text-sm mb-10">Cập nhật lần cuối: 19 Tháng 12, 2026</p>
                         
                         <div className="prose prose-slate max-w-none">
                             <h3 className="text-xl font-bold mt-8 mb-4 text-midnight-indigo">1. Thu thập dữ liệu sinh trắc học</h3>
                             <p className="text-base text-gray-700 leading-relaxed mb-6">
-                                VISMA IVA cam kết bảo vệ dữ liệu khuôn mặt (FaceID) của bạn. Dữ liệu này chỉ được thu thập khi có sự đồng ý rõ ràng và ĐỘC QUYỀN sử dụng cho mục đích điểm danh và kiểm soát quyền truy cập tại các không gian phòng họp. Chúng tôi không chia sẻ hoặc bán dữ liệu sinh trắc học cho bất kỳ bên thứ ba nào.
+                                Dữ liệu khuôn mặt (ảnh các góc đã đăng ký và đặc trưng khuôn mặt do camera nhận diện tạo ra) chỉ được xử lý khi chính bạn đồng ý, và chỉ dùng để nhận diện phục vụ ghi nhận ra/vào, điểm danh lớp học, cuộc họp và cảnh báo an ninh trong khuôn viên Trường. Dữ liệu không được bán, và không được chia sẻ cho bên thứ ba ngoài các mục đích trên.
                             </p>
 
-                            <h3 className="text-xl font-bold mt-8 mb-4 text-midnight-indigo">2. Lưu trữ và Bảo mật</h3>
+                            <h3 className="text-xl font-bold mt-8 mb-4 text-midnight-indigo">2. Nơi lưu, thời hạn và bảo mật</h3>
                             <p className="text-base text-gray-700 leading-relaxed mb-6">
-                                Dữ liệu hình ảnh gốc không được lưu trữ vĩnh viễn trên máy chủ công khai. Thay vào đó, hệ thống chuyển đổi khuôn mặt thành các chuỗi vector (embeddings) và mã hóa an toàn trên máy chủ. Hình ảnh gốc (nếu có giữ lại để huấn luyện AI) được mã hoá và giới hạn quyền truy cập cực kỳ nghiêm ngặt.
+                                Ảnh đăng ký được lưu trên máy chủ do Trường quản lý; đặc trưng khuôn mặt được lưu trong thiết bị nhận diện của hệ thống. Dữ liệu được truyền qua kết nối mã hoá (HTTPS), chỉ người có thẩm quyền trong Trường được xem, mọi thao tác xoá được ghi nhật ký. Ảnh đăng ký được giữ trong thời gian tài khoản còn hoạt động hoặc đến khi bạn rút lại đồng ý; ảnh chụp lúc nhận diện và lịch sử ra/vào được tự động xoá theo thời hạn lưu do Trường cấu hình. Dữ liệu không được dùng để huấn luyện AI.
                             </p>
 
                             <h3 className="text-xl font-bold mt-8 mb-4 text-midnight-indigo">3. Quyền của người dùng</h3>
                             <p className="text-base text-gray-700 leading-relaxed mb-6">
-                                Bất cứ lúc nào, bạn cũng có quyền yêu cầu xem, trích xuất hoặc xóa bỏ hoàn toàn hồ sơ sinh trắc học của mình khỏi hệ thống VISMA IVA bằng cách thao tác trên trang Hồ sơ cá nhân, hoặc liên hệ với Quản trị viên hệ thống của tổ chức bạn.
+                                Bất cứ lúc nào, bạn có thể tải dữ liệu cá nhân của mình, hoặc rút lại đồng ý để xoá dữ liệu khuôn mặt, tại trang Hồ sơ cá nhân (mục "Dữ liệu cá nhân của tôi"). Bạn cũng có thể liên hệ quản trị hệ thống của Trường.
                             </p>
                         </div>
                     </div>
