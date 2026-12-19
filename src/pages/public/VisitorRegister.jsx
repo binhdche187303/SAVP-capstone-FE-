@@ -287,7 +287,7 @@ const VisitorRegister = () => {
                             <input {...fieldProps('email')} type="email" value={form.visitor.email} onChange={(e) => setV({ email: e.target.value })} placeholder="Nhận kết quả duyệt qua email" autoComplete="email" />
                         </Field>
                         <Field label="Số CCCD / hộ chiếu" htmlFor="vr-id" error={errorOf('idNumber')}>
-                            <input {...fieldProps('idNumber')} value={form.visitor.idNumber} onChange={(e) => setV({ idNumber: e.target.value })} maxLength={20} />
+                            <input {...fieldProps('idNumber')} value={form.visitor.idNumber} onChange={(e) => setV({ idNumber: e.target.value })} maxLength={20} placeholder={form.visitor.idNumberMasked || undefined} />
                         </Field>
                         <Field label="Đơn vị công tác" htmlFor="vr-org" className="sm:col-span-2" error={errorOf('organization')}>
                             <input {...fieldProps('organization')} value={form.visitor.organization} onChange={(e) => setV({ organization: e.target.value })} autoComplete="organization" maxLength={200} />
