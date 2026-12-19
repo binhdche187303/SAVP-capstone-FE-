@@ -56,9 +56,41 @@ export const getPostLoginPath = (roles) => {
     return next && NEXT_SUFFIX[next] ? home + NEXT_SUFFIX[next] : home;
 };
 
+// ISO F15: tài khoản quản trị phải nhập mã xác thực 2 lớp — giữ challenge trong sessionStorage (không để trên URL).
+const MFA_CHALLENGE_KEY = 'mfaChallenge';
+export const MFA_PATH = '/login/mfa';
+
+/** data có mfaRequired → lưu challenge, trả đường dẫn trang nhập mã; ngược lại null. */
+export const stashMfaChallenge = (data) => {
+    if (!data?.mfaRequired || !data.mfaToken) return null;
+    try {
+        sessionStorage.setItem(MFA_CHALLENGE_KEY, JSON.stringify({
+            mfaToken: data.mfaToken,
+            setup: data.setup || null,
+            expiresAt: Date.now() + (Number(data.expiresIn) || 300) * 1000,
+        }));
+    } catch { /* ignore */ }
+    return MFA_PATH;
+};
+
+export const readMfaChallenge = () => {
+    try {
+        const c = JSON.parse(sessionStorage.getItem(MFA_CHALLENGE_KEY) || 'null');
+        return c && c.expiresAt > Date.now() ? c : null;
+    } catch {
+        return null;
+    }
+};
+
+export const clearMfaChallenge = () => {
+    try { sessionStorage.removeItem(MFA_CHALLENGE_KEY); } catch { /* ignore */ }
+};
+
 /** Lưu phiên đăng nhập (data của POST /auth/login hoặc /auth/sso/exchange). Trả đường dẫn trang sau đăng nhập. */
 export const saveLoginSession = ({ accessToken, refreshToken, user }) => {
     setTokens(accessToken, refreshToken);
     localStorage.setItem('user', JSON.stringify(user));
+    // ISO F14: BiometricConsentGate kiểm tra lại đồng ý sinh trắc sau khi có phiên mới.
+    window.dispatchEvent(new Event('auth-session-saved'));
     return getPostLoginPath(user?.roles);
 };

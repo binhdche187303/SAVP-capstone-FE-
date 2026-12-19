@@ -3,7 +3,7 @@ import { useId, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { setTokens, getAccessToken } from "../../../utils/request";
 import { login as authLogin, getSsoConfig, getSsoLoginUrl } from "../../../service/authService";
-import { getPostLoginPath, rememberPostLoginNext } from "../../../utils/authSession";
+import { getPostLoginPath, rememberPostLoginNext, stashMfaChallenge } from "../../../utils/authSession";
 import "./login-uel.css";
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../../../i18n/LanguageSwitcher';
@@ -128,6 +128,13 @@ const Login = () => {
             // UC-AUTH-01 Đăng nhập hệ thống (POST /api/v1/auth/login, public)
             const response = await authLogin(trimmedEmail, password);
 
+            if (response.success && response.data?.mfaRequired) {
+                // ISO F15: tài khoản quản trị → bước nhập mã xác thực 2 lớp.
+                if (rememberLogin) localStorage.setItem("rememberedEmail", trimmedEmail);
+                else localStorage.removeItem("rememberedEmail");
+                navigate(stashMfaChallenge(response.data), { replace: true });
+                return;
+            }
             if (response.success && response.data) {
                 const { accessToken, refreshToken, user } = response.data;
 
@@ -136,6 +143,7 @@ const Login = () => {
 
                 // Store user information if needed
                 localStorage.setItem("user", JSON.stringify(user));
+                window.dispatchEvent(new Event("auth-session-saved"));
                 // Mật khẩu tạm → bắt đổi ngay (ForcePasswordChangeGate ở App).
                 if (user?.mustChangePassword) window.dispatchEvent(new Event("auth-must-change-password"));
                 if (rememberLogin) {

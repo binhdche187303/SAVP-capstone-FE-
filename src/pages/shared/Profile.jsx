@@ -9,6 +9,7 @@ import { get } from '../../utils/request';
 import { updateSelfProfile } from '../../service/employeeServices';
 import { getBiometricStatus, updateSelfAvatar } from '../../service/avatarService';
 import FaceEnrollmentPanel, { FACE_STATE } from '../../components/biometric/FaceEnrollmentPanel';
+import MyPrivacyCard from '../../components/privacy/MyPrivacyCard';
 import { getCalendarRoleLabel, getLeaderRoleLabel } from "../../utils/calendarRoleLabel";
 
 // [2026-11-23] Nhãn trạng thái FaceID dùng chung với FaceEnrollmentPanel.
@@ -562,6 +563,8 @@ const Profile = () => {
                             </div>
                         </div>
                     </div>
+
+                    <MyPrivacyCard />
                 </div>
             </div>
 
