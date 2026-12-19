@@ -28,6 +28,11 @@ export const getSsoLoginUrl = () => `${getApiBaseUrl()}/auth/sso/login`;
  * @param {string} ticket
  * @returns {Promise<object>} cùng dạng response với login()
  */
+/** ISO F15: bước 2 đăng nhập quản trị — mfaToken + mã 6 số từ app Authenticator. */
+export const verifyMfa = async (mfaToken, code) => {
+    return await post('/auth/mfa/verify', { mfaToken, code }, { isPublic: true });
+};
+
 export const exchangeSsoTicket = async (ticket) => {
     return await post('/auth/sso/exchange', { ticket }, { isPublic: true });
 };

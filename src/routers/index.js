@@ -4,6 +4,7 @@ import React, { Suspense } from 'react';
 import Login from '../pages/auth/login/login';
 import ForgotPassword from '../pages/auth/forgotpassword/forgotpassword';
 import SsoCallback from '../pages/auth/sso/SsoCallback';
+import MfaVerify from '../pages/auth/mfa/MfaVerify';
 import VerifyOTP from '../pages/auth/forgotpassword/vertifyOTP';
 import { ChangePass } from '../pages/auth/forgotpassword/changePass';
 import Error403 from '../pages/Error/403';
@@ -129,6 +130,10 @@ export const router = [
         // Đăng nhập một lần UEL — BE chuyển về đây kèm ?ticket= hoặc ?error=
         path: '/sso/callback',
         element: <SsoCallback />
+    },
+    {
+        path: '/login/mfa',
+        element: <MfaVerify />
     },
     {
         path: '/verify-otp',

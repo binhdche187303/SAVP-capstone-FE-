@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AuthLayout from "../../../components/auth/AuthLayout";
 import AuthAlert from "../../../components/auth/AuthAlert";
 import { exchangeSsoTicket } from "../../../service/authService";
-import { saveLoginSession } from "../../../utils/authSession";
+import { saveLoginSession, stashMfaChallenge } from "../../../utils/authSession";
 
 /** Mã lỗi BE (auth/sso) → thông báo cho người dùng. */
 const SSO_ERROR_MESSAGES = {
@@ -54,7 +54,8 @@ const SsoCallback = () => {
         exchangeSsoTicket(ticket)
             .then((response) => {
                 if (!response?.success || !response.data) throw new Error("invalid response");
-                const path = saveLoginSession(response.data);
+                // ISO F15: tài khoản quản trị → nhập mã xác thực 2 lớp trước.
+                const path = stashMfaChallenge(response.data) || saveLoginSession(response.data);
                 navigate(path, { replace: true });
             })
             .catch((err) => {
