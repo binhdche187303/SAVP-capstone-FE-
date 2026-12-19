@@ -314,7 +314,8 @@ const handleResponse = async (response, options = {}) => {
     if (!response.ok || result.success === false) {
         const errorDetail = result.error || {};
         let message = result.message || errorDetail.message || 'Đã xảy ra lỗi hệ thống.';
-        const code = errorDetail.code || 'UNKNOWN_ERROR';
+        // BE trả lỗi 2 dạng: { error: { code, details } } hoặc { code, message, details } (HttpException của NestJS).
+        const code = errorDetail.code || result.code || 'UNKNOWN_ERROR';
         let requestId = result.requestId || errorDetail.requestId || 'unknown';
 
         // Backend chặn vì tài khoản phải đổi mật khẩu → mở hộp thoại bắt buộc (ForcePasswordChangeGate).
@@ -344,7 +345,7 @@ const handleResponse = async (response, options = {}) => {
                 message: message,
                 code: code,
                 requestId: requestId,
-                details: errorDetail.details
+                details: errorDetail.details ?? result.details
             },
             status: response.status,
             requestId: requestId
