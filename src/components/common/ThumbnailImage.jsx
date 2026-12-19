@@ -17,17 +17,19 @@ const ThumbnailImage = ({ eventId, onClick, alt = "Snapshot", className = "w-32 
                 e.stopPropagation();
                 if (onClick) onClick();
             }}
-            className={`inline-flex items-center justify-center rounded-lg overflow-hidden border border-slate-200 hover:border-action-blue transition-colors bg-slate-100 flex-shrink-0 ${className}`}
+            className={`relative inline-flex items-center justify-center rounded-lg overflow-hidden border border-slate-200 hover:border-action-blue transition-colors bg-slate-100 flex-shrink-0 ${className}`}
             title="Xem ảnh hiện trường (phóng to)"
         >
             {loading ? (
                 <Loader2 className="w-4 h-4 text-slate-400 animate-spin" />
             ) : !error && src && blurFill ? (
-                <span className="relative block w-full h-full">
+                // Safari không tính được h-full theo chiều cao sinh ra từ aspect-ratio → ảnh chính cao
+                // quá khung, phần nét bị cắt mất, chỉ còn nền mờ. Neo cả 2 lớp bằng absolute vào nút.
+                <span className="absolute inset-0 block">
                     <img src={src} alt="" aria-hidden="true"
                         className="absolute inset-0 w-full h-full object-cover scale-110 blur-md opacity-60" />
                     <img src={src} alt={alt}
-                        className="relative w-full h-full object-contain"
+                        className="absolute inset-0 w-full h-full object-contain"
                         onError={() => setImgError(true)} />
                 </span>
             ) : !error && src ? (
