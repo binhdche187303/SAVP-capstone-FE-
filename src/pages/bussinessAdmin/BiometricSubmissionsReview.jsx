@@ -306,6 +306,11 @@ const BiometricSubmissionDetailModal = ({ faceProfileId, onClose, onActionComple
                                 {detail.serverCheck && detail.serverCheck !== "passed" && (
                                     <div className="text-amber-700">Kiểm tra máy chủ nhận diện: không thực hiện được ({detail.serverCheck}).</div>
                                 )}
+                                {detail.liveness === "passed" && <div>Kiểm tra người thật (quay đầu theo hướng dẫn): đạt</div>}
+                                {detail.liveness === "failed" && (
+                                    <div className="text-amber-700">Kiểm tra người thật (quay đầu theo hướng dẫn): không đạt — nên xem kỹ ảnh</div>
+                                )}
+                                {detail.liveness === "not_checked" && <div>Kiểm tra người thật: không áp dụng (ảnh do quản trị tải lên / 1 ảnh)</div>}
                             </div>
 
                             {(detail.status === "revoked" || detail.status === "rejected") && reason && (

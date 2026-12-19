@@ -8892,7 +8892,72 @@
     "Điểm được chốt khi cuộc họp kết thúc": "Points are finalized when the meeting ends",
     "Chạy lại": "Replay",
     "Xem hành trình": "View trajectory",
-    "Xem video": "Watch video"
+    "Xem video": "Watch video",
+    "Thời hạn lưu dữ liệu": "Data retention",
+    "Hệ thống tự xoá dữ liệu quá thời hạn lúc 04:30 mỗi đêm và ghi nhật ký mỗi lần xoá.": "The system deletes data past its retention period at 04:30 every night and logs each deletion.",
+    "Tự động xoá": "Automatic deletion",
+    "Tắt thì dữ liệu được giữ vô thời hạn.": "When off, data is kept indefinitely.",
+    "Ảnh chụp sự kiện": "Event snapshots",
+    "Ảnh người lạ, khuôn mặt, biển số, tụ tập do camera chụp. Ảnh của cảnh báo chưa đóng được giữ lại.": "Camera snapshots of strangers, faces, license plates and crowds. Snapshots of open alerts are kept.",
+    "Nhật ký ra vào và lịch sử di chuyển": "Access logs and movement history",
+    "Lượt qua cổng, sự kiện camera, lịch sử di chuyển theo khu vực.": "Gate passes, camera events and movement history by zone.",
+    "Nhật ký thao tác hệ thống": "System activity log",
+    "Audit log: ai làm gì, lúc nào trên hệ thống.": "Audit log: who did what and when in the system.",
+    "Phiên xác thực đã hết hạn. Vui lòng đăng nhập lại.": "Your verification session has expired. Please sign in again.",
+    "Nhập sai mã quá nhiều lần. Vui lòng đăng nhập lại.": "Too many incorrect codes. Please sign in again.",
+    "Mã xác thực gồm 6 chữ số.": "The verification code has 6 digits.",
+    "Mã xác thực không đúng.": "Incorrect verification code.",
+    "Tài khoản quản trị phải bật xác thực 2 lớp. Cài app": "Administrator accounts must use two-factor authentication. Install",
+    "trên điện thoại, rồi quét mã QR dưới đây.": "on your phone, then scan the QR code below.",
+    "Không quét được? Nhập tay mã:": "Can't scan? Enter this key manually:",
+    "Sau đó nhập mã 6 số đang hiện trong app để hoàn tất.": "Then enter the 6-digit code shown in the app to finish.",
+    "Mở app Authenticator trên điện thoại và nhập mã 6 số của tài khoản này.": "Open the Authenticator app on your phone and enter the 6-digit code for this account.",
+    "Mã xác thực": "Verification code",
+    "Đăng nhập tài khoản khác": "Sign in with another account",
+    "Phiên bản điều khoản:": "Terms version:",
+    "Dữ liệu được xử lý": "Data processed",
+    "Ảnh khuôn mặt (các góc) đã đăng ký cho tài khoản của bạn, và đặc trưng khuôn mặt do hệ thống camera nhận diện tạo ra từ các ảnh đó.": "The face photos (several angles) registered for your account, and the facial features the recognition cameras derive from those photos.",
+    "Tự động nhận diện bạn để ghi nhận ra/vào, điểm danh lớp học và cuộc họp, và cảnh báo an ninh trong khuôn viên Trường. Không dùng cho mục đích khác.": "To recognise you automatically for entry/exit records, class and meeting attendance, and security alerts on campus. It is not used for any other purpose.",
+    "Nơi lưu và người được xem": "Where it is stored and who can see it",
+    "Lưu trên máy chủ và thiết bị nhận diện do Trường quản lý. Chỉ người có thẩm quyền trong Trường được xem. Không chia sẻ cho bên thứ ba ngoài mục đích trên.": "Stored on servers and recognition devices managed by the University. Only authorised University staff can see it. It is not shared with third parties beyond the purpose above.",
+    "Thời hạn lưu": "Retention",
+    "Ảnh đăng ký được giữ trong thời gian tài khoản còn hoạt động, hoặc đến khi bạn rút lại đồng ý. Ảnh chụp lúc nhận diện và lịch sử ra/vào được tự động xoá theo thời hạn lưu do Trường cấu hình.": "Registered photos are kept while your account is active, or until you withdraw consent. Photos captured during recognition and entry/exit history are deleted automatically after the retention period set by the University.",
+    "Quyền của bạn": "Your rights",
+    "Bạn có thể tải dữ liệu cá nhân của mình, và rút lại đồng ý bất kỳ lúc nào tại trang Hồ sơ cá nhân. Khi rút lại, ảnh và đặc trưng khuôn mặt của bạn bị xoá, hệ thống không nhận diện bạn bằng khuôn mặt nữa. Thắc mắc vui lòng liên hệ quản trị hệ thống của Trường.": "You can download your personal data and withdraw consent at any time on your Profile page. When you withdraw, your face photos and facial features are deleted and the system no longer recognises you by face. For questions, please contact the University system administrator.",
+    "Đồng ý xử lý dữ liệu khuôn mặt": "Consent to facial data processing",
+    "Tài khoản của bạn đang có dữ liệu khuôn mặt để nhận diện tự động. Vui lòng đọc và cho biết bạn có đồng ý hay không.": "Your account holds facial data used for automatic recognition. Please read the terms and tell us whether you agree.",
+    "Không lưu được lựa chọn. Vui lòng thử lại.": "Could not save your choice. Please try again.",
+    "Không đồng ý, xoá dữ liệu khuôn mặt": "I do not agree, delete my facial data",
+    "Tôi đồng ý": "I agree",
+    "Ảnh và đặc trưng khuôn mặt của bạn sẽ bị xoá. Hệ thống sẽ không nhận diện bạn bằng khuôn mặt nữa (ra/vào, điểm danh). Bạn có thể đăng ký lại sau.": "Your face photos and facial features will be deleted. The system will no longer recognise you by face (entry/exit, attendance). You can register again later.",
+    "Xoá dữ liệu khuôn mặt": "Delete facial data",
+    "Không tải được dữ liệu. Vui lòng thử lại.": "Could not download your data. Please try again.",
+    "Đã rút lại đồng ý và xoá dữ liệu khuôn mặt.": "Consent withdrawn and facial data deleted.",
+    "Không rút lại được. Vui lòng thử lại.": "Could not withdraw consent. Please try again.",
+    "Chưa có dữ liệu khuôn mặt": "No facial data",
+    "Chưa xác nhận đồng ý": "Consent not yet confirmed",
+    "Dữ liệu cá nhân của tôi": "My personal data",
+    "Xem điều khoản": "View terms",
+    "Đang chuẩn bị...": "Preparing...",
+    "Tải dữ liệu của tôi": "Download my data",
+    "Đang xoá...": "Deleting...",
+    "Rút lại đồng ý và xoá dữ liệu khuôn mặt": "Withdraw consent and delete facial data",
+    "Điều khoản xử lý dữ liệu khuôn mặt": "Facial data processing terms",
+    "Ảnh khuôn mặt và đặc trưng khuôn mặt được lưu trên máy chủ và thiết bị nhận diện do Trường quản lý, truyền qua kết nối mã hoá (HTTPS). Chỉ người có thẩm quyền trong Trường được xem; dữ liệu không được chia sẻ cho bên thứ ba ngoài các mục đích nêu trên. Ảnh đăng ký được giữ trong thời gian tài khoản còn hoạt động hoặc đến khi bạn rút lại đồng ý.": "Face photos and facial features are stored on servers and recognition devices managed by the University and are transmitted over an encrypted connection (HTTPS). Only authorised University staff can see them; the data is not shared with third parties beyond the purposes above. Registered photos are kept while your account is active or until you withdraw consent.",
+    "Bất cứ lúc nào, sinh viên có thể tự rút lại đồng ý và xoá dữ liệu khuôn mặt tại trang Hồ sơ cá nhân (mục \"Dữ liệu cá nhân của tôi\"), hoặc liên hệ bộ phận quản trị hệ thống / đơn vị phụ trách học vụ.": "At any time, students can withdraw consent and delete their facial data themselves on the Profile page (\"My personal data\"), or contact the system administrators / the academic affairs office.",
+    "Bất cứ lúc nào, giảng viên có thể tự rút lại đồng ý và xoá dữ liệu khuôn mặt tại trang Hồ sơ cá nhân (mục \"Dữ liệu cá nhân của tôi\"), hoặc liên hệ bộ phận quản trị hệ thống / đơn vị phụ trách đào tạo.": "At any time, lecturers can withdraw consent and delete their facial data themselves on the Profile page (\"My personal data\"), or contact the system administrators / the training office.",
+    "Bất cứ lúc nào, nhân viên có thể tự rút lại đồng ý và xoá dữ liệu khuôn mặt tại trang Hồ sơ cá nhân (mục \"Dữ liệu cá nhân của tôi\"), hoặc liên hệ bộ phận quản trị hệ thống / Phòng Nhân sự.": "At any time, staff can withdraw consent and delete their facial data themselves on the Profile page (\"My personal data\"), or contact the system administrators / the Human Resources office.",
+    "Khôi phục quyền truy cập bằng mã xác thực gửi tới email của bạn.": "Regain access with a verification code sent to your email.",
+    "XÁC THỰC MÃ OTP": "OTP VERIFICATION",
+    "Hệ thống nhận diện thông minh - VISMA IVA thu thập hình ảnh khuôn mặt của nhân viên để chuyển đổi thành vector sinh trắc học duy nhất nhằm phục vụ các tính năng: Điểm danh tự động tại cửa phòng họp và ghi nhận ra/vào khu vực làm việc.": "VISMA IVA Intelligent Recognition System collects staff face images and converts them into a unique biometric vector for: automatic attendance at meeting room doors and entry/exit records for work areas.",
+    "Dữ liệu khuôn mặt (ảnh các góc đã đăng ký và đặc trưng khuôn mặt do camera nhận diện tạo ra) chỉ được xử lý khi chính bạn đồng ý, và chỉ dùng để nhận diện phục vụ ghi nhận ra/vào, điểm danh lớp học, cuộc họp và cảnh báo an ninh trong khuôn viên Trường. Dữ liệu không được bán, và không được chia sẻ cho bên thứ ba ngoài các mục đích trên.": "Facial data (the photos you registered and the facial features the recognition cameras derive from them) is processed only with your own consent, and only to recognise you for entry/exit records, class and meeting attendance, and security alerts on campus. It is not sold, and it is not shared with third parties beyond these purposes.",
+    "Bất cứ lúc nào, bạn có thể tải dữ liệu cá nhân của mình, hoặc rút lại đồng ý để xoá dữ liệu khuôn mặt, tại trang Hồ sơ cá nhân (mục \"Dữ liệu cá nhân của tôi\"). Bạn cũng có thể liên hệ quản trị hệ thống của Trường.": "At any time, you can download your personal data, or withdraw consent to delete your facial data, on your Profile page (\"My personal data\"). You can also contact the University system administrator.",
+    "Cập nhật lần cuối: 19 Tháng 12, 2026": "Last updated: 19 December 2026",
+    "2. Nơi lưu, thời hạn và bảo mật": "2. Storage, retention and security",
+    "Ảnh đăng ký được lưu trên máy chủ do Trường quản lý; đặc trưng khuôn mặt được lưu trong thiết bị nhận diện của hệ thống. Dữ liệu được truyền qua kết nối mã hoá (HTTPS), chỉ người có thẩm quyền trong Trường được xem, mọi thao tác xoá được ghi nhật ký. Ảnh đăng ký được giữ trong thời gian tài khoản còn hoạt động hoặc đến khi bạn rút lại đồng ý; ảnh chụp lúc nhận diện và lịch sử ra/vào được tự động xoá theo thời hạn lưu do Trường cấu hình. Dữ liệu không được dùng để huấn luyện AI.": "Registered photos are stored on servers managed by the University; facial features are stored in the recognition devices of the system. Data is transmitted over an encrypted connection (HTTPS), only authorised University staff can see it, and every deletion is logged. Registered photos are kept while your account is active or until you withdraw consent; photos captured during recognition and entry/exit history are deleted automatically after the retention period set by the University. The data is not used to train AI.",
+    "Kiểm tra người thật (quay đầu theo hướng dẫn): đạt": "Liveness check (guided head turns): passed",
+    "Kiểm tra người thật (quay đầu theo hướng dẫn): không đạt — nên xem kỹ ảnh": "Liveness check (guided head turns): failed — review the photos carefully",
+    "Kiểm tra người thật: không áp dụng (ảnh do quản trị tải lên / 1 ảnh)": "Liveness check: not applicable (uploaded by an administrator / single photo)"
   },
   "templates": [
     [
@@ -12166,6 +12231,22 @@
     [
       "{0} chưa đến",
       "{0} not arrived"
+    ],
+    [
+      "{0} phải là số nguyên từ {1} đến 3650 ngày.",
+      "{0} must be a whole number from {1} to 3650 days."
+    ],
+    [
+      "Mã xác thực không đúng. Còn {0} lần thử.",
+      "Incorrect verification code. {0} attempts left."
+    ],
+    [
+      "Đã đồng ý lúc {0}",
+      "Agreed on {0}"
+    ],
+    [
+      "Đã rút lại đồng ý lúc {0}",
+      "Consent withdrawn on {0}"
     ]
   ]
 }
