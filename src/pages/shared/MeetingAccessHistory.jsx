@@ -7,6 +7,9 @@ import PaginatedCollection from '../../components/common/PaginatedCollection';
 import UserAvatar from '../../components/common/UserAvatar';
 
 const fmtDateTime = value => value ? new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+// 'seen': camera quanh phòng họp thấy người nhưng không xác định hướng vào/ra.
+const directionLabel = value => (value === 'enter' ? 'Vào' : value === 'seen' ? 'Ghi nhận' : 'Ra');
+const DIRECTION_CLS = { enter: 'bg-emerald-50 text-emerald-700', leave: 'bg-amber-50 text-amber-700', seen: 'bg-sky-50 text-sky-700' };
 const eventDeviceLabel = event => {
     if (event.deviceName && event.deviceCode) return `${event.deviceName} (${event.deviceCode})`;
     return event.deviceName || event.deviceCode || (event.source === 'camera' ? 'Camera chưa xác định' : event.deviceId ? 'Thiết bị chưa xác định' : 'Điểm danh');
@@ -20,7 +23,7 @@ export default function MeetingAccessHistory({ person, scrollable = false, showP
         <ThumbnailImage eventId={event.snapshotEventId} alt="Ảnh camera ghi nhận lượt ra/vào"
             className="w-24 h-16" onClick={() => setSnapshot(event)} />
     ) : <span className="text-xs text-slate-blue">Không có ảnh</span>;
-    const direction = event => <span className={`rounded px-2 py-1 text-xs font-semibold whitespace-nowrap ${event.direction === 'enter' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{event.direction === 'enter' ? 'Vào' : 'Ra'}</span>;
+    const direction = event => <span className={`rounded px-2 py-1 text-xs font-semibold whitespace-nowrap ${DIRECTION_CLS[event.direction] || DIRECTION_CLS.leave}`}>{directionLabel(event.direction)}</span>;
     return <>
         <section id={`access-history-${person.userId}`} aria-label={`Lịch sử · ${person.fullName}`}>
             {variant === 'table' && showPersonTitle ? <div className="mb-4 flex items-center gap-3 min-w-0">
@@ -71,7 +74,7 @@ export default function MeetingAccessHistory({ person, scrollable = false, showP
         </section>
         <EventSnapshotModal isOpen={!!snapshot} onClose={() => setSnapshot(null)} eventId={snapshot?.snapshotEventId}
             details={snapshot ? [{ label: 'Thời gian', value: fmtDateTime(snapshot.eventTime) },
-                { label: 'Hướng', value: snapshot.direction === 'enter' ? 'Vào' : 'Ra' },
+                { label: 'Hướng', value: directionLabel(snapshot.direction) },
                 { label: 'Thiết bị', value: eventDeviceLabel(snapshot) }, { label: 'Nguồn', value: 'Camera' }] : null} />
     </>;
 }

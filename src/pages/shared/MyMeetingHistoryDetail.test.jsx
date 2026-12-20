@@ -7,7 +7,8 @@ const person = { userId: 'self', fullName: 'Nguyễn An', category: 'present', p
 const meeting = { title: 'Cuộc họp cá nhân', startTime: '2026-12-01T07:00:00Z', endTime: '2026-12-01T09:00:00Z', attendanceEnabled: true };
 beforeEach(() => jest.clearAllMocks());
 test.each(['employee', 'teacher', 'manager'])('%s uses the scoped history endpoint and shared attendance/history table', async area => {
-    get.mockResolvedValue({ data: { meeting, items: [person] } });
+    // Chủ trì/tổ chức (canViewAll) mới có ô tìm người tham dự; người tham dự thường chỉ thấy bản thân.
+    get.mockResolvedValue({ data: { meeting, items: [person], canViewAll: area === 'manager' } });
     render(<MemoryRouter initialEntries={[`/${area}/meeting-history/m1`]}><Routes><Route path={`/${area}/meeting-history/:id`} element={<MyMeetingHistoryDetail />} /></Routes></MemoryRouter>);
     expect(await screen.findByRole('region', { name: 'Lịch sử · Nguyễn An' })).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/attendance/penalty-report/my-meetings/m1', { skipToast: true });
@@ -35,7 +36,7 @@ test.each([['employee', 1], ['teacher', 1], ['manager', 3]])('%s: bảng tình t
     const items = [{ ...person, fullName: 'Tôi', category: 'late', lateMinutes: 11, points: -1, accessEvents: events },
         { ...person, userId: 'colleague-1', fullName: 'Nguyễn Bình', accessEvents: events.slice(0, 4) },
         { ...person, userId: 'colleague-2', fullName: 'Trần Dũng', category: 'absent', points: -2, accessEvents: [] }];
-    get.mockResolvedValue({ data: { meeting, items: items.slice(0, count) } });
+    get.mockResolvedValue({ data: { meeting, items: items.slice(0, count), canViewAll: count > 1 } });
     render(<MemoryRouter initialEntries={[`/${area}/meeting-history/m1`]}><Routes><Route path={`/${area}/meeting-history/:id`} element={<MyMeetingHistoryDetail />} /></Routes></MemoryRouter>);
     expect(await screen.findByText('Đi trễ (11p)')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Điểm', exact: true })).toBeInTheDocument();
@@ -55,4 +56,13 @@ test.each([['employee', 1], ['teacher', 1], ['manager', 3]])('%s: bảng tình t
     expect(within(ownHistory).getByText('Hiển thị 11–12 / 12 lượt ra/vào')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/attendance/penalty-report/my-meetings/m1', { skipToast: true });
     expect(screen.getByRole('link', { name: 'Lịch sử cuộc họp' })).toHaveAttribute('href', `/${area}/meeting-history`);
+});
+
+test('người tham dự thường chỉ thấy ghi nhận của mình, kể cả lượt camera không rõ hướng', async () => {
+    const events = [{ id: 'e1', eventTime: '2026-12-01T06:50:00Z', direction: 'seen', source: 'camera', deviceName: 'T1-5' }];
+    get.mockResolvedValue({ data: { meeting, items: [{ ...person, accessEvents: events }], canViewAll: false } });
+    render(<MemoryRouter initialEntries={['/employee/meeting-history/m1']}><Routes><Route path="/employee/meeting-history/:id" element={<MyMeetingHistoryDetail />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole('heading', { name: 'Ghi nhận của bạn' })).toBeInTheDocument();
+    expect(screen.getByText('Ghi nhận', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Họ tên, email hoặc mã nhân viên...')).not.toBeInTheDocument();
 });

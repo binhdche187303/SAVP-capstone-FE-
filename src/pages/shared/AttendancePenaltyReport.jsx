@@ -26,7 +26,7 @@ import {
 } from '../../service/managerServices';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
 
-const CATEGORY_MAP = {
+export const CATEGORY_MAP = {
     not_recorded: { label: 'Chưa ghi nhận', cls: 'bg-slate-50 text-slate-600' },
     present:    { label: 'Có mặt',       cls: 'bg-emerald-50 text-emerald-700' },
     late:       { label: 'Đi trễ',       cls: 'bg-amber-50 text-amber-700' },
@@ -36,6 +36,10 @@ const CATEGORY_MAP = {
     // Cuộc họp chưa kết thúc (trong ngày): chưa chốt vắng / chưa trừ điểm.
     not_arrived: { label: 'Chưa đến',    cls: 'bg-slate-100 text-slate-700' },
     upcoming:   { label: 'Chưa diễn ra', cls: 'bg-indigo-50 text-indigo-700' },
+    // Chỉ dùng cho "tình trạng của tôi" trong lịch sử cá nhân.
+    not_tracked: { label: 'Không điểm danh', cls: 'bg-slate-50 text-slate-500' },
+    not_participant: { label: 'Không có trong danh sách', cls: 'bg-slate-50 text-slate-500' },
+    cancelled:  { label: 'Đã hủy',       cls: 'bg-slate-50 text-slate-500' },
 };
 
 // Trạng thái cuộc họp trong ngày — để theo dõi ra vào real time trước khi kết thúc.

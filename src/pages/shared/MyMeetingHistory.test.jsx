@@ -10,7 +10,7 @@ beforeEach(() => { jest.clearAllMocks(); getMyMeetingHistory.mockResolvedValue({
 test.each(['manager', 'teacher', 'employee'])('%s mở đúng chi tiết, dùng API cá nhân và có phân trang', async role => {
     render(<MemoryRouter initialEntries={[`/${role}/meeting-history`]}><MyMeetingHistory /></MemoryRouter>);
     expect(await screen.findByText('Cuộc họp của tôi')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Xem' })).toHaveAttribute('href', `/${role}/meeting-history/my-meeting`);
+    expect(screen.getByRole('link', { name: 'Xem ghi nhận' })).toHaveAttribute('href', `/${role}/meeting-history/my-meeting`);
     expect(getMyMeetingHistory).toHaveBeenLastCalledWith(expect.objectContaining({ status: ['in_progress', 'completed', 'cancelled'], includeRooms: true, page: 1, limit: 10 }), { skipToast: true });
     fireEvent.click(screen.getByRole('button', { name: 'Sau' }));
     await waitFor(() => expect(getMyMeetingHistory).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), expect.anything()));

@@ -5,9 +5,9 @@ import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import TimeRangeButtons from '../../components/common/TimeRangeButtons';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle, Clock, Filter, MapPin, RefreshCw, XCircle } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { AlertTriangle, Camera, CheckCircle, Clock, Filter, LogOut, MapPin, RefreshCw, XCircle } from 'lucide-react';
 import { getMyMeetingHistory } from '../../service/employeeServices';
-import { getUserPresence } from '../../service/managerServices';
 import { CALENDAR_TYPES } from '../../mocks/meetingCalendarMock';
 import { filterValues } from '../../utils/filterSelection';
 import { calendarViewRange, dateKey, isSameDay } from '../../utils/calendarRange';
@@ -21,25 +21,30 @@ const STATUS_OPTIONS = [
 ];
 const ALL_STATUSES = STATUS_OPTIONS.map(o => o.value);
 
-// "Lịch sử tham dự" — điểm danh họp của CHÍNH MÌNH: lịch sử họp đã kết thúc (/me/meetings/history)
-// + thời lượng có mặt IVSS của user hiện tại (BE chỉ cho EMPLOYEE xem bản thân — SELF_ONLY).
+// "Lịch sử tham dự" — điểm danh họp của CHÍNH MÌNH: lịch sử họp (/me/meetings/history) kèm
+// myAttendance (BE đọc bản ghi điểm danh — cùng nguồn với báo cáo điểm chuyên cần).
+// Bấm 1 cuộc họp ⇒ trang chi tiết: ảnh camera nhận diện quanh phòng họp đó.
 
 const formatDateTime = (v) => (v ? new Date(v).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '--');
-const formatMinutes = (ms) => `${Math.round((ms || 0) / 60000)} phút`;
+const formatClock = (v) => (v ? new Date(v).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }) : null);
 
-const statusOf = (presence) => {
-    if (!presence) return { label: 'Chưa có dữ liệu', cls: 'bg-slate-50 text-slate-600 border-slate-200', icon: AlertTriangle };
-    const ratio = presence.duration?.presentRatio ?? 0;
-    if (ratio >= 0.8) return { label: 'Có mặt', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: CheckCircle };
-    if (ratio > 0) return { label: 'Có mặt một phần', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: Clock };
-    return { label: 'Vắng', cls: 'bg-red-50 text-red-700 border-red-200', icon: XCircle };
+const STATUS = {
+    present: { label: 'Có mặt', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: CheckCircle },
+    late: { label: 'Đi trễ', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: Clock },
+    left_early: { label: 'Về sớm', cls: 'bg-orange-50 text-orange-700 border-orange-200', icon: LogOut },
+    absent: { label: 'Vắng', cls: 'bg-red-50 text-red-700 border-red-200', icon: XCircle },
+    excused: { label: 'Có lý do', cls: 'bg-sky-50 text-sky-700 border-sky-200', icon: CheckCircle },
+    not_arrived: { label: 'Chưa đến', cls: 'bg-slate-100 text-slate-700 border-slate-200', icon: Clock },
+    upcoming: { label: 'Chưa diễn ra', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: Clock },
+    not_tracked: { label: 'Không điểm danh', cls: 'bg-slate-50 text-slate-500 border-slate-200', icon: AlertTriangle },
+    not_participant: { label: 'Không có trong danh sách', cls: 'bg-slate-50 text-slate-500 border-slate-200', icon: AlertTriangle },
+    cancelled: { label: 'Đã hủy', cls: 'bg-slate-50 text-slate-500 border-slate-200', icon: XCircle },
 };
-
-const getMyId = () => {
-    try { return JSON.parse(localStorage.getItem('user') || '{}').id; } catch { return undefined; }
-};
+const statusOf = (att) => STATUS[att?.category] || { label: 'Chưa có dữ liệu', cls: 'bg-slate-50 text-slate-600 border-slate-200', icon: AlertTriangle };
 
 const MyMeetingAttendance = () => {
+    const { pathname } = useLocation();
+    const basePath = `/${pathname.split('/')[1] || 'employee'}`;
     const [PAGE_SIZE, setPageSize] = useState(10);
     const [rows, setRows] = useState([]);
     const [page, setPage] = useState(1);
@@ -79,17 +84,7 @@ const MyMeetingAttendance = () => {
             const meetings = res.data?.items || res.data || [];
             const totalPages = res.data?.totalPages ?? res.meta?.totalPages;
             setHasMore(totalPages ? page < totalPages : meetings.length === PAGE_SIZE);
-            const myId = getMyId();
-            const withPresence = await Promise.all(meetings.map(async (m) => {
-                const mid = m.meetingId || m.id;
-                try {
-                    const p = await getUserPresence(mid, myId);
-                    return { ...m, presence: p?.success ? p.data : null };
-                } catch {
-                    return { ...m, presence: null };
-                }
-            }));
-            setRows(withPresence);
+            setRows(meetings);
         } catch (err) {
             setError(err?.message || 'Lỗi kết nối khi tải lịch sử tham dự.');
         } finally {
@@ -123,7 +118,7 @@ const MyMeetingAttendance = () => {
             <div className="flex items-center justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-bold text-midnight-indigo uppercase tracking-wide">Lịch sử tham dự họp</h2>
-                    <p className="text-xs text-slate-blue mt-1">Thời gian có mặt của bạn trong các cuộc họp đang diễn ra hoặc đã kết thúc (camera nhận diện).</p>
+                    <p className="text-xs text-slate-blue mt-1">Tình trạng điểm danh của bạn trong các cuộc họp đang diễn ra hoặc đã kết thúc. Bấm "Xem ghi nhận" để xem ảnh camera nhận diện bạn quanh phòng họp.</p>
                 </div>
                 <RefreshButton
                     type="button"
@@ -182,8 +177,11 @@ const MyMeetingAttendance = () => {
 
             <div className="divide-y divide-platinum-tint">
                 {rows.map((m) => {
-                    const st = statusOf(m.presence);
+                    const att = m.myAttendance;
+                    const st = statusOf(att);
                     const Icon = st.icon;
+                    const inAt = formatClock(att?.checkInTime);
+                    const outAt = formatClock(att?.checkOutTime);
                     return (
                         <div key={m.meetingId || m.id} className="p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                             <div className="min-w-0">
@@ -194,15 +192,19 @@ const MyMeetingAttendance = () => {
                                 </div>
                             </div>
                             <div className="flex items-center gap-3 shrink-0">
-                                {m.presence && (
-                                    <span className="text-xs text-slate-blue">
-                                        Có mặt <span className="font-bold text-midnight-indigo">{formatMinutes(m.presence.duration?.durationMs)}</span>
-                                        {' '}({Math.round((m.presence.duration?.presentRatio || 0) * 100)}%)
+                                {(inAt || outAt) && (
+                                    <span className="text-xs text-slate-blue tabular-nums">
+                                        Vào <span className="font-bold text-midnight-indigo">{inAt || '--'}</span>
+                                        {' · '}Ra <span className="font-bold text-midnight-indigo">{outAt || '--'}</span>
                                     </span>
                                 )}
                                 <span data-ui-text="secondary" className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${st.cls}`}>
-                                    <Icon className="w-3.5 h-3.5" /> {st.label}
+                                    <Icon className="w-3.5 h-3.5" /> {st.label}{att?.category === 'late' && att?.lateMinutes ? ` (${att.lateMinutes}p)` : ''}
                                 </span>
+                                <Link to={`${basePath}/meeting-history/${m.meetingId || m.id}`}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-platinum-tint px-3 py-1.5 text-xs font-semibold text-action-blue hover:bg-cloud-mist whitespace-nowrap">
+                                    <Camera className="w-3.5 h-3.5" /> Xem ghi nhận
+                                </Link>
                             </div>
                         </div>
                     );

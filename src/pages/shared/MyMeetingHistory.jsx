@@ -15,6 +15,7 @@ import LoadingState from '../../components/common/LoadingState';
 import { pageCls } from '../../components/common/uiClasses';
 import { useDebouncedValue } from '../../hooks/useInstantSearch';
 import { getMyMeetingHistory } from '../../service/employeeServices';
+import { CATEGORY_MAP } from './AttendancePenaltyReport';
 
 const PAGE_SIZE = 10;
 // Cuộc họp đang diễn ra cũng hiện để theo dõi ra/vào của mình real time (không đợi kết thúc).
@@ -26,6 +27,17 @@ const STATUS_BADGE = {
 const formatTime = value => value ? new Date(value).toLocaleString('vi-VN', {
     timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric',
 }) : 'Chưa ghi nhận';
+const clock = value => value ? new Date(value).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }) : null;
+// Tình trạng điểm danh của chính người xem (từ BE myAttendance) + giờ vào/ra.
+const MyAttendanceCell = ({ value }) => {
+    if (!value) return <span className="text-xs text-slate-blue">—</span>;
+    const c = CATEGORY_MAP[value.category] || { label: value.category, cls: 'bg-slate-50 text-slate-600' };
+    const span = [clock(value.checkInTime), clock(value.checkOutTime)];
+    return <div className="space-y-1">
+        <span className={`inline-block rounded-full px-2 py-1 text-xs font-semibold whitespace-nowrap ${c.cls}`}>{c.label}{value.category === 'late' && value.lateMinutes ? ` (${value.lateMinutes}p)` : ''}</span>
+        {(span[0] || span[1]) && <p className="text-[11px] text-slate-blue tabular-nums whitespace-nowrap">Vào {span[0] || '--'} · Ra {span[1] || '--'}</p>}
+    </div>;
+};
 
 export default function MyMeetingHistory() {
     const { pathname } = useLocation();
@@ -109,7 +121,7 @@ export default function MyMeetingHistory() {
                     <thead className="bg-cloud-mist text-xs uppercase text-slate-blue"><tr>
                         <th className="px-4 py-3 text-left">Cuộc họp</th><th className="px-4 py-3 text-left">Bắt đầu</th><th className="px-4 py-3 text-left">Kết thúc</th>
                         <th className="px-4 py-3 text-left">Phòng</th><th className="px-4 py-3 text-left">Người tổ chức</th>
-                        <th className="px-4 py-3 text-left">Trạng thái</th><th className="px-4 py-3 text-right">Chi tiết</th>
+                        <th className="px-4 py-3 text-left">Trạng thái</th><th className="px-4 py-3 text-left">Tình trạng của tôi</th><th className="px-4 py-3 text-right">Chi tiết</th>
                     </tr></thead>
                     <tbody className="divide-y divide-platinum-tint">{data.items.length ? data.items.map(item => <tr key={item.meetingId}>
                         <td className="px-4 py-3 font-semibold text-midnight-indigo break-words">{item.title}</td>
@@ -118,8 +130,9 @@ export default function MyMeetingHistory() {
                         <td className="px-4 py-3 text-slate-blue">{item.room?.roomName || 'Chưa gắn phòng'}</td>
                         <td className="px-4 py-3 text-slate-blue">{item.organizerName || 'Chưa cung cấp'}</td>
                         <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold whitespace-nowrap ${(STATUS_BADGE[item.status] || STATUS_BADGE.completed).cls}`}>{(STATUS_BADGE[item.status] || STATUS_BADGE.completed).label}</span></td>
-                        <td className="px-4 py-3 text-right"><Link className="inline-flex items-center gap-2 rounded-lg border border-platinum-tint px-3 py-2 text-xs font-semibold text-action-blue whitespace-nowrap" to={`${basePath}/meeting-history/${item.meetingId}`}><Eye className="w-4 h-4" />Xem</Link></td>
-                    </tr>) : <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-blue">{error ? 'Chưa tải được dữ liệu.' : 'Không có cuộc họp phù hợp với bộ lọc.'}</td></tr>}</tbody>
+                        <td className="px-4 py-3"><MyAttendanceCell value={item.myAttendance} /></td>
+                        <td className="px-4 py-3 text-right"><Link className="inline-flex items-center gap-2 rounded-lg border border-platinum-tint px-3 py-2 text-xs font-semibold text-action-blue whitespace-nowrap" to={`${basePath}/meeting-history/${item.meetingId}`}><Eye className="w-4 h-4" />Xem ghi nhận</Link></td>
+                    </tr>) : <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-blue">{error ? 'Chưa tải được dữ liệu.' : 'Không có cuộc họp phù hợp với bộ lọc.'}</td></tr>}</tbody>
                 </ResponsiveTable>
                 <PaginationFooter forceStandard currentPage={page} totalPages={data.totalPages} totalItems={data.total} pageSize={PAGE_SIZE} visibleCount={data.items.length} itemLabel="cuộc họp" onPageChange={setPage} loading={busy} />
             </>}
