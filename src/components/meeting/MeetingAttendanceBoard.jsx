@@ -62,9 +62,9 @@ const MeetingAttendanceBoard = ({ meetingId }) => {
     const [excuseModal, setExcuseModal] = useState(null);
     const myUserId = getMyUserId();
     const meetingInfo = attendanceData?.meeting;
-    // UEL 4.1: kết thúc (chủ trì bấm kết thúc hoặc quá giờ) ⇒ thành viên không tự gửi lý do nữa
-    const meetingEnded = !!meetingInfo && (meetingInfo.status === 'completed'
-        || (meetingInfo.endTime && Date.now() > new Date(meetingInfo.endTime).getTime()));
+    // Thành viên tự gửi lý do tới 24 giờ sau giờ kết thúc (cùng mốc chủ trì / thư ký duyệt).
+    const EXCUSE_WINDOW_MS = 24 * 60 * 60 * 1000;
+    const excuseLocked = !!meetingInfo?.endTime && Date.now() > new Date(meetingInfo.endTime).getTime() + EXCUSE_WINDOW_MS;
     const needsExcuse = (item) => item.isLate || ['late', 'left_early', 'absent', 'not_checked_in'].includes(item.attendanceStatus);
 
     // Filtered internal items, as API pagination might not be fully working or we just want local search
@@ -441,8 +441,8 @@ const MeetingAttendanceBoard = ({ meetingId }) => {
                                                 )}
                                             </div>
                                         ) : item.userId === myUserId && needsExcuse(item) ? (
-                                            meetingEnded ? (
-                                                <span data-ui-text="secondary" className="text-[10px] text-slate-400 italic">Đã khóa vì cuộc họp đã kết thúc</span>
+                                            excuseLocked ? (
+                                                <span data-ui-text="secondary" className="text-[10px] text-slate-400 italic">Đã khóa (quá 24 giờ sau khi kết thúc)</span>
                                             ) : (
                                                 <button data-ui-text="action"
                                                     onClick={() => setExcuseModal({ mode: 'submit', item, text: '' })}

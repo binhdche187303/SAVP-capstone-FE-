@@ -90,7 +90,9 @@ const SystemSettings = () => {
     const [classSettingsError, setClassSettingsError] = useState(null);
     const [dbSecurityAlertsConfig, setDbSecurityAlertsConfig] = useState({ autoResolveTimeoutMinutes: 15 });
     const [classAttendanceClasses, setClassAttendanceClasses] = useState([]);
-    const [classAttendanceLoading, setClassAttendanceLoading] = useState(true);
+    const [classAttendanceLoading, setClassAttendanceLoading] = useState(false);
+    const [classTargetsLoaded, setClassTargetsLoaded] = useState(false);
+    const [classSearch, setClassSearch] = useState('');
     const [classAttendanceLoadError, setClassAttendanceLoadError] = useState(null);
     const classAttendanceTargets = useMemo(
         () => classAttendanceClasses.flatMap(item => (item.administrativeClasses?.length ? item.administrativeClasses : [undefined]).map(className => ({
@@ -101,20 +103,41 @@ const SystemSettings = () => {
         }))),
         [classAttendanceClasses]
     );
-    const [selectedClassAttendanceClassId, setSelectedClassAttendanceClassId] = useState(
-        () => classAttendanceTargets[0]?.value || ''
-    );
+    // '' = cấu hình mặc định toàn trường; giá trị khác = ngoại lệ riêng 1 lớp (classId::lớp hành chính).
+    const [selectedClassAttendanceClassId, setSelectedClassAttendanceClassId] = useState('');
     const [classAttendanceConfig, setClassAttendanceConfig] = useState(DEFAULT_CLASS_ATTENDANCE_SETTINGS);
 
-    const selectedAttendanceTarget = classAttendanceTargets.find(
-        target => target.value === selectedClassAttendanceClassId
-    ) || classAttendanceTargets[0];
+    const GLOBAL_CLASS_TARGET = { value: '', classId: undefined, className: undefined, item: null };
+    const selectedAttendanceTarget = (selectedClassAttendanceClassId
+        && classAttendanceTargets.find(target => target.value === selectedClassAttendanceClassId))
+        || GLOBAL_CLASS_TARGET;
+    const isGlobalClassTarget = !selectedAttendanceTarget.classId;
+    const targetLabel = (target) => `${target.item.code} - ${target.item.subject}${target.className ? ` - Lớp ${target.className}` : ''}`;
+    // Tìm lớp: gõ mã lớp / môn / lớp hành chính — chỉ hiện tối đa 30 kết quả.
+    const classSearchResults = useMemo(() => {
+        const q = classSearch.trim().toLowerCase();
+        if (!q) return [];
+        return classAttendanceTargets
+            .filter(target => `${target.item.code} ${target.item.subject} ${target.className || ''} ${target.item.subject_code || ''}`.toLowerCase().includes(q))
+            .slice(0, 30);
+    }, [classSearch, classAttendanceTargets]);
 
-    useEffect(() => {
-        if (!classAttendanceTargets.some(target => target.value === selectedClassAttendanceClassId)) {
-            setSelectedClassAttendanceClassId(classAttendanceTargets[0]?.value || '');
+    // Danh sách lớp nặng (hàng nghìn lớp) → chỉ tải khi người dùng bắt đầu tìm lớp để đặt riêng.
+    const loadClassTargets = useCallback(async () => {
+        if (classTargetsLoaded || classAttendanceLoading) return;
+        try {
+            setClassAttendanceLoading(true);
+            setClassAttendanceLoadError(null);
+            const apiClasses = await fetchClassAttendanceClasses({ source: 'uel_api' });
+            setClassAttendanceClasses(Array.isArray(apiClasses) ? apiClasses : []);
+            setClassTargetsLoaded(true);
+        } catch {
+            setClassAttendanceClasses([]);
+            setClassAttendanceLoadError('Không tải được danh sách lớp đã đồng bộ. Vui lòng thử lại.');
+        } finally {
+            setClassAttendanceLoading(false);
         }
-    }, [classAttendanceTargets, selectedClassAttendanceClassId]);
+    }, [classTargetsLoaded, classAttendanceLoading]);
 
     // Config Values State — chỉ còn phục vụ 2 tab đang ẩn (Ghi hình & Riêng tư / Tham số hệ thống)
     const [configs, setConfigs] = useState({
@@ -262,18 +285,6 @@ const SystemSettings = () => {
                 console.error('Không thể tải cấu hình hệ thống chung (tab đang ẩn):', genErr);
             }
 
-            try {
-                setClassAttendanceLoading(true);
-                setClassAttendanceLoadError(null);
-                const apiClasses = await fetchClassAttendanceClasses({ source: 'uel_api' });
-                setClassAttendanceClasses(Array.isArray(apiClasses) ? apiClasses : []);
-            } catch (classErr) {
-                setClassAttendanceClasses([]);
-                setClassAttendanceLoadError('Không tải được danh sách lớp đã đồng bộ. Vui lòng thử làm mới trang.');
-            } finally {
-                setClassAttendanceLoading(false);
-            }
-
             // Channel maps là nguồn dữ liệu bắt buộc cho tab Camera & Cảm biến
             const channelRes = await getChannelMaps();
             if (!channelRes?.success || !Array.isArray(channelRes.data)) {
@@ -317,7 +328,6 @@ const SystemSettings = () => {
 
     useEffect(() => {
         const target = selectedAttendanceTarget;
-        if (!target) return undefined;
 
         let cancelled = false;
         setClassSettingsLoading(true);
@@ -335,7 +345,8 @@ const SystemSettings = () => {
             })
             .finally(() => { if (!cancelled) setClassSettingsLoading(false); });
         return () => { cancelled = true; };
-    }, [selectedAttendanceTarget, selectedClassAttendanceClassId]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedClassAttendanceClassId]);
 
     // Auto-hide alert messages
     useEffect(() => {
@@ -380,8 +391,8 @@ const SystemSettings = () => {
     const handleSaveClassAttendanceConfig = async () => {
         setError(null);
         setSuccessMessage(null);
-        if (!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || classSettingsError) {
-            setError('Chưa có lớp học đã đồng bộ để lưu cấu hình.');
+        if (classSettingsLoading || classSettingsError) {
+            setError('Cấu hình lớp học chưa tải xong, vui lòng thử lại.');
             return;
         }
         if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(classAttendanceConfig.classStartTime)) {
@@ -410,7 +421,7 @@ const SystemSettings = () => {
             };
             setClassAttendanceConfig(nextSettings);
             saveClassAttendanceSettings(nextSettings, target?.classId, target?.className);
-            setSuccessMessage('Đã lưu cấu hình điểm danh lớp học.');
+            setSuccessMessage(target?.classId ? `Đã lưu cấu hình riêng cho ${targetLabel(target)}.` : 'Đã lưu cấu hình mặc định cho mọi lớp.');
         } catch (err) {
             setError(err?.message || err?.error?.message || 'Không thể lưu cấu hình điểm danh lớp học.');
         } finally {
@@ -1161,45 +1172,71 @@ const SystemSettings = () => {
                                     Cấu hình điểm danh lớp học
                                 </h2>
                                 <p className="text-xs text-slate-blue mt-1">
-                                    Thiết lập giờ bắt đầu vào học, ngưỡng đi muộn và chu kỳ cập nhật điểm danh theo từng lớp, từng môn học.
+                                    Ngưỡng đi muộn và chu kỳ cập nhật áp dụng chung cho mọi lớp; giờ vào học lấy theo thời khóa biểu. Có thể đặt riêng cho từng lớp khi cần.
                                 </p>
                             </div>
 
                             {classSettingsError && <p role="alert" className="text-sm text-red-600">{classSettingsError}</p>}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                <div className="md:col-span-3 p-4 bg-cloud-mist/50 border border-platinum-tint/70 rounded-xl flex flex-col h-full">
-                                    <label htmlFor={classAttendanceTargets.length ? 'class-attendance-target' : undefined} className="block text-xs font-bold text-slate-blue uppercase">Lớp / môn học áp dụng</label>
-                                    <span className="text-xs text-steel-gray mt-1 block">
-                                        Chọn lớp và môn học cần cấu hình giờ vào học, ngưỡng đi muộn và chu kỳ cập nhật điểm danh.
-                                    </span>
-                                    {classAttendanceTargets.length > 0 ? <select
-                                        id="class-attendance-target"
-                                        value={selectedClassAttendanceClassId}
-                                        disabled={classAttendanceLoading || !classAttendanceTargets.length}
-                                        onChange={(e) => setSelectedClassAttendanceClassId(e.target.value)}
-                                        className="mt-3 w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue bg-white"
-                                    >
-                                        {classAttendanceTargets.map(target => (
-                                            <option key={target.value} value={target.value}>
-                                                {target.item.code} - {target.item.subject}{target.className ? ` - Lớp ${target.className}` : ''}{target.item.room ? ` (${target.item.room})` : ''}
-                                            </option>
-                                        ))}
-                                    </select> : <div role="status" className="mt-3 w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm text-slate-blue bg-white">
-                                        {classAttendanceLoading ? 'Đang tải lớp học...' : classAttendanceLoadError ? 'Chưa tải được danh sách lớp học' : 'Chưa có lớp học đã đồng bộ'}
-                                    </div>}
-                                    {classAttendanceLoadError && <p role="alert" className="mt-2 text-sm text-red-700">{classAttendanceLoadError}</p>}
-                                    {!classAttendanceLoading && !classAttendanceLoadError && !classAttendanceTargets.length && <p className="mt-2 text-sm text-slate-blue">Chưa có lớp học phần từ UEL. Dữ liệu đào tạo tự đồng bộ lúc 02:00 hằng ngày.</p>}
+                                <div className="md:col-span-3 p-4 bg-cloud-mist/50 border border-platinum-tint/70 rounded-xl space-y-3">
+                                    <div>
+                                        <p className="text-xs font-bold text-slate-blue uppercase">Phạm vi áp dụng</p>
+                                        <p className="text-xs text-steel-gray mt-1">
+                                            Mặc định áp dụng cho <b>mọi lớp</b>. Chỉ khi một lớp cần khác (vd. lớp ca tối, thực hành) mới tìm lớp đó để đặt riêng.
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-semibold border ${isGlobalClassTarget ? 'bg-action-blue text-white border-action-blue' : 'bg-white text-midnight-indigo border-platinum-tint'}`}>
+                                            {isGlobalClassTarget ? 'Đang sửa: Mặc định cho mọi lớp' : `Đang sửa riêng: ${targetLabel(selectedAttendanceTarget)}`}
+                                        </span>
+                                        {!isGlobalClassTarget && (
+                                            <button type="button" onClick={() => setSelectedClassAttendanceClassId('')} className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-platinum-tint bg-white text-slate-blue hover:text-action-blue">
+                                                Quay lại mặc định
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="relative">
+                                        <label htmlFor="class-attendance-search" className="sr-only">Tìm lớp để đặt cấu hình riêng</label>
+                                        <input
+                                            id="class-attendance-search"
+                                            type="search"
+                                            value={classSearch}
+                                            onFocus={loadClassTargets}
+                                            onChange={(e) => { setClassSearch(e.target.value); loadClassTargets(); }}
+                                            placeholder="Tìm lớp để đặt riêng (không bắt buộc): gõ mã lớp, tên môn hoặc lớp hành chính…"
+                                            className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm text-midnight-indigo focus:outline-none focus:border-action-blue bg-white"
+                                        />
+                                        {classSearch.trim() && (
+                                            <div className="mt-1 max-h-64 overflow-y-auto rounded-xl border border-platinum-tint bg-white divide-y divide-platinum-tint/60">
+                                                {classAttendanceLoading ? (
+                                                    <p className="px-3 py-2 text-sm text-slate-blue">Đang tải danh sách lớp…</p>
+                                                ) : classAttendanceLoadError ? (
+                                                    <p role="alert" className="px-3 py-2 text-sm text-red-700">{classAttendanceLoadError}</p>
+                                                ) : classSearchResults.length === 0 ? (
+                                                    <p className="px-3 py-2 text-sm text-slate-blue">Không tìm thấy lớp phù hợp.</p>
+                                                ) : classSearchResults.map(target => (
+                                                    <button key={target.value} type="button"
+                                                        onClick={() => { setSelectedClassAttendanceClassId(target.value); setClassSearch(''); }}
+                                                        className="block w-full text-left px-3 py-2 text-sm text-midnight-indigo hover:bg-cloud-mist">
+                                                        {targetLabel(target)}{target.item.room ? <span className="text-slate-blue"> · {target.item.room}</span> : null}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
                                     <label className="block text-xs font-bold text-slate-blue uppercase">Giờ bắt đầu vào học</label>
                                     <span className="text-xs text-steel-gray mt-1 block flex-1">
-                                        Thời điểm chuẩn để hệ thống bắt đầu xét sinh viên đúng giờ hoặc đi muộn.
+                                        {isGlobalClassTarget
+                                            ? 'Hệ thống lấy giờ bắt đầu theo thời khóa biểu của từng buổi học. Giờ này chỉ dùng khi buổi học không có giờ trên thời khóa biểu.'
+                                            : 'Giờ vào học riêng cho lớp này — thay cho giờ trên thời khóa biểu.'}
                                     </span>
                                     <input
                                         type="time"
                                         value={classAttendanceConfig.classStartTime}
-                                        disabled={!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || !!classSettingsError || saving}
+                                        disabled={classSettingsLoading || !!classSettingsError || saving}
                                         onChange={(e) => handleClassAttendanceChange('classStartTime', e.target.value)}
                                         className="mt-3 w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                     />
@@ -1215,7 +1252,7 @@ const SystemSettings = () => {
                                             min="0"
                                             max="240"
                                             value={classAttendanceConfig.lateThresholdMinutes}
-                                        disabled={!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || !!classSettingsError || saving}
+                                        disabled={classSettingsLoading || !!classSettingsError || saving}
                                             onChange={(e) => handleClassAttendanceChange('lateThresholdMinutes', e.target.value)}
                                             className="w-0 flex-1 min-w-0 px-3 pr-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                         />
@@ -1233,7 +1270,7 @@ const SystemSettings = () => {
                                             min="2"
                                             max="300"
                                             value={classAttendanceConfig.autoScanIntervalSeconds}
-                                        disabled={!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || !!classSettingsError || saving}
+                                        disabled={classSettingsLoading || !!classSettingsError || saving}
                                             onChange={(e) => handleClassAttendanceChange('autoScanIntervalSeconds', e.target.value)}
                                             className="w-0 flex-1 min-w-0 px-3 pr-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue"
                                         />
@@ -1246,7 +1283,7 @@ const SystemSettings = () => {
                                 <button
                                     type="button"
                                     onClick={handleSaveClassAttendanceConfig}
-                                    disabled={!selectedAttendanceTarget || classAttendanceLoading || classSettingsLoading || !!classSettingsError || saving}
+                                    disabled={classSettingsLoading || !!classSettingsError || saving}
                                     className="px-4 py-2 bg-action-blue text-white hover:bg-glacier-blue rounded-xl text-sm font-semibold shadow-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     Lưu cấu hình lớp học

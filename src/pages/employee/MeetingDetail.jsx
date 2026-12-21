@@ -1037,6 +1037,8 @@ const EmployeeMeetingDetail = () => {
     const effectiveStatus = rawStatus === 'in_progress' && isEnded ? 'completed' : rawStatus;
     const canJoin = (effectiveStatus === 'scheduled' || effectiveStatus === 'in_progress') && !isEnded;
     const isCompleted = effectiveStatus === 'completed';
+    // Điểm danh + gửi lý do: xem được từ khi xếp lịch đến sau khi kết thúc (không chỉ sau khi kết thúc).
+    const showAttendance = ['scheduled', 'in_progress', 'completed'].includes(effectiveStatus);
     // BE chỉ cho thêm người tham dự khi status là 'scheduled' hoặc 'in_progress'.
     // Nếu giờ kết thúc đã qua nhưng DB chưa kịp cron update, FE vẫn khóa thao tác theo effectiveStatus.
     const canAddParticipants = canEditInfo && (effectiveStatus === 'scheduled' || effectiveStatus === 'in_progress');
@@ -1552,6 +1554,13 @@ const EmployeeMeetingDetail = () => {
                 />
 
                 {/* Bottom: Media & Recording & Transcript */}
+                {/* Tắt tính năng ghi hình / biên bản → vẫn hiện điểm danh (để thành viên gửi lý do, chủ trì duyệt). */}
+                {hideMeetingMedia && showAttendance && meeting.attendanceEnabled !== false && (
+                    <div className="w-full space-y-3 mt-6">
+                        <h3 className="text-sm font-bold text-midnight-indigo">Tình trạng điểm danh</h3>
+                        <MeetingAttendanceBoard meetingId={meeting.id} />
+                    </div>
+                )}
                 {!hideMeetingMedia && <div className="w-full space-y-4 mt-6">
                     {/* Tabs cho Right Panel */}
                     <div className="flex border-b border-platinum-tint bg-white rounded-t-2xl px-2 pt-2 overflow-x-auto [scrollbar-width:none]">
@@ -1575,7 +1584,7 @@ const EmployeeMeetingDetail = () => {
                                 {isHost ? 'Thời lượng tham dự (Host)' : 'Thời lượng tham dự'}
                             </button>
                         )}
-                        {isCompleted && (
+                        {showAttendance && (
                             <button
                                 onClick={() => setActiveRightTab('attendance')}
                                 className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 transition-colors ${activeRightTab === 'attendance' ? 'border-action-blue text-action-blue' : 'border-transparent text-slate-blue hover:text-midnight-indigo'}`}

@@ -2,10 +2,11 @@ import { changeReportFilters, reportFilterChoices } from './reportFilterChoices'
 import { useEffect, useState } from 'react';
 import { Mail, Paperclip, X } from 'lucide-react';
 import SimpleModal from '../common/SimpleModal';
+import SearchSelect from '../common/SearchSelect';
 import { inputCls, labelCls, btnPrimary, btnGhost } from '../common/uiClasses';
 import { REPORT_TYPES, getReportDefinition } from '../../config/reportDefinitions';
 import { createSchedule, updateSchedule } from '../../service/reportCenterService';
-import { WEEKDAYS, PERIOD_LABELS, FREQUENCY_LABELS, FORMAT_LABELS, FORMAT_EXTENSIONS, samplePeriod } from './scheduleLabels';
+import { WEEKDAYS, MONTHS, PERIOD_LABELS, FREQUENCY_LABELS, FREQUENCY_FOR_PERIOD, FREQUENCY_HINTS, FORMAT_LABELS, FORMAT_EXTENSIONS, samplePeriod } from './scheduleLabels';
 
 const MAX_RECIPIENTS = 20;
 const DEFAULT_MESSAGE = 'Kính gửi anh/chị, hệ thống gửi báo cáo định kỳ theo lịch đã thiết lập. Chi tiết xem file đính kèm.';
@@ -19,6 +20,7 @@ const blank = (initial) => ({
     time: '08:00',
     dayOfWeek: 1,
     dayOfMonth: 1,
+    monthOfYear: 9,
     formats: ['pdf'],
     recipients: [],
     subject: '',
@@ -35,6 +37,7 @@ const fromSchedule = (s) => ({
     time: s.time,
     dayOfWeek: s.dayOfWeek ?? 1,
     dayOfMonth: s.dayOfMonth ?? 1,
+    monthOfYear: s.monthOfYear ?? 9,
     formats: [...s.formats],
     recipients: s.recipients.map((r) => ({ ...r })),
     subject: s.subject,
@@ -54,7 +57,7 @@ const Section = ({ title, children }) => (
 const ScheduleFormModal = ({ isOpen, initial, lookups = {}, onClose, onSaved }) => {
     const editing = Boolean(initial?.id);
     const [form, setForm] = useState(() => blank(initial));
-    const [staffId, setStaffId] = useState('');
+    const [staffDept, setStaffDept] = useState('');
     const [email, setEmail] = useState('');
     const [error, setError] = useState(null);
     const [saving, setSaving] = useState(false);
@@ -62,7 +65,7 @@ const ScheduleFormModal = ({ isOpen, initial, lookups = {}, onClose, onSaved }) 
     useEffect(() => {
         if (!isOpen) return;
         setForm(initial?.id ? fromSchedule(initial) : blank(initial));
-        setStaffId('');
+        setStaffDept('');
         setEmail('');
         setError(null);
     }, [isOpen, initial]);
@@ -80,8 +83,14 @@ const ScheduleFormModal = ({ isOpen, initial, lookups = {}, onClose, onSaved }) 
     const addStaff = (id) => {
         const person = (lookups.staff || []).find((s) => s.id === id);
         if (person) addRecipient({ type: 'user', value: person.id, label: person.name });
-        setStaffId('');
     };
+    // Người nhận: lọc theo đơn vị (nếu chọn), bỏ người đã có trong danh sách.
+    const recipientChoices = (lookups.staff || [])
+        .filter((s) => (!staffDept || s.departmentId === staffDept) && !form.recipients.some((r) => r.value === s.id))
+        .map((s) => ({ value: s.id, label: s.email ? `${s.name} · ${s.email}` : s.name }));
+    const departmentChoices = (lookups.departments || []).map((d) => ({ value: d.id, label: d.name }));
+    // Đổi kỳ dữ liệu → gợi ý tần suất tương ứng (vẫn đổi lại được).
+    const changePeriod = (period) => patch({ period, frequency: FREQUENCY_FOR_PERIOD[period] || form.frequency });
     const addEmail = () => {
         const value = email.trim();
         if (!value) return;
@@ -99,6 +108,7 @@ const ScheduleFormModal = ({ isOpen, initial, lookups = {}, onClose, onSaved }) 
             ...form,
             dayOfMonth: form.dayOfMonth === 'last' ? 'last' : Number(form.dayOfMonth),
             dayOfWeek: Number(form.dayOfWeek),
+            monthOfYear: Number(form.monthOfYear),
             subject: form.subject.trim() || `[SAVP] ${form.name.trim()}`,
         };
         const res = editing ? await updateSchedule(initial.id, payload) : await createSchedule(payload);
@@ -138,7 +148,7 @@ const ScheduleFormModal = ({ isOpen, initial, lookups = {}, onClose, onSaved }) 
                         </div>
                         <div className="space-y-1">
                             <label className={labelCls} htmlFor="sf-period">Kỳ dữ liệu</label>
-                            <select id="sf-period" className={full} value={form.period} onChange={(e) => patch({ period: e.target.value })}>
+                            <select id="sf-period" className={full} value={form.period} onChange={(e) => changePeriod(e.target.value)}>
                                 {Object.entries(PERIOD_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                             </select>
                         </div>
@@ -147,10 +157,21 @@ const ScheduleFormModal = ({ isOpen, initial, lookups = {}, onClose, onSaved }) 
                             return (
                                 <div className="space-y-1" key={filter.key}>
                                     <label className={labelCls} htmlFor={`sf-filter-${filter.key}`}>{filter.label}</label>
-                                    <select id={`sf-filter-${filter.key}`} className={full} value={form.filters[filter.key] || ''} onChange={(e) => patch({ filters: changeReportFilters(definition, form.filters, { [filter.key]: e.target.value }) })}>
-                                        <option value="">{definition.type === 'student-attendance' && filter.lookup && choices.length === 0 ? 'Chưa có dữ liệu đã đồng bộ' : 'Tất cả'}</option>
-                                        {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                                    </select>
+                                    {filter.lookup ? (
+                                        <SearchSelect
+                                            id={`sf-filter-${filter.key}`}
+                                            value={form.filters[filter.key] || ''}
+                                            options={choices}
+                                            emptyLabel={definition.type === 'student-attendance' && choices.length === 0 ? 'Chưa có dữ liệu đã đồng bộ' : 'Tất cả'}
+                                            placeholder={`Gõ để tìm ${filter.label.toLowerCase()}…`}
+                                            onChange={(v) => patch({ filters: changeReportFilters(definition, form.filters, { [filter.key]: v }) })}
+                                        />
+                                    ) : (
+                                        <select id={`sf-filter-${filter.key}`} className={full} value={form.filters[filter.key] || ''} onChange={(e) => patch({ filters: changeReportFilters(definition, form.filters, { [filter.key]: e.target.value }) })}>
+                                            <option value="">Tất cả</option>
+                                            {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                                        </select>
+                                    )}
                                 </div>
                             );
                         })}
@@ -173,9 +194,17 @@ const ScheduleFormModal = ({ isOpen, initial, lookups = {}, onClose, onSaved }) 
                                 </select>
                             </div>
                         )}
-                        {form.frequency === 'monthly' && (
+                        {form.frequency === 'yearly' && (
                             <div className="space-y-1">
-                                <label className={labelCls} htmlFor="sf-monthday">Ngày trong tháng</label>
+                                <label className={labelCls} htmlFor="sf-month">Tháng</label>
+                                <select id="sf-month" className={full} value={form.monthOfYear} onChange={(e) => patch({ monthOfYear: Number(e.target.value) })}>
+                                    {MONTHS.map((m) => <option key={m} value={m}>Tháng {m}</option>)}
+                                </select>
+                            </div>
+                        )}
+                        {['monthly', 'quarterly', 'semiannual', 'yearly'].includes(form.frequency) && (
+                            <div className="space-y-1">
+                                <label className={labelCls} htmlFor="sf-monthday">{form.frequency === 'monthly' ? 'Ngày trong tháng' : 'Ngày gửi'}</label>
                                 <select id="sf-monthday" className={full} value={form.dayOfMonth} onChange={(e) => patch({ dayOfMonth: e.target.value === 'last' ? 'last' : Number(e.target.value) })}>
                                     {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>Ngày {d}</option>)}
                                     <option value="last">Ngày cuối tháng</option>
@@ -187,7 +216,7 @@ const ScheduleFormModal = ({ isOpen, initial, lookups = {}, onClose, onSaved }) 
                             <input id="sf-time" type="time" className={full} value={form.time} onChange={(e) => patch({ time: e.target.value })} />
                         </div>
                     </div>
-                    <p data-ui-text="secondary" className="text-[11px] text-slate-blue">Giờ Việt Nam (UTC+7).</p>
+                    <p data-ui-text="secondary" className="text-[11px] text-slate-blue">{FREQUENCY_HINTS[form.frequency] ? `${FREQUENCY_HINTS[form.frequency]} ` : ''}Giờ Việt Nam (UTC+7).</p>
                 </Section>
 
                 <Section title="3. Định dạng và người nhận">
@@ -201,13 +230,14 @@ const ScheduleFormModal = ({ isOpen, initial, lookups = {}, onClose, onSaved }) 
                     </div>
                     <div className="grid sm:grid-cols-2 gap-3">
                         <div className="space-y-1">
-                            <label className={labelCls} htmlFor="sf-staff">Thêm cán bộ</label>
-                            <select id="sf-staff" className={full} value={staffId} onChange={(e) => addStaff(e.target.value)}>
-                                <option value="">Chọn cán bộ nhận báo cáo</option>
-                                {(lookups.staff || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                            </select>
+                            <label className={labelCls} htmlFor="sf-staff-dept">Đơn vị của cán bộ nhận</label>
+                            <SearchSelect id="sf-staff-dept" value={staffDept} options={departmentChoices} emptyLabel="Tất cả đơn vị" placeholder="Gõ để tìm đơn vị…" onChange={setStaffDept} />
                         </div>
                         <div className="space-y-1">
+                            <label className={labelCls} htmlFor="sf-staff">Thêm cán bộ</label>
+                            <SearchSelect id="sf-staff" options={recipientChoices} resetAfterSelect placeholder="Gõ tên, mã hoặc email cán bộ…" onChange={addStaff} />
+                        </div>
+                        <div className="space-y-1 sm:col-span-2">
                             <label className={labelCls} htmlFor="sf-email">Thêm email</label>
                             <div className="flex gap-2">
                                 <input

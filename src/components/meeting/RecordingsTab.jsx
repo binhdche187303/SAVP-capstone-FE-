@@ -1,4 +1,5 @@
 import LoadingState from '../common/LoadingState';
+import { sameOriginApiUrl } from '../../utils/sameOriginUrl';
 import RefreshButton from '../common/RefreshButton';
 import React, { useEffect, useCallback } from 'react';
 import {
@@ -92,6 +93,7 @@ const RecordingsTab = ({
                 url = res?.data?.downloadUrl || res?.data?.url || '';
             } catch (__) { }
         }
+        url = sameOriginApiUrl(url);
         if (url) { setPlaybackUrls(prev => ({ ...prev, [fileId]: url })); window.open(url, '_blank'); }
     };
 

@@ -30,41 +30,41 @@ const openClassroom = async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cấu hình lớp học', exact: true }));
 };
 
-test('empty synchronized data shows an explanation instead of an unusable dropdown and tabs remain available', async () => {
+test('class list is not loaded until the admin searches; defaults apply to every class', async () => {
     await openClassroom();
-    expect(screen.getByRole('status')).toHaveTextContent('Chưa có lớp học đã đồng bộ');
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(screen.getByText(/tự đồng bộ lúc 02:00 hằng ngày/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Lưu cấu hình lớp học', exact: true })).toBeDisabled();
-    fireEvent.click(screen.getByRole('status'));
+    expect(screen.getByText('Đang sửa: Mặc định cho mọi lớp')).toBeInTheDocument();
+    expect(fetchClassAttendanceClasses).not.toHaveBeenCalled();
+    await waitFor(() => expect(fetchClassAttendanceSettings).toHaveBeenCalledWith(undefined, undefined));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu cấu hình lớp học', exact: true })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Quy tắc không gian', exact: true }));
     expect(screen.getByRole('heading', { name: 'Chính sách Vắng mặt', exact: true })).toBeInTheDocument();
-    expect(fetchClassAttendanceClasses).toHaveBeenCalledWith({ source: 'uel_api' });
     expect(updateClassAttendanceSettings).not.toHaveBeenCalled();
-    expect(updateNoShowConfig).not.toHaveBeenCalled();
 });
 
-test('synchronized classes can be selected and other tabs can still be clicked afterwards', async () => {
+test('searching a class loads the list once and selecting it edits that class only', async () => {
     fetchClassAttendanceClasses.mockResolvedValue([
         { id: 'synced-a', code: 'A', subject: 'Môn A', administrativeClasses: ['Lớp A'] },
         { id: 'synced-b', code: 'B', subject: 'Môn B', administrativeClasses: ['Lớp B'] },
     ]);
     await openClassroom();
-    const select = screen.getByRole('combobox', { name: 'Lớp / môn học áp dụng' });
-    expect(select).toBeEnabled();
-    fireEvent.change(select, { target: { value: 'synced-b::Lớp B' } });
+    const search = screen.getByLabelText('Tìm lớp để đặt cấu hình riêng');
+    fireEvent.focus(search);
+    fireEvent.change(search, { target: { value: 'môn b' } });
+    fireEvent.click(await screen.findByRole('button', { name: /B - Môn B - Lớp Lớp B/ }));
     await waitFor(() => expect(fetchClassAttendanceSettings).toHaveBeenLastCalledWith('synced-b', 'Lớp B'));
-    expect(select).toHaveValue('synced-b::Lớp B');
-    fireEvent.click(screen.getByRole('button', { name: 'Quy tắc không gian', exact: true }));
-    expect(screen.getByRole('heading', { name: 'Chính sách Vắng mặt', exact: true })).toBeInTheDocument();
-    expect(updateClassAttendanceSettings).not.toHaveBeenCalled();
+    expect(screen.getByText('Đang sửa riêng: B - Môn B - Lớp Lớp B')).toBeInTheDocument();
+    expect(fetchClassAttendanceClasses).toHaveBeenCalledTimes(1);
+    expect(fetchClassAttendanceClasses).toHaveBeenCalledWith({ source: 'uel_api' });
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại mặc định', exact: true }));
+    expect(screen.getByText('Đang sửa: Mặc định cho mọi lớp')).toBeInTheDocument();
 });
 
-test('a class-list failure remains visible without blocking navigation', async () => {
+test('a class-list failure is shown in the search results without blocking navigation', async () => {
     fetchClassAttendanceClasses.mockRejectedValue(new Error('Unavailable'));
     await openClassroom();
-    expect(screen.getByRole('alert')).toHaveTextContent('Không tải được danh sách lớp đã đồng bộ');
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    const search = screen.getByLabelText('Tìm lớp để đặt cấu hình riêng');
+    fireEvent.change(search, { target: { value: 'a' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được danh sách lớp đã đồng bộ');
     fireEvent.click(screen.getByRole('button', { name: 'Quy tắc không gian', exact: true }));
     expect(screen.getByRole('heading', { name: 'Chính sách Vắng mặt', exact: true })).toBeInTheDocument();
 });
@@ -109,17 +109,16 @@ test('missing thresholds use real runtime defaults and zero late grace is retain
     await waitFor(() => expect(updateChannelMap).toHaveBeenCalledWith({ key: 'ivss.presence.gap_threshold_seconds', value: 150 }));
 });
 
-test('header save writes the selected classroom settings instead of reporting no changes', async () => {
-    fetchClassAttendanceClasses.mockResolvedValue([{ id: 'synced-a', code: 'A', subject: 'Môn A' }]);
+test('header save writes the default classroom settings instead of reporting no changes', async () => {
     updateClassAttendanceSettings.mockResolvedValue({ classStartTime: '08:00', lateThresholdMinutes: 20, autoScanIntervalSeconds: 4 });
     await openClassroom();
     await waitFor(() => expect(screen.getAllByRole('spinbutton')[0]).toBeEnabled());
     fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '20' } });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình', exact: true }));
     await waitFor(() => expect(updateClassAttendanceSettings).toHaveBeenCalledWith(
-        expect.objectContaining({ lateThresholdMinutes: 20 }), 'synced-a', undefined,
+        expect.objectContaining({ lateThresholdMinutes: 20 }), undefined, undefined,
     ));
-    expect(await screen.findByText('Đã lưu cấu hình điểm danh lớp học.')).toBeInTheDocument();
+    expect(await screen.findByText('Đã lưu cấu hình mặc định cho mọi lớp.')).toBeInTheDocument();
     expect(updateNoShowConfig).not.toHaveBeenCalled();
 });
 

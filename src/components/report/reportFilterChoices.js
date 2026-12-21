@@ -1,6 +1,8 @@
 import { matchesFilter } from '../../utils/filterSelection';
 export const changeReportFilters = (definition, value, patch) => {
     const next = { ...value, ...patch };
+    // Đổi đơn vị → bỏ cán bộ đã chọn nếu không thuộc đơn vị mới (danh sách cán bộ lọc theo đơn vị).
+    if ('departmentId' in patch && !('staffId' in patch) && next.staffId) next.staffId = '';
     if (definition.type === 'student-attendance') {
         if ('semesterId' in patch) { next.subjectId = ''; next.classSectionId = ''; }
         else if ('subjectId' in patch) next.classSectionId = '';
@@ -11,6 +13,9 @@ export const changeReportFilters = (definition, value, patch) => {
 export const reportFilterChoices = (definition, filter, lookups, value) => {
     if (filter.options) return filter.options.map(item => ({ value: item.value, label: item.label }));
     let items = lookups[filter.lookup] || [];
+    if (filter.lookup === 'staff' && value?.departmentId) {
+        items = items.filter(item => matchesFilter(value.departmentId, item.departmentId));
+    }
     if (definition.type === 'student-attendance') {
         const sections = lookups.classSections || [];
         if (filter.lookup === 'classSections') {

@@ -1,4 +1,5 @@
 import LoadingState from '../../components/common/LoadingState';
+import { sameOriginApiUrl } from '../../utils/sameOriginUrl';
 import { totalOf, useFacetCounts } from "../../hooks/useFilterCounts";
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -102,7 +103,7 @@ const BiometricSubmissionDetailModal = ({ faceProfileId, onClose, onActionComple
                 const entries = await Promise.all(images.map(async (img) => {
                     try {
                         const r = await getAvatarDownloadUrl(faceProfileId, img.mediaFileId);
-                        return [img.mediaFileId, r?.data?.downloadUrl || null];
+                        return [img.mediaFileId, sameOriginApiUrl(r?.data?.downloadUrl) || null];
                     } catch {
                         return [img.mediaFileId, null];
                     }

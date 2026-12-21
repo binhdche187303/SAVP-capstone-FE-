@@ -170,7 +170,7 @@ export const MeetingRows = ({ items, basePath, title, showReason = true, categor
                                 </>
                             ) : '--'}
                         </td>}
-                        <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${isLive(i.phase) ? 'text-slate-blue' : pointsCls(i.points)}`} title={isLive(i.phase) ? LIVE_POINTS_HINT : undefined}>{isLive(i.phase) ? '—' : fmtPoints(i.points)}</td>
+                        <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${isLive(i.phase) ? 'text-slate-blue' : pointsCls(i.points)}`} title={isLive(i.phase) ? LIVE_POINTS_HINT : undefined}>{isLive(i.phase) ? <span className="text-[11px] font-semibold whitespace-nowrap">Chốt sau họp</span> : fmtPoints(i.points)}</td>
                     </tr>
                 ))(camaiRecord, camaiStartIndex + camaiIndex, (items)))}
             </tbody>
@@ -228,9 +228,14 @@ export const ParticipantRows = ({ items, alwaysShowHistory = false, showPoints =
                                 </>
                             )}
                             {i.note && <span className="block break-words text-slate-blue">Ghi chú: {i.note}</span>}
-                            {!i.excuseStatus && !i.note && '--'}
+                            {!i.excuseStatus && !i.note && (
+                                // Có mặt / chưa diễn ra: không cần lý do. Vắng / trễ / về sớm: lý do gửi ở trang chi tiết cuộc họp (mục Tình trạng điểm danh → "Gửi lý do", tới 24 giờ sau khi kết thúc).
+                                ['present', 'upcoming', 'not_arrived'].includes(i.category)
+                                    ? <span className="text-slate-400">Không cần</span>
+                                    : <span className="text-slate-400" title="Gửi lý do tại trang chi tiết cuộc họp, mục “Tình trạng điểm danh”, nút “Gửi lý do” — trong vòng 24 giờ sau khi cuộc họp kết thúc">Chưa gửi lý do</span>
+                            )}
                         </td>
-                        {showPoints && <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${isLive(i.phase) ? 'text-slate-blue' : pointsCls(i.points)}`} title={isLive(i.phase) ? LIVE_POINTS_HINT : undefined}>{isLive(i.phase) ? '—' : fmtPoints(i.points)}</td>}
+                        {showPoints && <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${isLive(i.phase) ? 'text-slate-blue' : pointsCls(i.points)}`} title={isLive(i.phase) ? LIVE_POINTS_HINT : undefined}>{isLive(i.phase) ? <span className="text-[11px] font-semibold whitespace-nowrap">Chốt sau họp</span> : fmtPoints(i.points)}</td>}
                         {!alwaysShowHistory && <td className="px-3 py-3 text-right">
                             <button type="button" aria-expanded={expandedUserId === i.userId}
                                 aria-controls={`access-history-${i.userId}`}
