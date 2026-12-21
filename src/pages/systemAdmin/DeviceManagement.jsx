@@ -31,6 +31,7 @@ import {
     checkDeviceAvailability,
     configureFaceTerminal,
 } from '../../service/sysAdminServices';
+import { getZones, assignDeviceToZone, removeDeviceFromZone } from '../../service/zoneServices';
 import { createHgCamera } from '../../service/hgvisionService';
 import { addCameraGroupDevices, getCameraGroups } from '../../service/cameraGroupServices';
 import { CAMERA_TYPES as HG_CAMERA_TYPES } from '../../mocks/cameraMock';
@@ -87,6 +88,7 @@ const DeviceManagement = () => {
     // States
     const [devicesList, setDevicesList] = useState([]);
     const [rooms, setRooms] = useState([]);
+    const [zones, setZones] = useState([]);
     const [loading, setLoading] = useState(true);
     const { initialLoading } = useRefreshState(loading);
 
@@ -176,6 +178,7 @@ const DeviceManagement = () => {
         ipAddress: '',
         agentVersion: 'v1.0.0',
         tagsText: '',
+        servedRoomIds: [],
     });
     // Đăng ký camera kèm đẩy sang HGVision (ONVIF mặc định, RTSP dự phòng).
     const [hg, setHg] = useState(HG_DEFAULT);
@@ -210,6 +213,7 @@ const DeviceManagement = () => {
             }
 
             if (roomsRes?.success) setRooms(roomsRes.data || []);
+            fetchAllPages(getZones).then((z) => { if (z?.success) setZones(z.data || []); }).catch(() => {});
             if (devicesRes?.success) {
                 const list = devicesRes.data || [];
                 const prev = prevStatusRef.current;
@@ -313,6 +317,7 @@ const DeviceManagement = () => {
             ipAddress: '',
             agentVersion: 'v1.0.0',
             tagsText: '',
+            servedRoomIds: [],
         });
         setIsRegisterModalOpen(true);
     };
@@ -331,6 +336,7 @@ const DeviceManagement = () => {
             reason: '',
             tagsText: Array.isArray(device.metadata_json?.tags) ? device.metadata_json.tags.join(', ') : '',
             servedRoomIds: Array.isArray(device.metadata_json?.served_room_ids) ? device.metadata_json.served_room_ids : [],
+            zoneId: device.zone_id || '',
         });
         setIsEditModalOpen(true);
     };
@@ -380,6 +386,9 @@ const DeviceManagement = () => {
                 metadata_json: {
                     agent_version: formData.agentVersion || 'v1.0.0',
                     ...(tags.length > 0 && { tags }),
+                    ...(isCameraType && formData.roomId && (formData.servedRoomIds || []).length > 0 && {
+                        served_room_ids: formData.servedRoomIds.filter((id) => id !== formData.roomId),
+                    }),
                     ...(pushToHg && { source: 'hgvision', camera_name: camName }),
                     ...(formData.deviceType === 'anpr_camera' && {
                         anpr: { lane_direction: formData.laneDirection || 'in', lane_no: 1 },
@@ -436,6 +445,15 @@ const DeviceManagement = () => {
             };
             const res = await updateDevice(selectedDevice.id, updatePayload);
             if (res?.success) {
+                // Đổi khu vực giám sát (cây camera của bảo vệ, hiện diện/lưu lượng theo khu vực).
+                const oldZone = selectedDevice.zone_id || '';
+                const newZone = formData.zoneId || '';
+                if (newZone !== oldZone) {
+                    const zr = newZone
+                        ? await assignDeviceToZone(newZone, { device_ids: [selectedDevice.id] })
+                        : await removeDeviceFromZone(oldZone, selectedDevice.id);
+                    if (!zr?.success) throw new Error(zr?.error?.message || zr?.message || 'Đã lưu thiết bị nhưng không đổi được khu vực.');
+                }
                 setSuccessMessage('Cập nhật thông tin cấu hình thành công.');
                 setIsEditModalOpen(false);
                 fetchData();
@@ -797,6 +815,12 @@ const DeviceManagement = () => {
     // face_server thường không có ip_address (chỉ dùng base_url) → null. Trước đây gọi
     // thẳng .includes() trên null làm crash trắng màn hình ngay khi gõ ô tìm kiếm nếu
     // danh sách có bất kỳ thiết bị nào chưa có IP.
+    // Phòng camera điểm danh: phòng chính + phòng phục vụ thêm (metadata_json.served_room_ids).
+    const deviceRoomIds = device => [
+        device.room_id,
+        ...(Array.isArray(device.metadata_json?.served_room_ids) ? device.metadata_json.served_room_ids : []),
+    ].filter(Boolean);
+    const roomNameOf = id => rooms.find(r => r.roomId === id)?.roomName || '';
     const matchDeviceSearch = device => {
         const q = search.trim().toLowerCase();
         if (q === '') return true;
@@ -804,11 +828,12 @@ const DeviceManagement = () => {
         return (device.device_code || '').toLowerCase().includes(q) ||
             (device.device_name || '').toLowerCase().includes(q) ||
             (device.ip_address || '').includes(search.trim()) ||
-            tags.some(t => String(t).toLowerCase().includes(q));
+            tags.some(t => String(t).toLowerCase().includes(q)) ||
+            deviceRoomIds(device).some(id => roomNameOf(id).toLowerCase().includes(q));
     };
     // Số đếm cạnh lựa chọn của từng ô lọc (đếm tại chỗ, mỗi ô theo các bộ lọc khác).
     const deviceFilterCounts = clientFacetCounts(devicesList.filter(matchDeviceSearch), {
-        room: { selected: selectedRoomId, get: d => d.room_id },
+        room: { selected: selectedRoomId, get: d => deviceRoomIds(d) },
         type: { selected: selectedType, get: d => normalizeTypeBucket(d.device_type) },
         status: { selected: selectedStatus, get: d => d.status },
         health: { selected: selectedHealth, get: d => d.health_status },
@@ -817,7 +842,7 @@ const DeviceManagement = () => {
         const matchSearch = matchDeviceSearch(device);
         const matchType = matchesFilter(selectedType, normalizeTypeBucket(device.device_type));
         const matchStatus = matchesFilter(selectedStatus, device.status);
-        const matchRoom = matchesFilter(selectedRoomId, device.room_id);
+        const matchRoom = matchesFilter(selectedRoomId, deviceRoomIds(device));
         const matchHealth = matchesFilter(selectedHealth, device.health_status);
         return matchSearch && matchType && matchStatus && matchRoom && matchHealth;
     });
@@ -1163,6 +1188,11 @@ const DeviceManagement = () => {
                                                             <span data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo truncate">{assignedRoom.roomName}</span>
                                                         </div>
                                                     )}
+                                                    {deviceRoomIds(device).length > 1 && (
+                                                        <p data-ui-text="secondary" className="text-[11px] text-slate-blue pl-5">
+                                                            Điểm danh thêm: <span className="font-semibold text-midnight-indigo">{deviceRoomIds(device).slice(1).map(roomNameOf).filter(Boolean).join(', ')}</span>
+                                                        </p>
+                                                    )}
                                                     <div className="flex items-start gap-2">
                                                         <svg className="w-3.5 h-3.5 text-steel-gray shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
@@ -1462,12 +1492,39 @@ const DeviceManagement = () => {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Phòng (tuỳ chọn)</label>
-                                        <select value={formData.roomId} onChange={(e) => setFormData({ ...formData, roomId: e.target.value })} className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue bg-white">
+                                        <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Phòng chính (tuỳ chọn)</label>
+                                        <select value={formData.roomId} onChange={(e) => setFormData({ ...formData, roomId: e.target.value, servedRoomIds: (formData.servedRoomIds || []).filter((id) => id !== e.target.value) })} className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue bg-white">
                                             <option value="">— Gán sau —</option>
                                             {rooms.map((room) => (<option key={room.roomId} value={room.roomId}>{room.roomName}</option>))}
                                         </select>
                                     </div>
+                                    {formData.roomId && (
+                                    <div>
+                                        <label htmlFor="device-register-served" className="block text-xs font-bold text-slate-blue uppercase mb-1">Phòng phục vụ thêm (điểm danh, tuỳ chọn)</label>
+                                        <p className="text-xs text-slate-blue mb-2">Camera góc quét được nhiều phòng: cuộc họp ở các phòng này cũng nhận điểm danh.</p>
+                                        {(formData.servedRoomIds || []).length > 0 && (
+                                            <div className="flex flex-wrap gap-1.5 mb-2">
+                                                {formData.servedRoomIds.map((id) => (
+                                                    <span key={id} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs font-bold text-action-blue">
+                                                        {rooms.find((r) => r.roomId === id)?.roomName || 'Phòng đã xoá'}
+                                                        <button type="button" aria-label="Bỏ phòng" onClick={() => setFormData({ ...formData, servedRoomIds: formData.servedRoomIds.filter((x) => x !== id) })} className="text-action-blue hover:text-red-600">×</button>
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
+                                        <SearchSelect
+                                            id="device-register-served"
+                                            inlineList
+                                            resetAfterSelect
+                                            placeholder="Gõ tên phòng để thêm…"
+                                            options={rooms
+                                                .filter((r) => r.isActive !== false && r.is_active !== false)
+                                                .filter((r) => r.roomId !== formData.roomId && !(formData.servedRoomIds || []).includes(r.roomId))
+                                                .map((r) => ({ value: r.roomId, label: r.roomName }))}
+                                            onChange={(id) => { if (id) setFormData({ ...formData, servedRoomIds: [...(formData.servedRoomIds || []), id] }); }}
+                                        />
+                                    </div>
+                                    )}
                                 </div>
                             )}
                             {registerError && (
@@ -1545,6 +1602,23 @@ const DeviceManagement = () => {
                                 <input type="text" value={formData.tagsText || ''} onChange={(e) => setField('tagsText', e.target.value)} placeholder="VD: Phòng họp 103, Hành lang" className="w-full px-3 py-2 border border-platinum-tint focus:border-action-blue rounded-xl text-sm focus:outline-none" />
                                 <p className="text-xs text-slate-blue mt-1">Tag chỉ là nhãn hiển thị/tìm kiếm, không dùng để điểm danh.</p>
                             </div>
+                            {['ip_camera', 'security_camera', 'room_camera', 'face_camera', 'anpr_camera'].includes(selectedDevice?.device_type) && (
+                            <div>
+                                <label htmlFor="device-edit-zone" className="block text-xs font-bold text-slate-blue uppercase mb-1">Khu vực giám sát</label>
+                                <SearchSelect
+                                    id="device-edit-zone"
+                                    inlineList
+                                    value={formData.zoneId || ''}
+                                    emptyLabel="— Không thuộc khu vực —"
+                                    placeholder="Gõ tên khu vực…"
+                                    options={zones
+                                        .filter((z) => z.status !== 'inactive' || z.id === selectedDevice?.zone_id)
+                                        .map((z) => ({ value: z.id, label: [z.building, z.zone_name].filter(Boolean).join(' · ') }))}
+                                    onChange={(id) => setField('zoneId', id || '')}
+                                />
+                                <p className="text-xs text-slate-blue mt-1">Quyết định camera nằm ở nhánh nào trong cây camera của bảo vệ và được tính vào hiện diện/lưu lượng của khu vực nào.</p>
+                            </div>
+                            )}
                             {['ip_camera', 'security_camera', 'room_camera', 'face_camera'].includes(selectedDevice?.device_type) && (
                             <div>
                                 <label htmlFor="device-edit-served" className="block text-xs font-bold text-slate-blue uppercase mb-1">Phòng phục vụ thêm (điểm danh)</label>

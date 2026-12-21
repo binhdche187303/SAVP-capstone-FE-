@@ -5,6 +5,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import DeviceManagement from './DeviceManagement';
 import { createHgCamera } from '../../service/hgvisionService';
 jest.mock('../../service/hgvisionService', () => ({ createHgCamera: jest.fn() }));
+jest.mock('../../service/zoneServices', () => ({
+    getZones: jest.fn().mockResolvedValue({ success: true, data: [] }),
+    assignDeviceToZone: jest.fn(),
+    removeDeviceFromZone: jest.fn(),
+}));
 jest.mock('../../service/cameraGroupServices', () => ({
     getCameraGroups: jest.fn().mockResolvedValue({ success: true, data: [] }),
     addCameraGroupDevices: jest.fn(),

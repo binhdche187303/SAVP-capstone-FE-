@@ -46,10 +46,10 @@ const subZoneLabel = (zoneName, building) => {
 export const tagsOf = (cam) => {
     const raw = Array.isArray(cam?.tags) ? cam.tags : [];
     const cleaned = raw.map((t) => String(t || '').trim()).filter(Boolean);
-    if (cam?.roomName && !cleaned.some((t) => /ph[oò]ng/i.test(t))) {
-        return [cam.roomName, ...cleaned];
-    }
-    return cleaned;
+    // Phòng gán thật (chính + phục vụ thêm) luôn hiện thành nhãn; tag tay trùng tên phòng thì bỏ.
+    const rooms = [cam?.roomName, ...(Array.isArray(cam?.servedRoomNames) ? cam.servedRoomNames : [])].filter(Boolean);
+    const lower = (t) => t.toLowerCase();
+    return [...rooms, ...cleaned.filter((t) => !rooms.some((r) => lower(r) === lower(t)))];
 };
 
 const isMeetingTag = (tag) => /ph[oò]ng/i.test(String(tag || ''));
@@ -291,7 +291,7 @@ const GuardLive = () => {
         const words = normalize(keyword).split(/\s+/).filter(Boolean);
         if (!words.length) return cameras;
         return cameras.filter((c) => {
-            const text = normalize(`${c.name} ${c.displayName || ''} ${zoneOf(c)} ${c.roomName || ''} ${tagsOf(c).join(' ')}`);
+            const text = normalize(`${c.name} ${c.displayName || ''} ${zoneOf(c)} ${c.roomName || ''} ${(c.servedRoomNames || []).join(' ')} ${tagsOf(c).join(' ')}`);
             return words.every((w) => text.includes(w));
         });
     }, [cameras, keyword]);
