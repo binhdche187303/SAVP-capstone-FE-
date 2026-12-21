@@ -237,6 +237,40 @@ const en = {
     "Thứ tự là số nguyên từ 0 đến 9999.": "Order must be an integer from 0 to 9999.",
     "Lưu loại khu vực thất bại.": "Failed to save the zone type.",
     "Không xoá được loại khu vực.": "Could not delete the zone type.",
+
+    // ── Thiết bị (phòng phục vụ, khu vực) · Người lạ · Loại khu vực (xác nhận) ──
+    "Xoá loại khu vực": "Delete zone type",
+    "Sửa loại:": "Edit type:",
+    "Cập nhật thông tin thiết bị": "Update device information",
+    "Đã lưu thiết bị nhưng không đổi được khu vực.": "Device saved, but its zone could not be changed.",
+    "Thiết bị còn kết nối mạng nhưng cổng RTSP (554) không phản hồi, chưa xác nhận được luồng hình.": "The device is reachable on the network but the RTSP port (554) is not responding; the video stream could not be confirmed.",
+    "Kết nối được nhưng có cảnh báo.": "Connected, with warnings.",
+    "Điểm danh thêm:": "Also takes attendance in:",
+    "Phòng chính (tuỳ chọn)": "Main room (optional)",
+    "Phòng phục vụ thêm (điểm danh, tuỳ chọn)": "Additional rooms served (attendance, optional)",
+    "Camera góc quét được nhiều phòng: cuộc họp ở các phòng này cũng nhận điểm danh.": "For cameras that cover several rooms: meetings in these rooms also receive attendance.",
+    "Phòng đã xoá": "Deleted room",
+    "Gõ tên phòng để thêm…": "Type a room name to add…",
+    "Tag chỉ là nhãn hiển thị/tìm kiếm, không dùng để điểm danh.": "Tags are only display/search labels and are not used for attendance.",
+    "— Không thuộc khu vực —": "— No zone —",
+    "Gõ tên khu vực…": "Type a zone name…",
+    "Quyết định camera nằm ở nhánh nào trong cây camera của bảo vệ và được tính vào hiện diện/lưu lượng của khu vực nào.": "Determines where the camera appears in the guards' camera tree and which zone's presence/traffic it counts toward.",
+    "Phòng phục vụ thêm (điểm danh)": "Additional rooms served (attendance)",
+    "Camera góc quét được nhiều phòng: cuộc họp ở các phòng này cũng nhận điểm danh từ camera. Phòng chính:": "For cameras that cover several rooms: meetings in these rooms also receive attendance from the camera. Main room:",
+    "chưa gán": "not assigned",
+    "Không có ảnh cho lượt này.": "No image for this sighting.",
+    "Không có lượt xuất hiện nào.": "No sightings.",
+    "Lần #": "Sighting #",
+    "Xem lại video quanh thời điểm này": "Play back video around this time",
+    "Xem camera trực tiếp": "Live cameras",
+
+    // ── Loại khu vực: thông báo lỗi từ máy chủ ──
+    "Mã loại khu vực đã tồn tại": "Zone type code already exists",
+    "Không tìm thấy loại khu vực": "Zone type not found",
+    "Loại khu vực hệ thống không đổi được cách hoạt động": "The behavior of a built-in zone type cannot be changed",
+    "Không xoá được loại khu vực hệ thống": "Built-in zone types cannot be deleted",
+    "Loại khu vực không tồn tại": "Zone type does not exist",
+    "Mã loại chỉ gồm chữ không dấu, số, \"-\" hoặc \"_\"": "Type code may contain only unaccented letters, digits, \"-\" or \"_\"",
 };
 
 export default en;

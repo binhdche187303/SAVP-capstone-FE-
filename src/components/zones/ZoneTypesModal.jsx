@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Edit2, Loader2, Lock, Plus, Trash2, X } from 'lucide-react';
 import { createZoneType, deleteZoneType, updateZoneType } from '../../service/zoneServices';
+import useConfirm from '../../hooks/useConfirm';
 
 /** Loại hệ thống mà loại tự thêm "hoạt động như" — quyết định nghiệp vụ (cổng, hiện diện, khách...). */
 export const ZONE_BEHAVIOR_LABELS = {
@@ -29,6 +30,7 @@ const ZoneTypesModal = ({ types, onClose, onChanged }) => {
     const [editingId, setEditingId] = useState(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [confirm, confirmDialog] = useConfirm();
 
     const editing = types.find((t) => t.id === editingId) || null;
 
@@ -63,7 +65,13 @@ const ZoneTypesModal = ({ types, onClose, onChanged }) => {
     };
 
     const remove = async (t) => {
-        if (!window.confirm(`Xoá loại khu vực "${t.type_name}"?`)) return;
+        // Tên loại đặt trong thẻ riêng (notranslate) để câu cố định vẫn dịch được khi chọn EN.
+        const ok = await confirm({
+            message: <>Xoá loại khu vực <b translate="no">{t.type_name}</b>?</>,
+            confirmLabel: 'Xoá',
+            danger: true,
+        });
+        if (!ok) return;
         setError('');
         try {
             const res = await deleteZoneType(t.id);
@@ -120,7 +128,7 @@ const ZoneTypesModal = ({ types, onClose, onChanged }) => {
                     </div>
 
                     <form onSubmit={submit} noValidate className="rounded-xl border border-platinum-tint p-4 space-y-3">
-                        <p className="text-xs font-bold text-midnight-indigo uppercase">{editing ? `Sửa loại: ${editing.type_name}` : 'Thêm loại khu vực'}</p>
+                        <p className="text-xs font-bold text-midnight-indigo uppercase">{editing ? <>Sửa loại: <span translate="no" className="normal-case">{editing.type_name}</span></> : 'Thêm loại khu vực'}</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Tên loại <span className="text-red-500">*</span></label>
@@ -153,6 +161,7 @@ const ZoneTypesModal = ({ types, onClose, onChanged }) => {
                     </form>
                 </div>
             </div>
+            {confirmDialog}
         </div>,
         document.body,
     );

@@ -12247,6 +12247,10 @@
     [
       "Đã rút lại đồng ý lúc {0}",
       "Consent withdrawn on {0}"
+    ],
+    [
+      "Còn {0} khu vực đang dùng loại này, hãy đổi loại các khu vực đó trước khi xoá",
+      "{0} zones still use this type; change their type before deleting it"
     ]
   ]
 }
