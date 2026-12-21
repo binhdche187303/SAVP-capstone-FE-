@@ -65,7 +65,8 @@ const STATIC_NAVIGATION_ITEMS = [
         children: [
             { label: 'Quản lý phòng',                     to: '/system-admin/rooms',                icon: RiVideoChatLine },
             { label: 'Phòng ban',                     to: '/system-admin/departments',          icon: RiBriefcaseLine },
-            { label: 'Vai trò lịch họp',              to: '/system-admin/calendar-roles',       icon: RiCalendarCheckLine },
+            // Tạm ẩn (22/12): trang Vai trò lịch họp — route vẫn giữ, bỏ comment để hiện lại.
+            // { label: 'Vai trò lịch họp',              to: '/system-admin/calendar-roles',       icon: RiCalendarCheckLine },
             { label: 'Danh sách định danh',           to: '/system-admin/biometric-submissions', icon: RiFingerprintLine },
         ],
     },
