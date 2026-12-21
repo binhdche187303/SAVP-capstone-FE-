@@ -66,7 +66,7 @@ export const groupByHour = (items) => {
     }
     return out;
 };
-const placeOf = (s) => s.roomName || s.zoneName || s.deviceCode || 'Không rõ vị trí';
+const placeOf = (s) => s.roomName || s.zoneName || s.deviceName || s.deviceCode || 'Không rõ vị trí';
 const errMsg = (e, fallback) => e?.error?.message || e?.response?.data?.message || e?.message || fallback;
 
 const inputCls = 'px-3 py-2 bg-white border border-platinum-tint rounded-xl text-sm text-midnight-indigo focus:ring-2 focus:ring-action-blue/20 focus:border-action-blue outline-none';
@@ -423,7 +423,7 @@ const Strangers = () => {
                             <div className="flex items-center justify-between p-4 border-b border-platinum-tint">
                                 <div>
                                     <p className="font-extrabold text-midnight-indigo">{placeOf(detail.stranger)}</p>
-                                    <p className="text-xs text-slate-blue">{detail.stranger.hitCount} lần xuất hiện · {detail.stranger.deviceCode}</p>
+                                    <p className="text-xs text-slate-blue">{detail.stranger.hitCount} lần xuất hiện · {detail.stranger.deviceName || detail.stranger.deviceCode}</p>
                                 </div>
                                 <button onClick={() => setDetail(null)} className="p-1.5 rounded-lg hover:bg-slate-100"><X className="w-5 h-5" /></button>
                             </div>
@@ -597,7 +597,7 @@ const Strangers = () => {
                         onIndexChange={setSnapshotIndex}
                         badge={cur?.similarity ? `${cur.similarity}%` : null}
                         details={cur ? [
-                            { label: 'Camera', value: cameraName },
+                            { label: 'Camera', value: stranger.deviceName || cameraName },
                             { label: 'Vị trí', value: stranger.roomName || stranger.zoneName },
                             { label: 'Thời điểm', value: fmtDateTime(cur.time) },
                             { label: 'Lần xuất hiện', value: `#${nth} / ${sightings.length}` },

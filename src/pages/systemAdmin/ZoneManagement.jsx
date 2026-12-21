@@ -383,7 +383,7 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
                 onIndexChange={setActiveIndex}
                 badge={active ? fmtSimilarity(active.similarity) : null}
                 details={active ? [
-                    { label: 'Camera', value: active.cameraName },
+                    { label: 'Camera', value: active.deviceName || active.cameraName },
                     { label: 'Khu vực', value: zonePathLabel(active) },
                     { label: 'Thời gian', value: active.eventTime ? new Date(active.eventTime).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hourCycle: 'h23' }) : null },
                     { label: 'Hướng', value: DIRECTION_LABEL[active.direction] || 'Thấy' },

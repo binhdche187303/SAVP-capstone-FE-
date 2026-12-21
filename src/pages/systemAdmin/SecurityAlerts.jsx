@@ -1321,7 +1321,7 @@ const SecurityAlerts = () => {
                     { label: 'Loại cảnh báo', value: getTypeDisplay(snapshotAlert) },
                     { label: 'Mức độ', value: getSeverityMeta(snapshotAlert.severity).label },
                     { label: 'Vị trí', value: zones.find(z => z.id === snapshotAlert.zone_id)?.zone_name || snapshotAlert.payload_json?.roomName || 'Hệ thống' },
-                    { label: 'Camera', value: snapshotAlert.payload_json?.cameraName || snapshotAlert.payload_json?.deviceName },
+                    { label: 'Camera', value: snapshotAlert.payload_json?.cameraDisplayName || snapshotAlert.payload_json?.cameraName || snapshotAlert.payload_json?.deviceName },
                     { label: 'Lần đầu', value: formatDateTime(snapshotAlert.triggered_at || snapshotAlert.created_at) },
                     { label: 'Lần cuối', value: formatDateTime(snapshotAlert.last_seen_at || snapshotAlert.triggered_at) },
                     ...(getAlertPlateNumber(snapshotAlert) ? [{ label: 'Biển số xe', value: getAlertPlateNumber(snapshotAlert), plate: true }] : []),
