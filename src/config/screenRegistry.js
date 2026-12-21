@@ -96,8 +96,8 @@ export const SCREENS = [
         covers: ['person_control_list.create', 'person_control_list.update', 'person_control_list.delete'] },
 
     // ---------- Giám sát khuôn viên ----------
-    { key: 'user-journey.all', label: 'Lịch sử di chuyển', paths: { 'system-admin': '/system-admin/user-journey', manager: '/manager/user-journey' }, permission: 'zones.gate_log.read' },
-    { key: 'user-journey.me', label: 'Lịch sử di chuyển của tôi', paths: { employee: '/employee/user-journey', teacher: '/teacher/user-journey' }, permission: null },
+    { key: 'user-journey.all', label: 'Lịch sử di chuyển', paths: { 'system-admin': '/system-admin/user-journey' }, permission: 'zones.gate_log.read' },
+    { key: 'user-journey.me', label: 'Lịch sử di chuyển của tôi', paths: { employee: '/employee/user-journey', teacher: '/teacher/user-journey', manager: '/manager/user-journey' }, permission: null },
     { key: 'camera-trace', label: 'Truy vết theo camera / khu vực', paths: { 'system-admin': '/system-admin/camera-trace', 'business-admin': '/business-admin/camera-trace' }, permission: 'zones.gate_log.read' },
     { key: 'zone-traffic', label: 'Lưu lượng & Heatmap', paths: { 'system-admin': '/system-admin/zone-traffic', 'business-admin': '/business-admin/zone-traffic', manager: '/manager/zone-traffic' }, permission: 'campus_dashboard.traffic.read', covers: ['zones.zone.read', 'iot.camera_group.read'] },
 
