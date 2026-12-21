@@ -11,3 +11,8 @@
 .strangers-filter-reset { justify-self: end; white-space: nowrap; }
 @container (max-width: 1250px) { .strangers-filter-grid { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); } }
 @container (max-width: 750px) { .strangers-filter-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Thẻ người lạ: nút hành động luôn 1 dòng; thẻ hẹp thì ẩn icon để chữ không bị cắt. */
+.stranger-card { container-type: inline-size; }
+.stranger-actions > button { overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 215px) { .stranger-actions svg { display: none; } }

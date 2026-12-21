@@ -10,7 +10,7 @@ import StatisticCard from '../../components/common/StatisticCard';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { Filter, Clock, ChevronDown, AlertTriangle, RotateCcw, ShieldOff, ShieldPlus, UserCheck, UserX, X, CheckSquare, Square, Play } from 'lucide-react';
+import { Filter, Clock, ChevronDown, AlertTriangle, RotateCcw, ShieldOff, ShieldPlus, UserCheck, UserX, X, CheckSquare, Square, Play, Loader2 } from 'lucide-react';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -20,6 +20,7 @@ import { getStrangerAlerts, getStrangerSightings, reopenStrangerEvents } from '.
 import { createPersonControlRecord } from '../../service/personControlListService';
 import { getDevices } from '../../service/sysAdminServices';
 import ThumbnailImage from '../../components/common/ThumbnailImage';
+import useAuthImage from '../../hooks/useAuthImage';
 import { CAMERA_TYPES } from '../../mocks/cameraMock';
 import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import EventPlaybackModal from '../../components/anpr/EventPlaybackModal';
@@ -70,6 +71,23 @@ const errMsg = (e, fallback) => e?.error?.message || e?.response?.data?.message 
 
 const inputCls = 'px-3 py-2 bg-white border border-platinum-tint rounded-xl text-sm text-midnight-indigo focus:ring-2 focus:ring-action-blue/20 focus:border-action-blue outline-none';
 
+/** Ảnh lớn của 1 lượt xuất hiện trong modal chi tiết (nền đen, giữ tỉ lệ — như Lịch sử di chuyển). */
+const SightingPhoto = ({ eventId, onZoom }) => {
+    const photo = useAuthImage(eventId ? `/ivss/device-events/${eventId}/snapshot` : null);
+    if (photo.src) {
+        return (
+            <button type="button" onClick={onZoom} title="Phóng to" className="block w-full rounded-xl bg-black overflow-hidden">
+                <img src={photo.src} alt="Ảnh người lạ" className="w-full h-[50vh] object-contain" />
+            </button>
+        );
+    }
+    return (
+        <div className="w-full h-[50vh] rounded-xl bg-slate-100 flex flex-col items-center justify-center gap-2 text-sm text-slate-blue">
+            {photo.loading ? <Loader2 className="w-6 h-6 animate-spin" aria-label="Đang tải ảnh" /> : <><UserX className="w-8 h-8 text-slate-400" /> Không có ảnh cho lượt này.</>}
+        </div>
+    );
+};
+
 const Strangers = () => {
     const [PAGE_SIZE, setPageSize] = useState(24);
     const [selected, setSelected] = useState({}); // keyOf → stranger (chỉ tab "Chờ xử lý")
@@ -91,6 +109,7 @@ const Strangers = () => {
     const [collapsed, setCollapsed] = useState(() => new Set());
     const toggleCollapsed = (k) => setCollapsed(prev => { const n = new Set(prev); n.has(k) ? n.delete(k) : n.add(k); return n; });
     const [detail, setDetail] = useState(null); // { stranger, sightings, loading }
+    const [detailSel, setDetailSel] = useState(null); // eventId lượt đang xem trong modal chi tiết
     const [snapshot, setSnapshot] = useState({ open: false, ids: [], index: 0 });
     // Ảnh đang xem trong "Chi tiết phát hiện" (đổi khi bấm trước/sau) + lượt xem lại video.
     const [snapshotIndex, setSnapshotIndex] = useState(0);
@@ -161,6 +180,7 @@ const Strangers = () => {
 
     const openDetail = async (s) => {
         setDetail({ stranger: s, sightings: [], loading: true });
+        setDetailSel(null);
         try {
             const res = await getStrangerSightings(s.deviceId, s.strangerId, tab === 'dismissed' ? 'dismissed' : undefined);
             setDetail({ stranger: s, sightings: res?.data || [], loading: false });
@@ -341,10 +361,11 @@ const Strangers = () => {
                         <span className={`px-2 py-0.5 rounded-full ${g.hot ? 'bg-amber-100 text-amber-800' : 'bg-cloud-mist text-midnight-indigo'}`}>{g.items.length} người</span>
                     </button>
                 </h2>
+            {/* Số cột 2/3/4/6 đều chia hết 24 (cỡ trang mặc định) → không còn ô trống cuối trang. */}
             {!isCollapsed && (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 2xl:grid-cols-10 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6 gap-3">
                 {g.items.map(s => (
-                    <div key={keyOf(s)} className={`group bg-white rounded-xl border overflow-hidden flex flex-col ${selected[keyOf(s)] ? 'border-action-blue ring-2 ring-action-blue/20' : tab === 'pending' && s.hitCount >= 3 ? 'border-amber-300' : 'border-platinum-tint'}`}>
+                    <div key={keyOf(s)} className={`stranger-card group bg-white rounded-xl border overflow-hidden flex flex-col ${selected[keyOf(s)] ? 'border-action-blue ring-2 ring-action-blue/20' : tab === 'pending' && s.hitCount >= 3 ? 'border-amber-300' : 'border-platinum-tint'}`}>
                         <div className="relative">
                             {tab === 'pending' && (
                                 <label className="absolute top-2 left-2 z-10 w-6 h-6 rounded-md bg-white/90 shadow flex items-center justify-center cursor-pointer" title="Chọn để đóng hàng loạt">
@@ -352,40 +373,15 @@ const Strangers = () => {
                                 </label>
                             )}
                             {s.snapshotEventId ? (
-                                <ThumbnailImage eventId={s.snapshotEventId} className="w-full aspect-square rounded-none border-0" alt="Ảnh người lạ" onClick={() => openDetail(s)} />
+                                <ThumbnailImage eventId={s.snapshotEventId} className="w-full aspect-[4/5] rounded-none border-0" alt="Ảnh người lạ" blurFill onClick={() => openDetail(s)} />
                             ) : (
-                                <button onClick={() => openDetail(s)} className="w-full aspect-square bg-slate-100 flex flex-col items-center justify-center text-slate-400 text-xs gap-1">
+                                <button onClick={() => openDetail(s)} className="w-full aspect-[4/5] bg-slate-100 flex flex-col items-center justify-center text-slate-400 text-xs gap-1">
                                     <UserX className="w-6 h-6" /> Không có ảnh
                                 </button>
                             )}
                             <span data-ui-text="badge" className={`absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[10px] font-bold shadow ${tab === 'pending' && s.hitCount >= 3 ? 'bg-amber-500 text-white' : 'bg-white text-midnight-indigo'}`}>
                                 {s.hitCount} lần
                             </span>
-                        <div className="absolute inset-x-0 bottom-0 z-10 grid grid-cols-3 bg-white/95 border-t border-platinum-tint divide-x divide-platinum-tint opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                            {tab === 'pending' ? (
-                                <>
-                                    <button onClick={() => setReviewing(s)} title="AI nhận sai? Xác nhận đây là ai" className="py-1.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-50 inline-flex items-center justify-center gap-1">
-                                        <UserCheck className="w-3.5 h-3.5" /> Là ai?
-                                    </button>
-                                    <button onClick={() => openAdd(s)} className="py-1.5 text-[10px] font-bold text-action-blue hover:bg-blue-50 inline-flex items-center justify-center gap-1">
-                                        <ShieldPlus className="w-3.5 h-3.5" /> Theo dõi
-                                    </button>
-                                    <button onClick={() => setDismissing(s)} title="Đóng cảnh báo — phải ghi lý do" className="py-1.5 text-[10px] font-semibold text-slate-blue hover:bg-cloud-mist inline-flex items-center justify-center gap-1">
-                                        <ShieldOff className="w-3.5 h-3.5" /> Đóng
-                                    </button>
-                                </>
-                            ) : (
-                                <>
-                                    <button onClick={() => openDetail(s)} className="py-1.5 text-[10px] font-semibold text-slate-blue hover:bg-cloud-mist">Chi tiết</button>
-                                    <button onClick={() => setReviewing(s)} title="Xác nhận đây là ai" className="py-1.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-50 inline-flex items-center justify-center gap-1">
-                                        <UserCheck className="w-3.5 h-3.5" /> Là ai?
-                                    </button>
-                                    <button onClick={() => handleReopen(s)} className="py-1.5 text-[10px] font-bold text-action-blue hover:bg-blue-50 inline-flex items-center justify-center gap-1">
-                                        <RotateCcw className="w-3.5 h-3.5" /> Mở lại
-                                    </button>
-                                </>
-                            )}
-                        </div>
                         </div>
                         <div className="px-2 py-1.5 space-y-0.5 flex-1 min-w-0">
                             <p className="text-xs font-bold text-midnight-indigo truncate" title={placeOf(s)}>{placeOf(s)}</p>
@@ -396,6 +392,31 @@ const Strangers = () => {
                                     {s.dismissNote && <p className="line-clamp-2" title={s.dismissNote}>{s.dismissNote}</p>}
                                     <p className="text-slate-400">{s.dismissedBy || 'Không rõ'} · {s.dismissedAt ? fmtDateTime(s.dismissedAt) : ''}</p>
                                 </div>
+                            )}
+                        </div>
+                        <div className="stranger-actions grid grid-cols-3 border-t border-platinum-tint divide-x divide-platinum-tint">
+                            {tab === 'pending' ? (
+                                <>
+                                    <button onClick={() => setReviewing(s)} title="AI nhận sai? Xác nhận đây là ai" className="min-w-0 px-1 py-2 text-[11px] whitespace-nowrap font-bold text-emerald-700 hover:bg-emerald-50 inline-flex items-center justify-center gap-1">
+                                        <UserCheck className="w-3.5 h-3.5" /> Là ai?
+                                    </button>
+                                    <button onClick={() => openAdd(s)} className="min-w-0 px-1 py-2 text-[11px] whitespace-nowrap font-bold text-action-blue hover:bg-blue-50 inline-flex items-center justify-center gap-1">
+                                        <ShieldPlus className="w-3.5 h-3.5" /> Theo dõi
+                                    </button>
+                                    <button onClick={() => setDismissing(s)} title="Đóng cảnh báo — phải ghi lý do" className="min-w-0 px-1 py-2 text-[11px] whitespace-nowrap font-semibold text-slate-blue hover:bg-cloud-mist inline-flex items-center justify-center gap-1">
+                                        <ShieldOff className="w-3.5 h-3.5" /> Đóng
+                                    </button>
+                                </>
+                            ) : (
+                                <>
+                                    <button onClick={() => openDetail(s)} className="min-w-0 px-1 py-2 text-[11px] whitespace-nowrap font-semibold text-slate-blue hover:bg-cloud-mist">Chi tiết</button>
+                                    <button onClick={() => setReviewing(s)} title="Xác nhận đây là ai" className="min-w-0 px-1 py-2 text-[11px] whitespace-nowrap font-bold text-emerald-700 hover:bg-emerald-50 inline-flex items-center justify-center gap-1">
+                                        <UserCheck className="w-3.5 h-3.5" /> Là ai?
+                                    </button>
+                                    <button onClick={() => handleReopen(s)} className="min-w-0 px-1 py-2 text-[11px] whitespace-nowrap font-bold text-action-blue hover:bg-blue-50 inline-flex items-center justify-center gap-1">
+                                        <RotateCcw className="w-3.5 h-3.5" /> Mở lại
+                                    </button>
+                                </>
                             )}
                         </div>
                     </div>
@@ -413,7 +434,7 @@ const Strangers = () => {
             {detail && createPortal(
                 <AnimatePresence>
                     <motion.div className="fixed inset-0 z-[9998] bg-black/40 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={() => setDetail(null)}>
-                        <motion.div className="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col" initial={{ scale: 0.95 }} animate={{ scale: 1 }} onClick={e => e.stopPropagation()}>
+                        <motion.div className="bg-white rounded-2xl w-full max-w-5xl max-h-[95vh] overflow-hidden flex flex-col" initial={{ scale: 0.95 }} animate={{ scale: 1 }} onClick={e => e.stopPropagation()}>
                             <div className="flex items-center justify-between p-4 border-b border-platinum-tint">
                                 <div>
                                     <p className="font-extrabold text-midnight-indigo">{placeOf(detail.stranger)}</p>
@@ -421,27 +442,56 @@ const Strangers = () => {
                                 </div>
                                 <button onClick={() => setDetail(null)} className="p-1.5 rounded-lg hover:bg-slate-100"><X className="w-5 h-5" /></button>
                             </div>
-                            <PaginatedCollection items={detail?.sightings} itemLabel="lần xuất hiện">
-{(camaiPageItems, camaiStartIndex) => (
-<div className="overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
-                                {detail.loading && <div className="col-span-full"><LoadingState compact label="Đang tải..." /></div>}
-                                {camaiPageItems.map((camaiRecord, camaiIndex) => ((x, i) => (
-                                    <div key={x.eventId} className="rounded-xl bg-slate-50 border border-slate-100 overflow-hidden">
-                                        {x.hasSnapshot ? (
-                                            <ThumbnailImage eventId={x.eventId} className="w-full aspect-square rounded-none border-0" onClick={() => {
-                                                const ids = detail.sightings.filter(y => y.hasSnapshot).map(y => y.eventId);
-                                                setSnapshot({ open: true, ids, index: ids.indexOf(x.eventId) });
-                                            }} />
-                                        ) : <div className="w-full aspect-square bg-slate-200 flex items-center justify-center"><UserX className="w-6 h-6 text-slate-400" /></div>}
-                                        <div className="px-2 py-1.5 text-xs">
-                                            <p className="font-bold text-midnight-indigo">#{detail.sightings.length - i} · {fmtDateTime(x.time)}</p>
-                                            {x.similarity && <p className="text-[11px] text-slate-blue">Giống: {x.similarity}%</p>}
-                                        </div>
+                            {(() => {
+                                const list = detail.sightings;
+                                const cur = list.find(x => x.eventId === detailSel) || list.find(x => x.hasSnapshot) || list[0];
+                                const nthOf = (x) => list.length - list.indexOf(x);
+                                const camera = detail.stranger.deviceCode || null;
+                                const zoom = () => {
+                                    const ids = list.filter(y => y.hasSnapshot).map(y => y.eventId);
+                                    setSnapshot({ open: true, ids, index: Math.max(0, ids.indexOf(cur.eventId)) });
+                                };
+                                return (
+                                    <div className="overflow-y-auto p-4 space-y-4">
+                                        {detail.loading ? <LoadingState compact label="Đang tải..." /> : !cur ? (
+                                            <p className="py-10 text-center text-sm text-slate-blue">Không có lượt xuất hiện nào.</p>
+                                        ) : (
+                                            <>
+                                                <SightingPhoto eventId={cur.hasSnapshot ? cur.eventId : null} onZoom={zoom} />
+                                                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                                                    <span className="font-bold text-midnight-indigo">Lần #{nthOf(cur)} / {list.length}</span>
+                                                    <span className="text-slate-blue inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {fmtDateTime(cur.time)}</span>
+                                                    {cur.similarity && <span className="text-slate-blue">Giống: {cur.similarity}%</span>}
+                                                    <button type="button" disabled={!camera} title={camera ? 'Xem lại video quanh thời điểm này' : 'Không rõ camera'}
+                                                        onClick={() => setPlaybackItem({ cameraName: camera, eventTime: cur.time })}
+                                                        className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-orange-200 bg-orange-50 text-orange-600 hover:bg-orange-100 font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed">
+                                                        <Play className="w-4 h-4" /> Xem video
+                                                    </button>
+                                                </div>
+                                            </>
+                                        )}
+                                        {list.length > 1 && (
+                                            <PaginatedCollection standard items={list} itemLabel="lần xuất hiện" initialPageSize={16}>
+                                                {(pageItems) => (
+                                                    <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-2">
+                                                        {pageItems.map(x => (
+                                                            <div key={x.eventId} title={`#${nthOf(x)} · ${fmtDateTime(x.time)}`}
+                                                                className={`relative rounded-lg overflow-hidden border-2 ${x.eventId === cur?.eventId ? 'border-action-blue' : 'border-transparent hover:border-slate-300'}`}>
+                                                                {x.hasSnapshot ? (
+                                                                    <ThumbnailImage eventId={x.eventId} className="w-full aspect-square rounded-none border-0" onClick={() => setDetailSel(x.eventId)} />
+                                                                ) : (
+                                                                    <button type="button" onClick={() => setDetailSel(x.eventId)} className="w-full aspect-square bg-slate-200 flex items-center justify-center"><UserX className="w-5 h-5 text-slate-400" /></button>
+                                                                )}
+                                                                <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/55 text-white text-[10px] px-1 py-0.5 truncate">#{nthOf(x)} · {fmtDateTime(x.time)}</span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </PaginatedCollection>
+                                        )}
                                     </div>
-                                ))(camaiRecord, camaiStartIndex + camaiIndex, (detail.sightings)))}
-                            </div>
-)}
-</PaginatedCollection>
+                                );
+                            })()}
                             <div className="p-4 border-t border-platinum-tint grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 <button onClick={() => { const s = detail.stranger; setDetail(null); setReviewing(s); }} className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2">
                                     <UserCheck className="w-4 h-4" /> Xác nhận là ai

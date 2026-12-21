@@ -20,7 +20,7 @@ import {
 } from '../../service/sysAdminServices';
 import { getSecurityAlerts } from '../../service/securityAlertService';
 import { getBusinessAdminSummary } from '../../service/campusService';
-import { getAlertTypeLabel } from '../../constants/alertType';
+import { getAlertTypeLabel, getAlertSubject, getAlertPlace, formatAlertTime } from '../../constants/alertType';
 import ZonePresenceTable from '../../components/campus/ZonePresenceTable';
 import DeviceStatusModal from '../../components/campus/DeviceStatusModal';
 import SharedStatCard from '../../components/common/StatCard';
@@ -1078,9 +1078,10 @@ const DashBoard = () => {
                                                 <div style={{ minWidth: 0 }}>
                                                     <p style={{ fontSize: 12, fontWeight: 700, color: D.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                                         {getAlertTypeLabel(alert.alert_type)}
+                                                        {getAlertSubject(alert) && <span style={{ marginLeft: 6, fontFamily: 'monospace', color: D.muted }}>· {getAlertSubject(alert)}</span>}
                                                     </p>
                                                     <p style={{ fontSize: 11, color: D.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                        {alert.zone_name || 'Không xác định khu vực'}
+                                                        {getAlertPlace(alert) || 'Không xác định khu vực'}
                                                     </p>
                                                 </div>
                                             </div>
@@ -1092,8 +1093,7 @@ const DashBoard = () => {
                                                     {SEVERITY_LABEL[alert.severity] || alert.severity}
                                                 </span>
                                                 <span style={{ fontSize: 11, color: D.muted2, whiteSpace: 'nowrap' }}>
-                                                    {new Date(alert.created_at || alert.triggered_at)
-                                                        .toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+                                                    {alert.occurrence_count > 1 ? `×${alert.occurrence_count} · ` : ''}{formatAlertTime(alert)}
                                                 </span>
                                             </div>
                                         </div>
