@@ -16,6 +16,7 @@ import { useSearchParams } from 'react-router-dom';
 import ExportMenu from '../../components/report/ExportMenu';
 import { downloadReport, currentUserName, fmtVN } from '../../utils/exportExcel';
 import toast from '../../utils/toast';
+import { hasPermission } from '../../utils/permissionUtils';
 
 import JourneyEventViewer from '../../components/journey/JourneyEventViewer';
 import ThumbnailImage from '../../components/common/ThumbnailImage';
@@ -79,6 +80,14 @@ const getPlace = (event) => {
     return event.zoneName || null;
 };
 
+const FULL_SCOPE_ROLES = ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN', 'GUARD'];
+const roleCodes = (user) => (user?.roles || []).map(r => (typeof r === 'string' ? r : r.roleCode || r.role_code || '').toUpperCase());
+const hasFullScope = (user) => roleCodes(user).some(r => FULL_SCOPE_ROLES.includes(r));
+// Phiên cũ chưa có user.permissions ⇒ theo vai trò như trước (BE vẫn kiểm quyền).
+const canViewOthers = (user) => !!user && (Array.isArray(user.permissions)
+    ? hasPermission('zones.gate_log.read')
+    : hasFullScope(user));
+
 /* ─── component ───────────────────────────────────────────── */
 const UserJourney = () => {
     const [eventsPerPage, setEventsPerPage] = useState(10);
@@ -93,51 +102,14 @@ const UserJourney = () => {
         }
     }, []);
 
-    const isSelfOnly = React.useMemo(() => {
-        if (!localUser) return true;
-        const isAdmin = localUser.roles?.some(r => {
-            const roleStr = (typeof r === 'string' ? r : r.roleCode || r.role_code || '').toUpperCase();
-            // GUARD: tra cứu người khi có sự cố (BE đã cấp zones.gate_log.read).
-            return ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN', 'GUARD'].includes(roleStr);
-        });
-        return !isAdmin;
-    }, [localUser]);
+    // Xem hành trình người khác theo bảng phân quyền (zones.gate_log.read), không theo tên vai trò.
+    // Vai trò toàn trường xem mọi người; còn lại (vd Trưởng đơn vị) chỉ người trong phòng ban mình (BE kiểm lại).
+    const isSelfOnly = !canViewOthers(localUser);
+    const isDeptScoped = !isSelfOnly && !hasFullScope(localUser);
 
     const [users, setUsers] = useState([]);
-    const [selectedUser, setSelectedUser] = useState(() => {
-        try {
-            const userStr = localStorage.getItem('user');
-            const user = userStr ? JSON.parse(userStr) : null;
-            if (user) {
-                const isAdmin = user.roles?.some(r => {
-                    const roleStr = (typeof r === 'string' ? r : r.roleCode || r.role_code || '').toUpperCase();
-                    // GUARD: tra cứu người khi có sự cố (BE đã cấp zones.gate_log.read).
-            return ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN', 'GUARD'].includes(roleStr);
-                });
-                if (!isAdmin) {
-                    return user;
-                }
-            }
-        } catch {}
-        return null;
-    });
-    const [searchQuery, setSearchQuery] = useState(() => {
-        try {
-            const userStr = localStorage.getItem('user');
-            const user = userStr ? JSON.parse(userStr) : null;
-            if (user) {
-                const isAdmin = user.roles?.some(r => {
-                    const roleStr = (typeof r === 'string' ? r : r.roleCode || r.role_code || '').toUpperCase();
-                    // GUARD: tra cứu người khi có sự cố (BE đã cấp zones.gate_log.read).
-            return ['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'ADMIN', 'GUARD'].includes(roleStr);
-                });
-                if (!isAdmin) {
-                    return user.fullName || '';
-                }
-            }
-        } catch {}
-        return '';
-    });
+    const [selectedUser, setSelectedUser] = useState(() => (localUser && !hasFullScope(localUser) ? localUser : null));
+    const [searchQuery, setSearchQuery] = useState(() => (localUser && !hasFullScope(localUser) ? localUser.fullName || '' : ''));
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [usersLoading, setUsersLoading] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
@@ -184,6 +156,7 @@ const UserJourney = () => {
         try {
             const params = { limit: USER_PAGE_SIZE, page };
             if (query) params.search = query;
+            if (isDeptScoped && localUser?.departmentId) params.departmentId = localUser.departmentId;
             const res = await getUsers(params);
             if (reqId !== usersReqRef.current || !res?.success) return;
             const rows = res.data || [];
@@ -195,7 +168,7 @@ const UserJourney = () => {
             if (page === 1) setActiveIndex(-1);
         } catch (_) { /* ignore */ }
         finally { if (reqId === usersReqRef.current) setUsersLoading(false); }
-    }, [isSelfOnly]);
+    }, [isSelfOnly, isDeptScoped, localUser]);
 
     useEffect(() => {
         setUsers([]);
