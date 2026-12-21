@@ -46,6 +46,8 @@
 .journey-row-chevron { width: 16px; height: 16px; color: #144E8C; transition: transform 150ms; }
 .journey-row[data-open] .journey-row-chevron { transform: rotate(180deg); }
 .journey-row-thumb { width: 72px; border-radius: 6px; }
+/* Ảnh toàn thân (dọc): thu nhỏ theo chiều cao dòng, không kéo giãn dòng. */
+.journey-row-thumb.journey-row-thumb-body { width: 34px; height: 46px; margin-left: 19px; }
 .journey-row-warn { display: flex; align-items: center; gap: 6px; margin: -4px 0 8px 8px; color: #b45309; font-size: 12px; }
 .journey-row-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 0 0 12px 8px; padding: 12px 16px; border-radius: 10px; background: #f7f9fc; }
 .journey-row-details > div { min-width: 0; }
@@ -66,12 +68,22 @@
 .journey-row-photo { margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .journey-row-photo figcaption { font-size: 12px; color: #144E8C; }
 .journey-row-photo-img { width: 240px; aspect-ratio: 16 / 9; }
+/* Người: ảnh dọc đặt ở cột phải cạnh thông tin, không chiếm cả hàng bên dưới. */
+.journey-row-photo-img.journey-row-photo-body { width: 120px; aspect-ratio: 3 / 4; }
+.journey-row-details-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.journey-row-details-body > .journey-row-photos { grid-column: 3; grid-row: 1 / span 5; align-self: start; }
+.journey-row-details-body > .journey-row-photos dd { flex-wrap: nowrap; }
 .journey-row-photo-empty { display: flex; align-items: center; justify-content: center; border: 1px dashed #cbd5e1; border-radius: 8px; background: #fff; color: #94a3b8; font-size: 11px; font-weight: 600; text-transform: uppercase; }
 /* Nút mở chế độ xem lại (video / hành trình) trong phần chi tiết. */
 .journey-row-action { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #dbe3ee; border-radius: 8px; background: #fff; color: #1e3a8a; font-size: 13px; font-weight: 600; cursor: pointer; }
 .journey-row-action:hover { border-color: #1e90ff; color: #1e90ff; }
 .journey-row-action:focus-visible { outline: 2px solid #1e90ff; outline-offset: 2px; }
-@media (max-width: 760px) { .journey-row-photo-img { width: 100%; max-width: 320px; } }
+@media (max-width: 760px) {
+    .journey-row-photo-img { width: 100%; max-width: 320px; }
+    .journey-row-photo-img.journey-row-photo-body { width: 120px; }
+    .journey-row-details-body { grid-template-columns: minmax(0, 1fr); }
+    .journey-row-details-body > .journey-row-photos { grid-column: auto; grid-row: auto; }
+}
 
 @media screen and (max-width: 639px) {
     .camai-filter-bar[data-filter-bar] .journey-person-filter-grid[data-filter-grid] {

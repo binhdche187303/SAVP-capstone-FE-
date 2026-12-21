@@ -446,9 +446,12 @@ const UserJourney = () => {
                 ? (dir === 'stay' ? 'Có mặt tại khu vực' : dir === 'disappear' ? 'Ghi nhận rời khỏi khu vực' : 'Ghi nhận hiện diện tại khu vực')
                 : event.detail || 'Ghi nhận tham dự cuộc họp';
         const camera = event.deviceName || event.deviceCode;
+        // Người (khu vực / phòng họp): ảnh toàn thân như HGVision; xe ở cổng giữ ảnh toàn cảnh.
+        const photoType = type === 'gate' ? undefined : 'body';
         const openViewer = (id, tab) => setViewer({
             eventId: id,
             tab,
+            photoType,
             title: getPlace(event) || 'Chi tiết lượt ghi nhận',
             subtitle: [toVNFull(event.time), camera].filter(Boolean).join(' · '),
         });
@@ -474,7 +477,8 @@ const UserJourney = () => {
                     </button>
                     <span className="journey-row-thumb-slot">
                         {event.sourceEventId && (
-                            <ThumbnailImage hideOnError eventId={event.sourceEventId} className="journey-row-thumb aspect-video"
+                            <ThumbnailImage hideOnError eventId={event.sourceEventId} type={photoType}
+                                className={photoType ? 'journey-row-thumb journey-row-thumb-body' : 'journey-row-thumb aspect-video'}
                                 onClick={() => openViewer(event.sourceEventId, 'photo')} />
                         )}
                     </span>
@@ -486,7 +490,7 @@ const UserJourney = () => {
                     </p>
                 )}
                 {isOpen && (
-                    <dl className="journey-row-details">
+                    <dl className={`journey-row-details${photoType ? ' journey-row-details-body' : ''}`}>
                         <div><dt data-ui-text="label">Mô tả</dt><dd data-ui-text="body">{description}</dd></div>
                         {camera && <div><dt data-ui-text="label">Camera</dt><dd data-ui-text="body">{event.deviceName || '—'}{event.deviceCode && event.deviceName ? ` (${event.deviceCode})` : ''}</dd></div>}
                         {event.groupNames?.length > 0 && <div><dt data-ui-text="label">Nhóm camera</dt><dd data-ui-text="body">{event.groupNames.join(', ')}</dd></div>}
@@ -513,10 +517,11 @@ const UserJourney = () => {
                                 {(event.endTime ? [['Lúc vào', event.sourceEventId], ['Lúc rời', event.endSourceEventId]] : [[null, event.sourceEventId]]).map(([caption, id], i) => (
                                     <figure key={i} className="journey-row-photo">
                                         {id ? (
-                                            <ThumbnailImage eventId={id} className="journey-row-photo-img"
+                                            <ThumbnailImage eventId={id} type={photoType}
+                                                className={photoType ? 'journey-row-photo-img journey-row-photo-body' : 'journey-row-photo-img'}
                                                 onClick={() => openViewer(id, 'photo')} />
                                         ) : (
-                                            <span className="journey-row-photo-img journey-row-photo-empty">Không có ảnh</span>
+                                            <span className={`journey-row-photo-img journey-row-photo-empty${photoType ? ' journey-row-photo-body' : ''}`}>Không có ảnh</span>
                                         )}
                                         {caption && <figcaption data-ui-text="secondary">{caption}</figcaption>}
                                     </figure>
@@ -885,7 +890,7 @@ const UserJourney = () => {
 
             {viewer && (
                 <JourneyEventViewer key={`${viewer.eventId}-${viewer.tab}`} eventId={viewer.eventId} initialTab={viewer.tab}
-                    title={viewer.title} subtitle={viewer.subtitle} onClose={() => setViewer(null)} />
+                    title={viewer.title} subtitle={viewer.subtitle} photoType={viewer.photoType} onClose={() => setViewer(null)} />
             )}
         </div>
     );

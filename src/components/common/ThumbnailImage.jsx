@@ -3,10 +3,11 @@ import { Image as ImageIcon, Loader2 } from 'lucide-react';
 import useAuthImage from '../../hooks/useAuthImage';
 
 // blurFill: lấp khoảng trống hai bên bằng chính ảnh làm mờ, ảnh chính vẫn hiện trọn (xe máy ảnh dọc).
-const ThumbnailImage = ({ eventId, onClick, alt = "Snapshot", className = "w-32 md:w-40 aspect-video", hideOnError = false, blurFill = false }) => {
+// type="body": ảnh toàn thân người từ HGVision (BE tự lùi về ảnh khuôn mặt nếu không có).
+const ThumbnailImage = ({ eventId, onClick, alt = "Snapshot", className = "w-32 md:w-40 aspect-video", hideOnError = false, blurFill = false, type }) => {
     const [imgError, setImgError] = useState(false);
     // Tải ảnh bằng header Authorization (không nhét token vào URL).
-    const { src, loading, error: fetchError } = useAuthImage(eventId ? `/ivss/device-events/${eventId}/snapshot` : null);
+    const { src, loading, error: fetchError } = useAuthImage(eventId ? `/ivss/device-events/${eventId}/snapshot${type ? `?type=${type}` : ''}` : null);
     const error = imgError || !!fetchError;
 
     if (!eventId || (error && hideOnError)) return null;

@@ -19,11 +19,11 @@ const errorText = (err, fallback) => err?.error?.message || err?.message || fall
  * và hành trình (quỹ đạo HGVision vẽ trên video). Video/Hành trình chỉ có khi BE xác định được
  * camera HGVision và người xem có quyền xem camera; không thì chỉ còn tab Ảnh.
  */
-const JourneyEventViewer = ({ eventId, title, subtitle, initialTab = 'photo', onClose }) => {
+const JourneyEventViewer = ({ eventId, title, subtitle, initialTab = 'photo', photoType, onClose }) => {
     const [tab, setTab] = useState(initialTab);
     const [media, setMedia] = useState({ loading: true, data: null, error: null });
     const [traj, setTraj] = useState({ loading: false, data: null, error: null });
-    const photo = useAuthImage(eventId ? `/ivss/device-events/${eventId}/snapshot` : null);
+    const photo = useAuthImage(eventId ? `/ivss/device-events/${eventId}/snapshot${photoType ? `?type=${photoType}` : ''}` : null);
 
     useEffect(() => {
         let alive = true;
