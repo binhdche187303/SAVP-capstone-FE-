@@ -1,4 +1,5 @@
 import LoadingState from '../../components/common/LoadingState';
+import { cameraLabel } from '../../utils/cameraLabel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AlertTriangle, Building2, Camera, ChevronDown, ChevronLeft, ChevronRight, Download, ImageDown, Loader2, Filter, Grid2x2, Grid3x3, MapPin, Maximize2, Minimize2, Search, Square, Wifi, WifiOff } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
@@ -290,7 +291,7 @@ const GuardLive = () => {
         const words = normalize(keyword).split(/\s+/).filter(Boolean);
         if (!words.length) return cameras;
         return cameras.filter((c) => {
-            const text = normalize(`${c.name} ${zoneOf(c)} ${c.roomName || ''} ${tagsOf(c).join(' ')}`);
+            const text = normalize(`${c.name} ${c.displayName || ''} ${zoneOf(c)} ${c.roomName || ''} ${tagsOf(c).join(' ')}`);
             return words.every((w) => text.includes(w));
         });
     }, [cameras, keyword]);
@@ -348,7 +349,7 @@ const GuardLive = () => {
         deepLink.current = {};
         setSearchParams({}, { replace: true });
         const keys = [camera, code].filter(Boolean).map(normalize);
-        const hit = cameras.find((c) => keys.includes(normalize(c.name)) || keys.includes(normalize(c.code)));
+        const hit = cameras.find((c) => keys.includes(normalize(c.name)) || keys.includes(normalize(c.displayName)) || keys.includes(normalize(c.code)));
         if (hit) { setSelected(hit.name); setLayout('single'); } else if (camera) setKeyword(camera);
     }, [cameras, setSearchParams]);
 
@@ -545,14 +546,14 @@ const GuardLive = () => {
                                         <div key={c.name} className="group relative">
                                         <button type="button" onClick={() => { setSelected(c.name); setLayout('single'); }} className={`relative block w-full text-left overflow-hidden ${gridSize === 9 ? 'rounded-lg' : 'rounded-xl'}`}>
                                             {c.status === 'online' && c.liveUrl ? (
-                                                <HlsPlayer src={toBackendUrl(c.liveUrl)} title={c.name} className="aspect-video" />
+                                                <HlsPlayer src={toBackendUrl(c.liveUrl)} title={cameraLabel(c)} className="aspect-video" />
                                             ) : (
                                                 <div className="aspect-video bg-slate-900 flex flex-col items-center justify-center gap-1.5 text-white/80 text-xs">
                                                     <WifiOff className="w-6 h-6" /> Mất kết nối
                                                 </div>
                                             )}
                                             <span className={`absolute left-1.5 top-1.5 max-w-[calc(100%-48px)] truncate px-2 py-0.5 rounded-md bg-black/60 text-white font-bold ${gridSize === 9 ? 'text-[10px]' : 'text-[11px]'}`}>
-                                                {c.name}{tagsOf(c).find(isMeetingTag) ? ` · ${tagsOf(c).find(isMeetingTag)}` : ''}
+                                                {cameraLabel(c)}{tagsOf(c).find(isMeetingTag) ? ` · ${tagsOf(c).find(isMeetingTag)}` : ''}
                                             </span>
                                         </button>
                                         {/* Chụp ảnh ngay trên ô (không phải mở từng camera); hiện khi rê chuột, luôn hiện khi toàn màn hình. */}
@@ -561,7 +562,7 @@ const GuardLive = () => {
                                                 type="button"
                                                 onClick={() => snapshotCamera(c)}
                                                 disabled={Boolean(capturing)}
-                                                aria-label={`Chụp ảnh ${c.name}`}
+                                                aria-label={`Chụp ảnh ${cameraLabel(c)}`}
                                                 title="Chụp ảnh camera này"
                                                 className={`absolute right-1.5 top-1.5 h-7 w-7 inline-flex items-center justify-center rounded-md bg-black/60 text-white hover:bg-action-blue disabled:opacity-60 transition-opacity ${wallFullscreen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'}`}
                                             >
@@ -593,7 +594,7 @@ const GuardLive = () => {
                         <>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2 min-w-0">
-                                    <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2"><Camera className="w-5 h-5 text-action-blue" /> {current.name}</h2>
+                                    <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2"><Camera className="w-5 h-5 text-action-blue" /> {cameraLabel(current)}</h2>
                                     {tagsOf(current).map((tag) => (
                                         <span key={tag} className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-bold ${tagBadgeClass(tag)}`}>
                                             {tag}
@@ -616,7 +617,7 @@ const GuardLive = () => {
                                 </div>
                             </div>
                             {current.status === 'online' && current.liveUrl ? (
-                                <HlsPlayer key={current.name} src={toBackendUrl(current.liveUrl)} controls title={current.name} className="aspect-video rounded-xl" />
+                                <HlsPlayer key={current.name} src={toBackendUrl(current.liveUrl)} controls title={cameraLabel(current)} className="aspect-video rounded-xl" />
                             ) : (
                                 <div className="aspect-video rounded-xl bg-slate-900 flex flex-col items-center justify-center gap-2 text-white/80 text-sm">
                                     <WifiOff className="w-7 h-7" /> Camera đang mất kết nối
@@ -701,7 +702,7 @@ const GuardLive = () => {
                                                             className={`w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${selected === c.name && layout === 'single' ? 'border-action-blue bg-blue-50/60' : c.status !== 'online' ? 'border-red-200 bg-red-50/70 hover:bg-red-100/70' : 'border-platinum-tint hover:bg-cloud-mist'}`}
                                                         >
                                                             <span className="min-w-0 flex flex-wrap items-center gap-1.5">
-                                                                <span className="text-sm font-bold text-midnight-indigo truncate">{c.name}</span>
+                                                                <span className="text-sm font-bold text-midnight-indigo truncate">{cameraLabel(c)}</span>
                                                                 {tagsOf(c).map((tag) => (
                                                                     <span key={tag} className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-bold leading-none ${tagBadgeClass(tag)}`}>
                                                                         {tag}

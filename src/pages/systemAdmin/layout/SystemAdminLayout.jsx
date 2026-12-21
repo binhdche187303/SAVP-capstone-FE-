@@ -51,6 +51,8 @@ const STATIC_NAVIGATION_ITEMS = [
             { label: 'Thiết bị IoT',                  to: '/system-admin/devices',              icon: RiHardDriveLine },
             { label: 'Khu vực giám sát',              to: '/system-admin/zones',                icon: RiMapLine },
             { label: 'Nhóm camera',                   to: '/system-admin/camera-groups',        icon: RiGroupLine, requiredPermission: 'iot.camera_group.read' },
+            { label: 'Xem camera trực tiếp',          to: '/system-admin/camera-live',          icon: RiCameraLine },
+            { label: 'Xem lại camera',                to: '/system-admin/camera-playback',      icon: RiHistoryLine },
             { label: 'Sơ đồ lắp đặt camera',          to: '/system-admin/camera-layout',        icon: RiLayoutMasonryLine },
             { label: 'Sơ đồ camera 3D',               to: '/system-admin/camera-map-3d',        icon: RiBuilding2Line },
             { label: 'Ghi hình & lưu trữ',            to: '/system-admin/camera-recording',     icon: RiFilmLine },

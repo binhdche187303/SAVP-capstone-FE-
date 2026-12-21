@@ -44,6 +44,7 @@ import useRefreshState from '../../hooks/useRefreshState';
 import toast from '../../utils/toast';
 import fetchAllPages from '../../utils/fetchAllPages';
 import { getDeviceRoomOptions } from '../../utils/deviceRoomScope';
+import SearchSelect from '../../components/common/SearchSelect';
 const HG_DEFAULT = { enabled: true, protocol: 'ONVIF', port: '80', username: 'admin', password: '', forceH264: true, mainUrl: '', subUrl: '', groupId: '', usingAi: true };
 
 // Realtime trạng thái: tải lại im lặng mỗi 30s + ngay khi có cảnh báo/thông báo mới qua
@@ -329,6 +330,7 @@ const DeviceManagement = () => {
             agentVersion: device.agent_version || 'v1.0.0',
             reason: '',
             tagsText: Array.isArray(device.metadata_json?.tags) ? device.metadata_json.tags.join(', ') : '',
+            servedRoomIds: Array.isArray(device.metadata_json?.served_room_ids) ? device.metadata_json.served_room_ids : [],
         });
         setIsEditModalOpen(true);
     };
@@ -429,6 +431,7 @@ const DeviceManagement = () => {
                 device_name: formData.deviceName.trim(),
                 ip_address: formData.ipAddress.trim() || undefined,
                 tags: [...new Set(parsedTags)],
+                served_room_ids: (formData.servedRoomIds || []).filter((id) => id && id !== selectedDevice.room_id),
                 reason: String(formData.reason || '').trim(),
             };
             const res = await updateDevice(selectedDevice.id, updatePayload);
@@ -1540,7 +1543,38 @@ const DeviceManagement = () => {
                             <div>
                                 <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Tag vai trò / phòng (phân cách bằng dấu phẩy)</label>
                                 <input type="text" value={formData.tagsText || ''} onChange={(e) => setField('tagsText', e.target.value)} placeholder="VD: Phòng họp 103, Hành lang" className="w-full px-3 py-2 border border-platinum-tint focus:border-action-blue rounded-xl text-sm focus:outline-none" />
+                                <p className="text-xs text-slate-blue mt-1">Tag chỉ là nhãn hiển thị/tìm kiếm, không dùng để điểm danh.</p>
                             </div>
+                            {['ip_camera', 'security_camera', 'room_camera', 'face_camera'].includes(selectedDevice?.device_type) && (
+                            <div>
+                                <label htmlFor="device-edit-served" className="block text-xs font-bold text-slate-blue uppercase mb-1">Phòng phục vụ thêm (điểm danh)</label>
+                                <p className="text-xs text-slate-blue mb-2">
+                                    Camera góc quét được nhiều phòng: cuộc họp ở các phòng này cũng nhận điểm danh từ camera.
+                                    Phòng chính: <strong>{rooms.find((r) => r.roomId === selectedDevice?.room_id)?.roomName || 'chưa gán'}</strong>.
+                                </p>
+                                {(formData.servedRoomIds || []).length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5 mb-2">
+                                        {formData.servedRoomIds.map((id) => (
+                                            <span key={id} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs font-bold text-action-blue">
+                                                {rooms.find((r) => r.roomId === id)?.roomName || 'Phòng đã xoá'}
+                                                <button type="button" aria-label="Bỏ phòng" onClick={() => setField('servedRoomIds', formData.servedRoomIds.filter((x) => x !== id))} className="text-action-blue hover:text-red-600">×</button>
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                                <SearchSelect
+                                    id="device-edit-served"
+                                    inlineList
+                                    resetAfterSelect
+                                    placeholder="Gõ tên phòng để thêm…"
+                                    options={rooms
+                                        .filter((r) => r.isActive !== false && r.is_active !== false)
+                                        .filter((r) => r.roomId !== selectedDevice?.room_id && !(formData.servedRoomIds || []).includes(r.roomId))
+                                        .map((r) => ({ value: r.roomId, label: r.roomName }))}
+                                    onChange={(id) => { if (id) setField('servedRoomIds', [...(formData.servedRoomIds || []), id]); }}
+                                />
+                            </div>
+                            )}
                             <div>
                                 <label htmlFor="device-edit-reason" className="block text-xs font-bold text-slate-blue uppercase mb-1">Lý do thay đổi <span className="text-red-500">*</span></label>
                                 <textarea id="device-edit-reason" value={formData.reason || ''} maxLength={1000} rows={3}

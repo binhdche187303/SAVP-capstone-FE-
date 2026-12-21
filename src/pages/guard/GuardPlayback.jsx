@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cameraLabel } from '../../utils/cameraLabel';
 import { useSearchParams } from 'react-router-dom';
 import { Camera, Clock, Download, Film, ImageOff, Loader2, MapPin, Search } from 'lucide-react';
 import FilterBar from '../../components/common/FilterBar';
@@ -289,7 +290,7 @@ const GuardPlayback = () => {
                         {grouped.map(({ zone, items }) => (
                             <optgroup key={zone} label={zone}>
                                 {items.map((c) => (
-                                    <option key={c.name} value={c.name}>{c.name}{c.usingRecord === false ? ' (không ghi hình)' : ''}</option>
+                                    <option key={c.name} value={c.name}>{cameraLabel(c)}{c.usingRecord === false ? ' (không ghi hình)' : ''}</option>
                                 ))}
                             </optgroup>
                         ))}

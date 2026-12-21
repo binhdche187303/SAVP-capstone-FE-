@@ -259,7 +259,7 @@ test('sửa mọi trường thiết bị yêu cầu lý do trước khi gửi v�
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() => expect(updateDevice).toHaveBeenCalledWith('camera-1', {
         device_code: 'HT-NEW', device_type: 'security_camera', device_name: 'Camera hội trường mới', ip_address: '10.43.31.239',
-        tags: ['Hội trường', 'Hành lang'], reason: 'Hiệu chỉnh thông tin lắp đặt',
+        tags: ['Hội trường', 'Hành lang'], served_room_ids: [], reason: 'Hiệu chỉnh thông tin lắp đặt',
     }));
     await waitFor(() => expect(screen.queryByText('Cấu hình thông tin thiết bị')).not.toBeInTheDocument());
 });

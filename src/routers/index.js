@@ -192,6 +192,15 @@ export const router = [
                 element: <CameraLayout />
             },
             {
+                // Xem camera trực tiếp / xem lại — dùng chung màn hình của bảo vệ.
+                path: 'camera-live',
+                element: <GuardLive />
+            },
+            {
+                path: 'camera-playback',
+                element: <GuardPlayback />
+            },
+            {
                 path: 'camera-map-3d',
                 element: <CameraTwin />
             },

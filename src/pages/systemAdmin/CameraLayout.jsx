@@ -925,8 +925,8 @@ const CameraLayout = ({ readOnly = false }) => {
                   </div>
                 )}
                 <div className="flex flex-col gap-1.5">
-                  {readOnly && <Link
-                    to={`/guard/live?camera=${encodeURIComponent(selected.device.device_name || "")}&code=${encodeURIComponent(selected.device.device_code || "")}`}
+                  {<Link
+                    to={`${readOnly ? '/guard/live' : '/system-admin/camera-live'}?camera=${encodeURIComponent(selected.device.device_name || "")}&code=${encodeURIComponent(selected.device.device_code || "")}`}
                     className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-action-blue hover:bg-blue-700 no-underline"
                   >
                     <PlayCircle className="w-3.5 h-3.5" /> Xem trực tiếp
