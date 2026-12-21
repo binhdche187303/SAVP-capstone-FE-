@@ -16,6 +16,7 @@ import EmployeeMeetingHistoryCard from './components/EmployeeMeetingHistoryCard'
 import EmployeeAttendanceCard from './components/EmployeeAttendanceCard';
 import EmployeeCampusJourneyCard from './components/EmployeeCampusJourneyCard';
 import './EmployeeHome.css';
+import useAreaBase from './components/useAreaBase';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const hhmm = (d) => new Date(d).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
@@ -66,6 +67,7 @@ const KpiTile = ({ label, value, helper, icon: Icon, tone, to, loading }) => {
 };
 
 const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
+    const area = useAreaBase();
     const navigate = useNavigate();
     const faceInfo = useFaceStatus();
     const [now, setNow] = useState(() => new Date());
@@ -262,7 +264,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
 
                     {lastGateEvent ? (
                         <Link
-                            to="/employee/user-journey"
+                            to={`${area}/user-journey`}
                             className={`no-underline inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold ${
                                 lastGateEvent.direction === 'enter'
                                     ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
@@ -285,7 +287,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
 
                     {faceInfo && (
                         <Link
-                            to="/employee/face-register"
+                            to={`${area}/face-register`}
                             className={`no-underline inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold ${faceInfo.className}`}
                         >
                             <ScanFace className="w-3.5 h-3.5" />
@@ -295,7 +297,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
 
                     {vehicleStatus?.plateNumber && (
                         <Link
-                            to="/employee/my-vehicles"
+                            to={`${area}/my-vehicles`}
                             className="no-underline inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold"
                         >
                             <Car className="w-3.5 h-3.5" />
@@ -307,7 +309,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
                 <div className="flex items-center gap-2">
                     {MEETING_BOOKING_ENABLED && MEETING_FEATURES_ENABLED && (
                         <Link
-                            to="/employee/book"
+                            to={`${area}/book`}
                             className="no-underline px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold transition-colors"
                         >
                             + Đăng ký họp
@@ -328,7 +330,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
             {/* Optional Unit Clerk Pending Approvals Alert */}
             {MEETING_APPROVALS_ENABLED && pendingApprovals !== null && pendingApprovals > 0 && (
                 <Link
-                    to="/employee/meeting-approvals"
+                    to={`${area}/meeting-approvals`}
                     className="no-underline flex items-center justify-between gap-4 px-5 py-3.5 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100/80 hover:to-orange-100/80 transition-colors"
                 >
                     <div className="flex items-center gap-3">
@@ -354,7 +356,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
                     helper={todayHelper}
                     icon={Clock}
                     tone="blue"
-                    to="/employee/schedule"
+                    to={`${area}/schedule`}
                     loading={loading}
                 />
                 <KpiTile
@@ -363,7 +365,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
                     helper={weekHelper}
                     icon={Calendar}
                     tone="violet"
-                    to="/employee/schedule"
+                    to={`${area}/schedule`}
                     loading={loading}
                 />
                 <KpiTile
@@ -372,7 +374,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
                     helper={attendanceHelper}
                     icon={CheckCircle2}
                     tone={onTimeRate != null && onTimeRate < 80 ? 'amber' : 'emerald'}
-                    to="/employee/personal-statistics"
+                    to={`${area}/personal-statistics`}
                     loading={loading}
                 />
                 <KpiTile
@@ -381,7 +383,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
                     helper={journeyHelper}
                     icon={Navigation}
                     tone="orange"
-                    to="/employee/user-journey"
+                    to={`${area}/user-journey`}
                     loading={loading}
                 />
             </section>
@@ -400,7 +402,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
                         onFilterChange={setMeetingFilter}
                         loading={loading}
                         error={meetingsError}
-                        onOpenMeeting={(id) => navigate(`/employee/meeting/${id}`)}
+                        onOpenMeeting={(id) => navigate(`${area}/meeting/${id}`)}
                     />
 
                     <EmployeeMeetingHistoryCard

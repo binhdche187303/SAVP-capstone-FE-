@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import {
     AlertTriangle, CheckCircle2, ChevronRight, Clock, History, MapPin, User, XCircle,
 } from 'lucide-react';
+import useAreaBase from './useAreaBase';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 
@@ -70,6 +71,7 @@ const EmployeeMeetingHistoryCard = ({
     attendanceStats,
     penaltySummary,
 }) => {
+    const area = useAreaBase();
     return (
         <section className="emp-card" aria-label="Lịch sử tham gia cuộc họp">
             <div className="emp-card-head flex flex-wrap items-center justify-between gap-3">
@@ -86,7 +88,7 @@ const EmployeeMeetingHistoryCard = ({
                     </div>
                 </div>
                 <Link
-                    to="/employee/schedule?tab=attendance"
+                    to={`${area}/schedule?tab=attendance`}
                     className="text-xs font-bold emp-brand-link no-underline inline-flex items-center gap-1"
                 >
                     Xem tất cả <ChevronRight className="w-3.5 h-3.5" />
@@ -115,7 +117,7 @@ const EmployeeMeetingHistoryCard = ({
                         )}
                         {penaltySummary && (
                             <Link
-                                to="/employee/attendance-points"
+                                to={`${area}/attendance-points`}
                                 className={`ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold no-underline ${
                                     penaltySummary.totalPoints < 0
                                         ? 'bg-rose-50 border-rose-200 text-rose-700'
@@ -157,7 +159,7 @@ const EmployeeMeetingHistoryCard = ({
                             return (
                                 <Link
                                     key={id}
-                                    to={`/employee/meeting/${id}`}
+                                    to={`${area}/meeting/${id}`}
                                     className="no-underline flex items-center gap-3.5 py-3 px-2 rounded-xl hover:bg-slate-50/90 transition-colors group"
                                 >
                                     {start ? (

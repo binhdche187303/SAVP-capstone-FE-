@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { CALENDAR_TYPES } from '../../../mocks/meetingCalendarMock';
 import { toCalendarTypeKey } from '../../../utils/calendarType';
+import useAreaBase from './useAreaBase';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const hhmm = (d) => new Date(d).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
@@ -153,6 +154,7 @@ const EmployeeUpcomingMeetingsCard = ({
     error,
     onOpenMeeting,
 }) => {
+    const area = useAreaBase();
     const todayKey = dayKey(now);
     const laterCount = meetings.filter((m) => dayKey(m.startTime) > todayKey && phaseOf(m, now) !== 'done').length;
 
@@ -229,7 +231,7 @@ const EmployeeUpcomingMeetingsCard = ({
                         </button>
                     </div>
                     <Link
-                        to="/employee/schedule"
+                        to={`${area}/schedule`}
                         className="text-xs font-bold emp-brand-link no-underline inline-flex items-center gap-1"
                     >
                         Xem lịch <ChevronRight className="w-3.5 h-3.5" />
@@ -247,7 +249,7 @@ const EmployeeUpcomingMeetingsCard = ({
                 ) : error ? (
                     <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                         Không thể tải danh sách lịch họp. Bạn vẫn có thể kiểm tra trực tiếp tại{' '}
-                        <Link to="/employee/schedule" className="font-bold underline text-rose-800">Lịch cá nhân</Link>.
+                        <Link to={`${area}/schedule`} className="font-bold underline text-rose-800">Lịch cá nhân</Link>.
                     </div>
                 ) : (
                     <>

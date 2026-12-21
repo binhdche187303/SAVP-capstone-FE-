@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Award, BarChart2, ChevronRight, TrendingUp } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import useAreaBase from './useAreaBase';
 
 const METRICS = [
     { key: 'onTimeCount', label: 'Đúng giờ', color: '#10b981', track: 'bg-emerald-100', dot: 'bg-emerald-500' },
@@ -9,6 +10,7 @@ const METRICS = [
 ];
 
 const EmployeeAttendanceCard = ({ stats, penaltySummary, loading }) => {
+    const area = useAreaBase();
     const total = stats?.totalRequired ?? 0;
     const onTimeRate = stats?.onTimeRate != null ? Math.round(stats.onTimeRate) : null;
 
@@ -36,7 +38,7 @@ const EmployeeAttendanceCard = ({ stats, penaltySummary, loading }) => {
                     </div>
                 </div>
                 <Link
-                    to="/employee/personal-statistics"
+                    to={`${area}/personal-statistics`}
                     className="text-xs font-bold emp-brand-link no-underline inline-flex items-center gap-1 shrink-0"
                 >
                     Chi tiết <ChevronRight className="w-3.5 h-3.5" />
@@ -144,7 +146,7 @@ const EmployeeAttendanceCard = ({ stats, penaltySummary, loading }) => {
                             </span>
                         )}
                         <Link
-                            to="/employee/attendance-points"
+                            to={`${area}/attendance-points`}
                             className="text-xs font-bold emp-brand-link no-underline inline-flex items-center gap-0.5"
                         >
                             Bảng điểm <ChevronRight className="w-3.5 h-3.5" />

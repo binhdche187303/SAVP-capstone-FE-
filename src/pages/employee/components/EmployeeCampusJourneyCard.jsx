@@ -3,6 +3,7 @@ import {
     Building2, Car, ChevronRight, Clock, DoorOpen, LogIn, LogOut, MapPin, Navigation,
 } from 'lucide-react';
 import { dirOf, typeOf } from '../../shared/journeyRows';
+import useAreaBase from './useAreaBase';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const hhmm = (d) => new Date(d).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
@@ -61,6 +62,7 @@ const EmployeeCampusJourneyCard = ({
     loading,
     error,
 }) => {
+    const area = useAreaBase();
     const rows = scope === 'today' ? todayRows : weekRows;
     const latestRows = [...rows].reverse().slice(0, 7);
 
@@ -107,7 +109,7 @@ const EmployeeCampusJourneyCard = ({
                         </button>
                     </div>
                     <Link
-                        to="/employee/user-journey"
+                        to={`${area}/user-journey`}
                         className="text-xs font-bold emp-brand-link no-underline inline-flex items-center gap-1"
                     >
                         Chi tiết <ChevronRight className="w-3.5 h-3.5" />
@@ -141,7 +143,7 @@ const EmployeeCampusJourneyCard = ({
                 ) : error ? (
                     <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
                         Chưa tải được dữ liệu di chuyển. Xem tại{' '}
-                        <Link to="/employee/user-journey" className="font-bold underline text-rose-800">Lịch sử di chuyển</Link>.
+                        <Link to={`${area}/user-journey`} className="font-bold underline text-rose-800">Lịch sử di chuyển</Link>.
                     </div>
                 ) : latestRows.length === 0 ? (
                     <div className="py-7 px-4 text-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70">
@@ -223,7 +225,7 @@ const EmployeeCampusJourneyCard = ({
                         {rows.length > 7 ? `Hiển thị 7/${rows.length} lượt gần nhất` : `Tổng ${rows.length} lượt ghi nhận`}
                     </span>
                     <Link
-                        to="/employee/user-journey"
+                        to={`${area}/user-journey`}
                         className="font-bold emp-brand-link no-underline inline-flex items-center gap-1"
                     >
                         Xem đầy đủ & ảnh camera <ChevronRight className="w-3.5 h-3.5" />
