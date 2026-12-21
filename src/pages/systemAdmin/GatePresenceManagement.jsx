@@ -10,18 +10,43 @@ import RefreshButton from '../../components/common/RefreshButton';
 import { useEffect, useMemo, useState } from 'react';
 import { Clock3, Download, ShieldCheck, Users } from 'lucide-react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
-import {
-    buildGuardSummary,
-    exportGuardGateEventsCsv,
-    fetchGuardGateEventsInRange,
-    filterGuardGateEvents
-} from '../../service/guardAccessService';
+import { getCampusPresence } from '../../service/campusService';
 
 const statusClass = {
     present: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    open: 'bg-amber-50 text-amber-700 border-amber-200',
     left: 'bg-blue-50 text-action-blue border-blue-200',
     none: 'bg-slate-100 text-slate-blue border-platinum-tint'
+};
+
+const EMPTY = { summary: { present: 0, arrivals: 0, people: 0, totalMinutes: 0 }, rows: [] };
+
+const formatTime = (iso) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const formatDateTime = (iso) => `${formatTime(iso)} ${new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`;
+
+const personStatus = (person) => {
+    if (person.isPresent) return { state: 'present', text: 'Đang có mặt' };
+    if (person.lastDirection === 'leave') return { state: 'left', text: 'Đã ra cổng' };
+    return { state: 'none', text: 'Không còn ghi nhận' };
+};
+
+const exportPresenceCsv = (rows, fromDate, toDate) => {
+    const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+        ['Họ tên', 'Mã', 'Vai trò', 'Trạng thái', 'Lần đầu', 'Lần cuối', 'Nơi thấy cuối', 'Biển số', 'Số lần ghi nhận', 'Số ngày', 'Thời gian hiện diện (phút)'],
+        ...rows.map((p) => [
+            p.fullName, p.employeeCode, p.roleName, personStatus(p).text,
+            formatDateTime(p.firstSeen), formatDateTime(p.lastSeen), p.lastLocation, p.plateNumber,
+            p.sightings, p.days, p.minutes,
+        ]),
+    ];
+    const csv = lines.map((line) => line.map(cell).join(',')).join('\n');
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `hien-dien-khuon-vien-${fromDate}_${toDate}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
 };
 
 const todayKey = () => {
@@ -45,7 +70,7 @@ const formatMinutes = (minutes) => {
 };
 
 const GatePresenceManagement = () => {
-    const [events, setEvents] = useState([]);
+    const [data, setData] = useState(EMPTY);
     const [fromDate, setFromDate] = useState(todayKey);
     const [toDate, setToDate] = useState(todayKey);
     const [reloadCount, setReloadCount] = useState(0);
@@ -58,50 +83,38 @@ const GatePresenceManagement = () => {
         let active = true;
         setLoading(true);
         setLoadError('');
-        setEvents([]);
-        fetchGuardGateEventsInRange(fromDate, toDate)
-            .then(apiEvents => {
+        setData(EMPTY);
+        getCampusPresence({ from: fromDate, to: toDate }, { skipToast: true })
+            .then(res => {
                 if (!active) return;
-                // API trả danh sách rỗng là trạng thái hợp lệ, không được giữ lại dữ liệu demo cũ.
-                setEvents(Array.isArray(apiEvents) ? apiEvents : []);
+                if (!res?.success) { setLoadError(res?.message || 'Không tải được dữ liệu hiện diện trong khoảng ngày đã chọn.'); return; }
+                setData({ summary: res.data?.summary || EMPTY.summary, rows: Array.isArray(res.data?.rows) ? res.data.rows : [] });
                 setPage(1);
             })
             .catch(() => { if (active) setLoadError('Không tải được dữ liệu hiện diện trong khoảng ngày đã chọn.'); })
             .finally(() => { if (active) setLoading(false); });
-        const handler = () => {
-            setReloadCount(value => value + 1);
-            setPage(1);
-        };
-        window.addEventListener('guard-gate-events-updated', handler);
-        return () => {
-            active = false;
-            window.removeEventListener('guard-gate-events-updated', handler);
-        };
+        return () => { active = false; };
     }, [fromDate, toDate, reloadCount]);
 
-    const summary = useMemo(
-        () => buildGuardSummary(events, { fromDate, toDate }),
-        [fromDate, toDate, events]
-    );
-    const rows = useMemo(() => summary.presenceByPerson || [], [summary.presenceByPerson]);
+    const { summary, rows } = data;
+    const multiDay = fromDate !== toDate;
     const rangeLabel = `${formatDate(new Date(`${fromDate}T00:00:00`))} - ${formatDate(new Date(`${toDate}T00:00:00`))}`;
-    const filteredEvents = useMemo(() => filterGuardGateEvents(events, { fromDate, toDate }), [events, fromDate, toDate]);
     const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
     const safePage = Math.min(page, totalPages);
     const pageStart = (safePage - 1) * pageSize;
     const paginatedRows = rows.slice(pageStart, pageStart + pageSize);
     const kpiItems = [
         { key: 'present', label: 'Đang có mặt', value: summary.present, icon: Users, tone: 'blue', loading },
-        { key: 'entries', label: 'Lượt vào', value: summary.entries, icon: ShieldCheck, tone: 'green', loading },
-        { key: 'people', label: 'Người có dữ liệu hiện diện', value: summary.presencePeopleCount, icon: Clock3, tone: 'amber', loading },
-        { key: 'duration', label: 'Tổng thời gian quy đổi', value: summary.presenceText, icon: Clock3, tone: 'slate', compactValue: true, loading },
+        { key: 'entries', label: 'Lượt đến trường', value: summary.arrivals, icon: ShieldCheck, tone: 'green', loading },
+        { key: 'people', label: 'Người có dữ liệu hiện diện', value: summary.people, icon: Clock3, tone: 'amber', loading },
+        { key: 'duration', label: 'Tổng thời gian quy đổi', value: formatMinutes(summary.totalMinutes), icon: Clock3, tone: 'slate', compactValue: true, loading },
     ];
 
     const presenceChartData = useMemo(() => {
         const grouped = rows.reduce((acc, person) => {
-            if (!person.totalPresenceMinutes) return acc;
-            const role = person.personRole || 'Khác';
-            acc[role] = (acc[role] || 0) + person.totalPresenceMinutes;
+            if (!person.minutes) return acc;
+            const role = person.roleName || 'Khác';
+            acc[role] = (acc[role] || 0) + person.minutes;
             return acc;
         }, {});
         const roleOrder = ['Sinh viên', 'Giảng viên', 'Nhân viên', 'Bảo vệ', 'Khác'];
@@ -128,10 +141,10 @@ const GatePresenceManagement = () => {
                     <PageHeading as="h1" badge="Hiện diện" icon={<Clock3 className="w-5 h-5 text-action-blue" />} className="text-xl font-bold text-midnight-indigo flex items-center gap-2">
                         Quản lý hiện diện khuôn viên
                     </PageHeading>
-                    <p data-page-description className="text-xs text-slate-blue mt-1">Chỉ hiển thị người đã phát sinh tín hiệu vào/ra từ cổng trong khoảng lọc, phù hợp hệ thống có số lượng hồ sơ lớn.</p>
+                    <p data-page-description className="text-xs text-slate-blue mt-1">Tính theo mọi camera nhận diện khuôn mặt và lượt qua cổng: mỗi ngày, lần ghi nhận đầu là giờ đến, lần cuối là giờ về.</p>
                 </div>
                 <ReportActions className="max-sm:!self-start">
-                    <ReportExportAction format="csv" initialRange={{ from: fromDate, to: toDate }} filterSummary={['Các lượt ghi nhận trong khoảng ngày đang chọn.']} label="Xuất báo cáo" type="button" disabled={loading || Boolean(loadError) || !filteredEvents.length} disabledReason={loading ? 'Đang tải dữ liệu. Vui lòng chờ.' : loadError ? 'Không tải được dữ liệu. Vui lòng làm mới rồi thử lại.' : undefined} onClick={() => exportGuardGateEventsCsv(filteredEvents)} legacyClassName="px-3 py-2 rounded-xl border border-blue-200 text-action-blue bg-blue-50 text-xs font-bold flex items-center gap-2">
+                    <ReportExportAction format="csv" initialRange={{ from: fromDate, to: toDate }} filterSummary={['Hiện diện theo từng người trong khoảng ngày đang chọn.']} label="Xuất báo cáo" type="button" disabled={loading || Boolean(loadError) || !rows.length} disabledReason={loading ? 'Đang tải dữ liệu. Vui lòng chờ.' : loadError ? 'Không tải được dữ liệu. Vui lòng làm mới rồi thử lại.' : undefined} onClick={() => exportPresenceCsv(rows, fromDate, toDate)} legacyClassName="px-3 py-2 rounded-xl border border-blue-200 text-action-blue bg-blue-50 text-xs font-bold flex items-center gap-2">
                         <Download className="w-4 h-4" /> Xuất báo cáo
                     </ReportExportAction>
                     <RefreshButton
@@ -192,7 +205,7 @@ const GatePresenceManagement = () => {
             <div className="bg-white border border-platinum-tint rounded-2xl shadow-sm overflow-hidden">
                 <div className="p-[20px] border-b border-platinum-tint bg-cloud-mist/10">
                     <h2 className="text-sm font-bold text-midnight-indigo uppercase tracking-wide">Hiện diện theo từng người</h2>
-                    <p className="text-xs text-slate-blue mt-1">Khoảng lọc: <span className="font-bold text-midnight-indigo">{rangeLabel}</span>. Người đã ra vẫn được tính đủ thời gian từ cặp vào/ra; người chưa ra được tính đến hiện tại nếu khoảng lọc gồm hôm nay.</p>
+                    <p className="text-xs text-slate-blue mt-1">Khoảng lọc: <span className="font-bold text-midnight-indigo">{rangeLabel}</span>.{' '}<span>Thời gian hiện diện mỗi ngày = lần ghi nhận cuối − lần đầu (ước lượng: rời trường giữa ngày rồi quay lại vẫn tính liền). "Đang có mặt" = được ghi nhận trong 60 phút gần nhất và chưa ra cổng.</span></p>
                 </div>
                 <div className="overflow-x-auto">
                     <ResponsiveTable className="w-full text-sm">
@@ -208,41 +221,38 @@ const GatePresenceManagement = () => {
                             <tr>
                                 <th className="text-left px-5 py-4">Người</th>
                                 <th className="text-left px-5 py-4">Trạng thái</th>
-                                <th className="text-left px-5 py-4">Cổng cuối</th>
+                                <th className="text-left px-5 py-4">Nơi thấy cuối</th>
                                 <th className="text-left px-5 py-4">Biển số</th>
-                                <th className="text-left px-5 py-4">Lần ghi nhận cuối</th>
+                                <th className="text-left px-5 py-4">Đến · Cuối</th>
                                 <th className="text-left px-5 py-4">Thời gian hiện diện</th>
                             </tr>
                         </thead>
                         <tbody>
+                            {!loading && !paginatedRows.length && (
+                                <tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-slate-blue">Không có ai được ghi nhận trong khoảng ngày này.</td></tr>
+                            )}
                             {paginatedRows.map(person => {
-                                const state = person.isPresent ? 'present' : person.isOpenInRange ? 'open' : person.lastDirection ? 'left' : 'none';
-                                const statusText = person.isPresent
-                                    ? 'Đang có mặt'
-                                    : person.isOpenInRange
-                                        ? 'Chưa ghi nhận ra'
-                                        : person.lastDirection
-                                            ? 'Đã ra'
-                                            : 'Chưa vào';
+                                const { state, text } = personStatus(person);
+                                const fmt = multiDay ? formatDateTime : formatTime;
                                 return (
                                     <tr key={person.userId} className="border-t border-platinum-tint/70">
                                         <td className="px-5 py-4">
-                                            <p className="font-bold text-midnight-indigo">{person.personName}</p>
-                                            <p className="text-xs text-slate-blue">{person.personRole} · {person.personCode}</p>
+                                            <p className="font-bold text-midnight-indigo" translate="no">{person.fullName}</p>
+                                            <p className="text-xs text-slate-blue">{person.roleName || '--'} · <span translate="no">{person.employeeCode || '--'}</span></p>
                                         </td>
                                         <td className="px-5 py-4">
                                             <span data-ui-text="badge" className={`inline-flex px-3 py-1 rounded-full border text-xs font-bold ${statusClass[state]}`}>
-                                                {statusText}
+                                                {text}
                                             </span>
                                         </td>
-                                        <td className="px-5 py-4 font-semibold text-midnight-indigo">{person.lastGateName}</td>
+                                        <td className="px-5 py-4 font-semibold text-midnight-indigo">{person.lastLocation || '--'}</td>
                                         <td className="px-5 py-4">
-                                            <span data-ui-text="badge" className="inline-flex px-3 py-1 rounded-lg border border-blue-200 bg-blue-50 text-action-blue text-xs font-bold">
+                                            <span data-ui-text="badge" className="inline-flex px-3 py-1 rounded-lg border border-blue-200 bg-blue-50 text-action-blue text-xs font-bold" translate="no">
                                                 {person.plateNumber || '--'}
                                             </span>
                                         </td>
-                                        <td className="px-5 py-4 text-slate-blue">{person.lastSeenText}</td>
-                                        <td className="px-5 py-4 font-bold text-midnight-indigo">{person.totalPresenceText}</td>
+                                        <td className="px-5 py-4 text-slate-blue">{fmt(person.firstSeen)} · {fmt(person.lastSeen)}</td>
+                                        <td className="px-5 py-4 font-bold text-midnight-indigo">{person.minutes > 0 ? formatMinutes(person.minutes) : '--'}</td>
                                     </tr>
                                 );
                             })}

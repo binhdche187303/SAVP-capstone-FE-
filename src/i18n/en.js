@@ -271,6 +271,22 @@ const en = {
     "Không xoá được loại khu vực hệ thống": "Built-in zone types cannot be deleted",
     "Loại khu vực không tồn tại": "Zone type does not exist",
     "Mã loại chỉ gồm chữ không dấu, số, \"-\" hoặc \"_\"": "Type code may contain only unaccented letters, digits, \"-\" or \"_\"",
+
+    // ── Hiện diện khuôn viên (theo mọi camera) ──
+    "Không còn ghi nhận": "No longer seen",
+    "Nơi thấy cuối": "Last seen at",
+    "Số ngày": "Days",
+    "Lượt đến trường": "Campus arrivals",
+    "Tính theo mọi camera nhận diện khuôn mặt và lượt qua cổng: mỗi ngày, lần ghi nhận đầu là giờ đến, lần cuối là giờ về.": "Based on every face-recognition camera and gate passes: each day, the first sighting is the arrival time and the last one is the departure time.",
+    "Hiện diện theo từng người trong khoảng ngày đang chọn.": "Presence per person in the selected date range.",
+    "Thời gian hiện diện mỗi ngày = lần ghi nhận cuối − lần đầu (ước lượng: rời trường giữa ngày rồi quay lại vẫn tính liền). \"Đang có mặt\" = được ghi nhận trong 60 phút gần nhất và chưa ra cổng.": "Daily presence time = last sighting − first sighting (an estimate: leaving campus mid-day and coming back still counts as continuous). \"Present\" = seen within the last 60 minutes and not yet exited through a gate.",
+    "Đến · Cuối": "Arrived · Last seen",
+    "Không có ai được ghi nhận trong khoảng ngày này.": "Nobody was recorded in this date range.",
+    "Khoảng lọc tối đa 93 ngày": "The date range can be at most 93 days",
+    "Khoảng ngày không hợp lệ": "Invalid date range",
+    "Từ ngày không hợp lệ": "Invalid start date",
+    "Đến ngày không hợp lệ": "Invalid end date",
+    "Đã ra cổng": "Exited via gate",
 };
 
 export default en;

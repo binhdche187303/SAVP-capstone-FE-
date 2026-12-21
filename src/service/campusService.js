@@ -12,6 +12,16 @@ export const getUserJourney = async (params = {}) => {
 };
 
 /**
+ * Hiện diện khuôn viên theo MỌI camera: mỗi người mỗi ngày, lần nhận diện đầu = vào, cuối = ra.
+ * GET /campus/presence?from=YYYY-MM-DD&to=YYYY-MM-DD (tối đa 93 ngày)
+ * @returns {Promise<object>} { success, data: { summary: {present, arrivals, people, totalMinutes}, rows: [...] } }
+ */
+export const getCampusPresence = async (params = {}, options) => {
+    const query = buildQuery(params);
+    return await get(`/campus/presence${query}`, options);
+};
+
+/**
  * UC-TRACK-01 (own) — hành trình khuôn viên ĐẦY ĐỦ (cổng + họp + khu vực) của CHÍNH
  * user đang đăng nhập, không cần quyền zones.gate_log.read (userId lấy từ JWT ở BE).
  * GET /campus/user-journey/me
