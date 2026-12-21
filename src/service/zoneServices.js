@@ -66,3 +66,9 @@ export const assignDeviceToZone = async (id, data) => {
 export const removeDeviceFromZone = async (zoneId, deviceId) => {
     return await dele(`/zones/${zoneId}/devices/${deviceId}`);
 };
+
+/** Danh mục loại khu vực. BE: GET/POST /zone-types, PATCH/DELETE /zone-types/:id */
+export const getZoneTypes = async () => await get('/zone-types', { skipToast: true });
+export const createZoneType = async (data) => await post('/zone-types', data);
+export const updateZoneType = async (id, data) => await patch(`/zone-types/${id}`, data);
+export const deleteZoneType = async (id) => await dele(`/zone-types/${id}`);

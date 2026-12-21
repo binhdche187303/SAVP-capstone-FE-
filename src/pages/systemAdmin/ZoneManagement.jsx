@@ -19,8 +19,9 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { createPortal } from 'react-dom';
 import {
     getZones, getZoneById, createZone, updateZone,
-    deleteZone
+    deleteZone, getZoneTypes
 } from '../../service/zoneServices';
+import ZoneTypesModal, { DEFAULT_ZONE_TYPES } from '../../components/zones/ZoneTypesModal';
 import { getZoneAccessLog, getAllZonesAccessLog, getZoneAccessCameras, getZonePresenceTimeline } from '../../service/sysAdminServices';
 import { subscribeToZonePresence } from '../../utils/socket';
 import EventSnapshotModal from '../../components/security/EventSnapshotModal';
@@ -835,6 +836,26 @@ const ZoneManagement = () => {
         fetchZones();
     }, [fetchZones]);
 
+    // Danh mục loại khu vực (quản lý được). Chọn trong form theo MÃ LOẠI: loại hệ thống = zone_type,
+    // loại tự thêm ⇒ gửi zone_type = loại hệ thống nó hoạt động như + zone_category = mã loại.
+    const [zoneTypes, setZoneTypes] = useState(DEFAULT_ZONE_TYPES);
+    const [isZoneTypesOpen, setIsZoneTypesOpen] = useState(false);
+    const fetchZoneTypes = useCallback(async () => {
+        try {
+            const res = await getZoneTypes();
+            if (res?.success && Array.isArray(res.data) && res.data.length) setZoneTypes(res.data);
+        } catch { /* giữ danh sách mặc định */ }
+    }, []);
+    useEffect(() => { fetchZoneTypes(); }, [fetchZoneTypes]);
+    const zoneTypeKey = (zone) => zone?.zone_category || zone?.zone_type || '';
+    const zoneTypeLabel = (zone) => zoneTypes.find(t => t.type_code === zoneTypeKey(zone))?.type_name
+        || ZONE_TYPE_LABELS[zone?.zone_type] || zone?.zone_type || '—';
+    const zoneTypePayload = (code) => {
+        const t = zoneTypes.find(x => x.type_code === code);
+        return t && !t.is_system ? { zone_type: t.behavior, zone_category: t.type_code } : { zone_type: code, zone_category: null };
+    };
+    const zoneTypeOptions = zoneTypes.map(t => <option key={t.type_code} value={t.type_code}>{t.type_name}</option>);
+
     // silent polling — tự động cập nhật danh sách khu vực mỗi 2s
     useEffect(() => {
         const id = setInterval(() => fetchZones(true), 2000);
@@ -913,7 +934,7 @@ const ZoneManagement = () => {
         try {
             // visitor_policy rỗng = để BE chọn mặc định (cổng → open, khu khác → grantable).
             const { visitor_policy: createPolicy, ...createRest } = createForm;
-            const res = await createZone({ ...createRest, ...(createPolicy ? { visitor_policy: createPolicy } : {}), ...createCoords });
+            const res = await createZone({ ...createRest, ...zoneTypePayload(createRest.zone_type), ...(createPolicy ? { visitor_policy: createPolicy } : {}), ...createCoords });
             if (res?.success) {
                 setSuccessMessage('Tạo khu vực mới thành công!');
                 setIsCreateModalOpen(false);
@@ -961,7 +982,7 @@ const ZoneManagement = () => {
         setEditForm({
             zone_code: zone.zone_code || '',
             zone_name: zone.zone_name || '',
-            zone_type: zone.zone_type || 'gate',
+            zone_type: zoneTypeKey(zone) || 'gate',
             status: zone.status || 'active',
             visitor_policy: zone.visitor_policy || 'grantable',
             building: zone.building || '',
@@ -1003,8 +1024,8 @@ const ZoneManagement = () => {
         if (editForm.zone_name.trim() !== selectedZone.zone_name) {
             payload.zone_name = editForm.zone_name.trim();
         }
-        if (editForm.zone_type !== selectedZone.zone_type) {
-            payload.zone_type = editForm.zone_type;
+        if (editForm.zone_type !== zoneTypeKey(selectedZone)) {
+            Object.assign(payload, zoneTypePayload(editForm.zone_type));
         }
         if (editForm.status !== selectedZone.status) {
             payload.status = editForm.status;
@@ -1094,6 +1115,14 @@ const ZoneManagement = () => {
                             Thiết lập các khu vực giám sát và gán camera AI để quản lý hiện diện.
                         </p>
                     </div>
+                    <div className="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setIsZoneTypesOpen(true)}
+                        className="inline-flex items-center justify-center px-4 py-2 bg-white border border-platinum-tint text-slate-blue rounded-xl text-sm font-semibold shadow-sm hover:bg-cloud-mist transition-all"
+                    >
+                        Loại khu vực
+                    </button>
                     <button
                         onClick={() => { setZoneErrors({}); setIsCreateModalOpen(true); }}
                         className="inline-flex items-center justify-center px-4 py-2 bg-action-blue text-white rounded-xl text-sm font-semibold shadow-sm hover:bg-glacier-blue transition-all"
@@ -1101,7 +1130,12 @@ const ZoneManagement = () => {
                         <Plus className="w-4 h-4 mr-2" />
                         Tạo khu vực
                     </button>
+                    </div>
                 </div>
+                {isZoneTypesOpen && (
+                    <ZoneTypesModal types={zoneTypes} onClose={() => setIsZoneTypesOpen(false)}
+                        onChanged={() => { fetchZoneTypes(); fetchZones(true); }} />
+                )}
 
                 {/* MESSAGES */}
                 {(error || successMessage) && (
@@ -1311,17 +1345,17 @@ const ZoneManagement = () => {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Loại khu vực <span className="text-red-500">*</span></label>
-                                    <select value={createForm.zone_type} onChange={e => setCreateForm({ ...createForm, zone_type: e.target.value })} className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm bg-white">
-                                        <option value="gate">Cổng ra vào</option>
-                                        <option value="corridor">Hành lang</option>
-                                        <option value="lobby">Sảnh bảo vệ</option>
-                                        <option value="parking">Bãi đỗ xe</option>
-                                    </select>
+                                    <div className="flex gap-2">
+                                        <select value={createForm.zone_type} onChange={e => setCreateForm({ ...createForm, zone_type: e.target.value })} className="flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm bg-white">
+                                            {zoneTypeOptions}
+                                        </select>
+                                        <button type="button" onClick={() => setIsZoneTypesOpen(true)} title="Thêm / sửa loại khu vực" className="px-3 py-2 border border-platinum-tint rounded-xl text-xs font-semibold text-action-blue hover:bg-blue-50 whitespace-nowrap">Quản lý loại</button>
+                                    </div>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Khách đến làm việc</label>
                                     <select value={createForm.visitor_policy} onChange={e => setCreateForm({ ...createForm, visitor_policy: e.target.value })} className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm bg-white">
-                                        <option value="">Mặc định ({createForm.zone_type === 'gate' ? 'mở cho mọi khách' : 'người được gặp cấp'})</option>
+                                        <option value="">Mặc định ({zoneTypePayload(createForm.zone_type).zone_type === 'gate' ? 'mở cho mọi khách' : 'người được gặp cấp'})</option>
                                         {VISITOR_POLICY_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                                     </select>
                                 </div>
@@ -1379,12 +1413,9 @@ const ZoneManagement = () => {
                                     <div>
                                         <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Loại khu vực <span className="text-red-500">*</span></label>
                                         <select value={editForm.zone_type} onChange={e => setEditForm({ ...editForm, zone_type: e.target.value })} className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm bg-white">
-                                            <option value="gate">Cổng ra vào</option>
-                                            <option value="corridor">Hành lang</option>
-                                            <option value="lobby">Sảnh bảo vệ</option>
-                                            <option value="parking">Bãi đỗ xe</option>
-                                            <option value="room">Phòng</option>
+                                            {zoneTypeOptions}
                                         </select>
+                                        <button type="button" onClick={() => setIsZoneTypesOpen(true)} className="mt-1 text-[11px] font-semibold text-action-blue hover:underline">Quản lý loại khu vực</button>
                                     </div>
                                     <div>
                                         <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Trạng thái <span className="text-red-500">*</span></label>
@@ -1463,7 +1494,7 @@ const ZoneManagement = () => {
                                     <div className="bg-cloud-mist/40 rounded-xl p-3">
                                         <p data-ui-text="label" className="text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-1">Loại khu vực</p>
                                         <p className="text-sm font-semibold text-midnight-indigo">
-                                            {ZONE_TYPE_LABELS[selectedZone.zone_type] || selectedZone.zone_type || '—'}
+                                            {zoneTypeLabel(selectedZone)}
                                         </p>
                                     </div>
                                     <div className="bg-cloud-mist/40 rounded-xl p-3">
