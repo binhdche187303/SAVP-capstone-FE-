@@ -202,7 +202,7 @@ const ZoneTrafficAnalytics = () => {
     }, [short, autoRefresh, fetchData]);
 
     const zones = useMemo(
-        () => data.heatmap.slice().sort((a, b) => (b.peakOccupancy || 0) - (a.peakOccupancy || 0)),
+        () => data.heatmap.slice().sort((a, b) => (b.totalCount || 0) - (a.totalCount || 0) || (b.peakOccupancy || 0) - (a.peakOccupancy || 0)),
         [data.heatmap]
     );
     const zoneName = useMemo(
@@ -216,19 +216,23 @@ const ZoneTrafficAnalytics = () => {
     );
     const hasFocus = activeFocusZoneIds.length > 0;
 
-    // Biểu đồ đường: mỗi khu 1 đường, trục X = giờ (bucket theo giờ)
+    // Biểu đồ đường: mỗi khu 1 đường, trục X = giờ (bucket theo giờ), trục Y = số lượt qua vạch đếm trong mốc.
     const lineData = useMemo(() => {
         const byBucket = new Map();
         data.series.forEach((p) => {
             const row = byBucket.get(p.hourBucket) || { hourBucket: p.hourBucket };
-            row[p.zoneId] = round1(p.avgOccupancy);
+            row[p.zoneId] = Number(p.totalCount) || 0;
             byBucket.set(p.hourBucket, row);
         });
         return Array.from(byBucket.values()).sort((a, b) => a.hourBucket.localeCompare(b.hourBucket));
     }, [data.series]);
 
-    // Heatmap: trung bình số người theo khu × giờ trong ngày (giờ địa phương).
-    // Chế độ ngắn: cột là các mốc phút (key = epoch ms đã làm tròn theo bước cột).
+    // Heatmap: số lượt qua vạch đếm (vào + ra) theo khu × giờ trong ngày (giờ địa phương).
+    // Nhiều ngày → trung bình mỗi ngày (chia cho số ngày trong khoảng, ngày không có lượt tính là 0).
+    // Chế độ ngắn: cột là các mốc phút (key = epoch ms đã làm tròn theo bước cột), ô = tổng lượt trong mốc.
+    const dayCount = short || !from || !to
+        ? 1
+        : Math.max(1, Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / 86400000) + 1);
     const matrix = useMemo(() => {
         const acc = {};
         const step = short ? columnStepMs(preset) : 0;
@@ -237,7 +241,7 @@ const ZoneTrafficAnalytics = () => {
             const h = short ? Math.floor(t / step) * step : new Date(p.hourBucket).getHours();
             acc[p.zoneId] = acc[p.zoneId] || {};
             const cell = acc[p.zoneId][h] || { sum: 0, n: 0 };
-            cell.sum += Number(p.avgOccupancy) || 0;
+            cell.sum += (Number(p.totalCount) || 0);
             cell.n += 1;
             acc[p.zoneId][h] = cell;
         });
@@ -246,13 +250,13 @@ const ZoneTrafficAnalytics = () => {
         Object.entries(acc).forEach(([zoneId, hours]) => {
             result[zoneId] = {};
             Object.entries(hours).forEach(([h, c]) => {
-                const v = c.sum / c.n;
+                const v = c.sum / dayCount;
                 result[zoneId][h] = v;
                 if (v > max) max = v;
             });
         });
         return { values: result, max };
-    }, [data.series, short, preset]);
+    }, [data.series, short, preset, dayCount]);
 
     // Cột hiển thị: giờ trong ngày (chế độ thường) hoặc các mốc phút liên tục (chế độ ngắn).
     const activeHours = useMemo(() => {
@@ -278,7 +282,8 @@ const ZoneTrafficAnalytics = () => {
     const visibleHours = activeHours.slice(safeHeatmapPage * heatmapColumns, (safeHeatmapPage + 1) * heatmapColumns);
 
     const busiest = zones[0];
-    const totalAvg = zones.length ? round1(zones.reduce((s, z) => s + (Number(z.avgOccupancy) || 0), 0)) : null;
+    const totalCount = zones.length ? zones.reduce((s, z) => s + (Number(z.totalCount) || 0), 0) : null;
+    const fmtCount = (n) => (n == null ? '—' : Math.round(n).toLocaleString('vi-VN'));
     const peakHour = useMemo(() => {
         const sums = {};
         Object.values(matrix.values).forEach((hours) =>
@@ -291,8 +296,8 @@ const ZoneTrafficAnalytics = () => {
     }, [matrix, short]);
     const kpiItems = [
         { key: 'zones', label: 'Khu vực có dữ liệu', value: zones.length, icon: MapPin, tone: 'blue', loading },
-        { key: 'average', label: 'Tổng số người TB', value: totalAvg ?? '—', hint: 'Cộng TB các khu', icon: Users, tone: 'green', loading },
-        { key: 'busiest', label: 'Khu đông nhất', value: busiest?.zoneName || '—', hint: busiest ? `Đỉnh ${busiest.peakOccupancy} người` : null, icon: Flame, tone: 'amber', compactValue: true, loading },
+        { key: 'average', label: 'Tổng lượt qua', value: fmtCount(totalCount), hint: 'Mọi khu, cả khoảng đã chọn', icon: Users, tone: 'green', loading },
+        { key: 'busiest', label: 'Khu đông nhất', value: busiest?.zoneName || '—', hint: busiest ? `${fmtCount(busiest.totalCount)} lượt · đỉnh ${busiest.peakOccupancy} lượt/phút` : null, icon: Flame, tone: 'amber', compactValue: true, loading },
         { key: 'peak-hour', label: 'Giờ cao điểm', value: peakHour || '—', hint: 'Toàn khuôn viên', icon: Activity, tone: 'slate', loading },
     ];
 
@@ -316,7 +321,7 @@ const ZoneTrafficAnalytics = () => {
                 zone: z.zoneName,
                 building: z.building || '',
                 floor: z.floor || '',
-                avg: round1(z.avgOccupancy),
+                total: Number(z.totalCount) || 0,
                 peak: z.peakOccupancy,
                 peakAt: toDate(z.peakAt),
                 density: Math.round((z.relativeDensity || 0) * 100) / 100,
@@ -328,13 +333,13 @@ const ZoneTrafficAnalytics = () => {
                 { header: 'Khu vực', key: 'zone', width: 28 },
                 { header: 'Tòa nhà', key: 'building', width: 14 },
                 { header: 'Tầng', key: 'floor', width: 8, align: 'center' },
-                ...activeHours.map((h) => ({ header: columnLabel(h), key: `c${h}`, width: short ? 9 : 7, align: 'center', numFmt: '0.0' })),
+                ...activeHours.map((h) => ({ header: columnLabel(h), key: `c${h}`, width: short ? 9 : 7, align: 'center', numFmt: '0' })),
             ];
             const matrixRows = zones.map((z) => {
                 const row = { zone: z.zoneName, building: z.building || '', floor: z.floor || '' };
                 activeHours.forEach((h) => {
                     const v = matrix.values[z.zoneId]?.[h];
-                    row[`c${h}`] = v == null ? '' : round1(v);
+                    row[`c${h}`] = v == null ? '' : Math.round(v);
                 });
                 return row;
             });
@@ -351,7 +356,7 @@ const ZoneTrafficAnalytics = () => {
                         building: z.building || '',
                         floor: z.floor || '',
                         group: groupName || 'Tất cả camera',
-                        avg: round1(p.avgOccupancy),
+                        total: Number(p.totalCount) || 0,
                         peak: p.peakOccupancy,
                     };
                 });
@@ -374,15 +379,15 @@ const ZoneTrafficAnalytics = () => {
                     ['Nhóm camera', groupName || 'Tất cả camera'],
                     { section: 'Kết quả tổng hợp' },
                     ['Số khu vực có dữ liệu', zones.length],
-                    ['Khu đông nhất', busiest ? `${busiest.zoneName} (đỉnh ${busiest.peakOccupancy} người lúc ${fmtVN(busiest.peakAt)})` : ''],
+                    ['Khu đông nhất', busiest ? `${busiest.zoneName} (${fmtCount(busiest.totalCount)} lượt; đỉnh ${busiest.peakOccupancy} lượt/phút lúc ${fmtVN(busiest.peakAt)})` : ''],
                     ['Giờ cao điểm toàn khuôn viên', peakHour],
-                    ['Tổng số người trung bình (cộng TB các khu)', totalAvg],
+                    ['Tổng lượt qua (mọi khu)', totalCount],
                     { section: 'Thông tin xuất' },
                     ['Người xuất', currentUserName()],
                     ['Thời điểm xuất', fmtVN(exportedAt)],
                     { section: 'Chú giải' },
-                    ['Số người TB', 'Trung bình số người camera đếm được trong mỗi mốc thời gian'],
-                    ['Đỉnh', 'Số người lớn nhất ghi nhận được'],
+                    ['Lượt qua', 'Số lần người đi qua vạch đếm của camera (vào + ra); 1 người đi vào rồi đi ra = 2 lượt'],
+                    ['Đỉnh', 'Số lượt qua lớn nhất trong 1 phút'],
                     ['Mật độ tương đối', 'Đỉnh của khu so với khu đông nhất (1.00 = đông nhất). ≥ 0.8: Rất đông · 0.5–0.8: Đông · < 0.5: Bình thường'],
                     ['Rất đông', '≥ 0.8', { fill: 'FEE2E2', color: 'B91C1C' }],
                     ['Đông', '0.5 – 0.8', { fill: 'FEF3C7', color: 'B45309' }],
@@ -397,8 +402,8 @@ const ZoneTrafficAnalytics = () => {
                             { header: 'Khu vực', key: 'zone', width: 30 },
                             { header: 'Tòa nhà', key: 'building', width: 14 },
                             { header: 'Tầng', key: 'floor', width: 8, align: 'center' },
-                            { header: 'Số người TB', key: 'avg', width: 13, numFmt: '0.0' },
-                            { header: 'Đỉnh (người)', key: 'peak', width: 13 },
+                            { header: 'Tổng lượt qua', key: 'total', width: 14, numFmt: '#,##0' },
+                            { header: 'Đỉnh (lượt/phút)', key: 'peak', width: 15 },
                             { header: 'Thời điểm đỉnh', key: 'peakAt', width: 20 },
                             { header: 'Mật độ tương đối', key: 'density', width: 16, numFmt: '0.00' },
                             { header: 'Mức độ', key: 'level', width: 14, align: 'center' },
@@ -408,7 +413,7 @@ const ZoneTrafficAnalytics = () => {
                     },
                     {
                         name: short ? 'Ma trận khu vực × phút' : 'Ma trận khu vực × giờ',
-                        note: `Số người trung bình theo từng ${short ? 'mốc phút' : 'giờ trong ngày'}; màu đậm = đông hơn (so với ô đông nhất = ${round1(matrix.max)} người).`,
+                        note: `${short ? 'Số lượt qua trong từng mốc phút' : dayCount > 1 ? `Số lượt qua trung bình mỗi ngày theo giờ (${dayCount} ngày)` : 'Số lượt qua theo giờ'}; màu đậm = đông hơn (so với ô đông nhất = ${Math.round(matrix.max)} lượt).`,
                         freezeCols: 3,
                         columns: matrixCols,
                         rows: matrixRows,
@@ -428,8 +433,8 @@ const ZoneTrafficAnalytics = () => {
                             { header: 'Tòa nhà', key: 'building', width: 14 },
                             { header: 'Tầng', key: 'floor', width: 8, align: 'center' },
                             { header: 'Nhóm camera lọc', key: 'group', width: 22 },
-                            { header: 'Số người TB', key: 'avg', width: 13, numFmt: '0.0' },
-                            { header: 'Đỉnh (người)', key: 'peak', width: 13 },
+                            { header: 'Tổng lượt qua', key: 'total', width: 14, numFmt: '#,##0' },
+                            { header: 'Đỉnh (lượt/phút)', key: 'peak', width: 15 },
                         ],
                         rows: detail,
                     },
@@ -454,7 +459,7 @@ const ZoneTrafficAnalytics = () => {
                         Lưu lượng & Bản đồ nhiệt khu vực công cộng
                     </PageHeading>
                     <p data-page-description className="text-xs text-slate-blue mt-1">
-                        Theo dõi số người tại hành lang, sảnh và khu học tập theo giờ; phát hiện khu vực và khung giờ đông nhất.
+                        Số lượt người đi qua vạch đếm (vào + ra) tại hành lang, sảnh và khu học tập; phát hiện khu vực và khung giờ đông nhất.
                     </p>
                 </div>
                 <ReportActions>
@@ -539,7 +544,7 @@ const ZoneTrafficAnalytics = () => {
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
                 <div className="px-6 py-[1rem] border-b border-platinum-tint bg-cloud-mist/30 flex flex-wrap items-center justify-between gap-[0.75rem]">
                     <h3 className="font-bold text-midnight-indigo text-sm">
-                        {short ? `Bản đồ nhiệt theo khu vực × phút (${SHORT_PRESETS[preset]} phút gần nhất)` : 'Bản đồ nhiệt theo khu vực × giờ trong ngày'}
+                        {short ? `Lượt qua theo khu vực × phút (${SHORT_PRESETS[preset]} phút gần nhất)` : dayCount > 1 ? `Lượt qua theo khu vực × giờ (TB mỗi ngày, ${dayCount} ngày)` : 'Lượt qua theo khu vực × giờ'}
                     </h3>
                     <div data-ui-text="primary" className="flex items-center gap-1.5 text-[10px] text-slate-blue font-semibold">
                         Thưa
@@ -582,7 +587,7 @@ const ZoneTrafficAnalytics = () => {
                                             return (
                                                 <td
                                                     key={h}
-                                                    title={v == null ? 'Không có dữ liệu' : `${z.zoneName} — ${short ? fmtHM(h) : `${String(h).padStart(2, '0')}:00`}: TB ${round1(v)} người`}
+                                                    title={v == null ? 'Không có dữ liệu' : `${z.zoneName} — ${short ? fmtHM(h) : `${String(h).padStart(2, '0')}:00`}: ${dayCount > 1 ? `TB ${round1(v)} lượt/ngày` : `${Math.round(v)} lượt qua`}`}
                                                     className="h-8 rounded-md text-[9px] font-bold text-center"
                                                     style={{ backgroundColor: densityColor(ratio), color: ratio >= 0.6 ? '#fff' : '#334155' }}
                                                 >
@@ -615,7 +620,7 @@ const ZoneTrafficAnalytics = () => {
                 {/* Line chart */}
                 <div className="bg-white p-[1.25rem] rounded-2xl border border-platinum-tint shadow-sm space-y-4 lg:col-span-2">
                     <div className="flex items-center justify-between gap-3">
-                        <h3 className="font-bold text-midnight-indigo text-sm">Lưu lượng người theo thời gian (TB mỗi {short ? 'phút' : 'giờ'})</h3>
+                        <h3 className="font-bold text-midnight-indigo text-sm">Lượt qua theo thời gian (lượt/{short ? 'phút' : 'giờ'})</h3>
                         {hasFocus && (
                             <button
                                 type="button"
@@ -709,7 +714,7 @@ const ZoneTrafficAnalytics = () => {
                                             />
                                         </div>
                                         <p data-ui-text="secondary" className="text-[10px] text-slate-blue">
-                                            TB {round1(z.avgOccupancy)} · Đỉnh {z.peakOccupancy} người lúc {fmtDateTime(z.peakAt)}
+                                            {fmtCount(z.totalCount)} lượt · Đỉnh {z.peakOccupancy} lượt/phút lúc {fmtDateTime(z.peakAt)}
                                         </p>
                                     </div>
                                 );

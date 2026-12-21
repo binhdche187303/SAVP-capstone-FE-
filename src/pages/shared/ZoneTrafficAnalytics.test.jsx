@@ -22,12 +22,12 @@ const TRAFFIC = {
     success: true,
     data: {
         heatmap: [
-            { zoneId: 'zone-a', zoneName: 'Sảnh A', building: 'A', floor: '1', avgOccupancy: 12, peakOccupancy: 20, relativeDensity: 1, peakAt: '2026-11-23T08:00:00.000Z' },
-            { zoneId: 'zone-b', zoneName: 'Sảnh B', building: 'B', floor: '1', avgOccupancy: 7, peakOccupancy: 10, relativeDensity: 0.5, peakAt: '2026-11-23T08:00:00.000Z' },
+            { zoneId: 'zone-a', zoneName: 'Sảnh A', building: 'A', floor: '1', avgOccupancy: 12, peakOccupancy: 20, totalCount: 120, relativeDensity: 1, peakAt: '2026-11-23T08:00:00.000Z' },
+            { zoneId: 'zone-b', zoneName: 'Sảnh B', building: 'B', floor: '1', avgOccupancy: 7, peakOccupancy: 10, totalCount: 70, relativeDensity: 0.5, peakAt: '2026-11-23T08:00:00.000Z' },
         ],
         series: [
-            { zoneId: 'zone-a', hourBucket: '2026-11-23T08:00:00.000Z', avgOccupancy: 12 },
-            { zoneId: 'zone-b', hourBucket: '2026-11-23T08:00:00.000Z', avgOccupancy: 7 },
+            { zoneId: 'zone-a', hourBucket: '2026-11-23T08:00:00.000Z', avgOccupancy: 12, totalCount: 120 },
+            { zoneId: 'zone-b', hourBucket: '2026-11-23T08:00:00.000Z', avgOccupancy: 7, totalCount: 70 },
         ],
     },
 };
@@ -51,7 +51,7 @@ test('hiện tối đa 4 card chuẩn và giữ thao tác chọn khu vực trên
     const zoneButton = await screen.findByRole('button', { name: 'Sảnh A' });
     const stats = screen.getByRole('group', { name: 'Thống kê lưu lượng khu vực' });
     expect(stats.querySelectorAll('[data-stat-card="standard"]')).toHaveLength(4);
-    ['Khu vực có dữ liệu', 'Tổng số người TB', 'Khu đông nhất', 'Giờ cao điểm'].forEach((label) => {
+    ['Khu vực có dữ liệu', 'Tổng lượt qua', 'Khu đông nhất', 'Giờ cao điểm'].forEach((label) => {
         expect(within(stats).getByRole('group', { name: label }).querySelector('svg')).toBeInTheDocument();
     });
     expect(within(stats).queryByRole('group', { name: 'Khác' })).not.toBeInTheDocument();
