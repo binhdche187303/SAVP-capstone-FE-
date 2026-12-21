@@ -97,6 +97,8 @@ const getBookingMeetingId = (booking) =>
 
 const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value || '');
 
+const MEETING_ROOM_TYPES = ['meeting_room', 'board_room'];
+
 const getSelectedRoomInfo = (rooms, selectedRoomId) => {
     if (Array.isArray(selectedRoomId)) return { id: selectedRoomId, name: selectedRoomId.map(id => { const room = rooms.find(item => (item.id || item.roomId) === id); return room?.roomName || room?.room_name || 'Phòng họp'; }).join(', ') };
     const room = rooms.find(r => (r.id || r.roomId) === selectedRoomId);
@@ -206,7 +208,9 @@ const RoomAccessLogs = () => {
             const res = await fetchAllPages(getRooms);
             if (!res?.success) throw new Error(res?.message || 'Không thể tải danh sách phòng họp.');
             const data = res.data;
-            const list = Array.isArray(data) ? data : data?.rooms || data?.items || [];
+            const all = Array.isArray(data) ? data : data?.rooms || data?.items || [];
+            // Bộ lọc chỉ liệt kê phòng mang nhãn "Phòng họp" (meeting_room / board_room) — không lớp học, phòng đào tạo.
+            const list = all.filter(room => MEETING_ROOM_TYPES.includes(room.roomType || room.room_type || 'meeting_room'));
             setRooms(list);
             setSelectedRoomId(previous => filterValues(previous).length && filterValues(previous).every(id => list.some(room => (room.id || room.roomId) === id)) ? previous : ''); // mặc định Tất cả phòng
         } catch (err) {
@@ -361,6 +365,8 @@ const RoomAccessLogs = () => {
     const toggleGroup = (key) => setCollapsedGroups(prev => ({ ...prev, [key]: !prev[key] }));
 
     const showRoomColumn = !selectedRoomId || Array.isArray(selectedRoomId);
+    // HGVision không trả độ giống khuôn mặt ⇒ không có dữ liệu thì ẩn cả cột.
+    const showConfidence = allSorted.some(ev => (ev.similarity ?? ev.reliability ?? ev.confidence) != null);
 
     // Xuất đúng những gì đang lọc (ngày/phòng/hướng/trạng thái/cuộc họp/tìm kiếm), kèm tổng hợp theo người.
     const handleExport = async (format, extra = {}) => {
@@ -482,7 +488,7 @@ const RoomAccessLogs = () => {
                     { section: 'Ghi chú' },
                     ['Camera / Khu vực / Nhóm camera', 'Cho biết lượt ghi nhận do camera nào, thuộc khu vực và nhóm camera nào chụp được'],
                     ['Có thể còn trong phòng', 'Lượt vào/ra cuối cùng của người đó trong ngày là “Vào”'],
-                    ['Độ tin cậy', 'Độ giống khuôn mặt do AI trả về (%)'],
+                    ...(showConfidence ? [['Độ tin cậy', 'Độ giống khuôn mặt do AI trả về (%)']] : []),
                 ],
                 sheets: [
                     {
@@ -517,7 +523,7 @@ const RoomAccessLogs = () => {
                             { header: 'Phòng', key: 'room', width: 20 },
                             { header: 'Hướng', key: 'dir', width: 9, align: 'center' },
                             { header: 'Trạng thái nhận diện', key: 'status', width: 22 },
-                            { header: 'Độ tin cậy (%)', key: 'pct', width: 14, align: 'center' },
+                            ...(showConfidence ? [{ header: 'Độ tin cậy (%)', key: 'pct', width: 14, align: 'center' }] : []),
                             { header: 'Cuộc họp', key: 'meeting', width: 30 },
                             { header: 'Camera', key: 'camera', width: 26 },
                             { header: 'Mã camera', key: 'code', width: 18 },
@@ -636,11 +642,11 @@ const RoomAccessLogs = () => {
                         <span className="inline-flex items-center gap-1 font-semibold text-midnight-indigo"><Camera className="w-3 h-3 shrink-0 text-slate-400" />{cameraPlaceLabel(ev)}</span>
                     ) : <span className="text-slate-300">—</span>}
                 </td>
-                <td data-ui-text="secondary" className="px-6 py-4 text-center font-mono text-xs font-bold text-slate-500">{conf}</td>
+                {showConfidence && <td data-ui-text="secondary" className="px-6 py-4 text-center font-mono text-xs font-bold text-slate-500">{conf}</td>}
 
                 <td className="px-6 py-4 text-xs">
                     {meetingLabel
-                        ? <span className="text-midnight-indigo font-semibold">{meetingLabel}</span>
+                        ? <Link to={`/meetings/${ev.meetingId}`} title="Mở chi tiết cuộc họp" className="text-action-blue font-semibold hover:underline">{meetingLabel}</Link>
                         : <span className="text-slate-300">—</span>
                     }
                 </td>
@@ -691,7 +697,7 @@ const RoomAccessLogs = () => {
                 </td>
                 <td className="px-6 py-4 text-center text-slate-300">—</td>
                 <td className="px-6 py-4 text-center text-slate-300">—</td>
-                <td className="px-6 py-4 text-center text-slate-300">—</td>
+                {showConfidence && <td className="px-6 py-4 text-center text-slate-300">—</td>}
                 <td className="px-6 py-4 text-xs text-slate-400">Bấm để {collapsed ? 'mở' : 'thu gọn'}</td>
             </motion.tr>
         );
@@ -914,8 +920,8 @@ const RoomAccessLogs = () => {
                         <colgroup>
                             {/* Ngày, Giờ, Người, [Phòng], Hướng, Trạng thái, Ảnh, Camera, Độ tin cậy, Cuộc họp */}
                             {(showRoomColumn
-                                ? [9, 7, 16, 12, 7, 11, 7, 12, 8, 11]
-                                : [9, 8, 18, 8, 12, 8, 14, 9, 14]
+                                ? (showConfidence ? [9, 7, 16, 12, 7, 11, 7, 12, 8, 11] : [9, 7, 17, 12, 7, 11, 7, 14, 16])
+                                : (showConfidence ? [9, 8, 18, 8, 12, 8, 14, 9, 14] : [9, 8, 20, 8, 12, 8, 16, 19])
                             ).map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}
                         </colgroup>
                         <thead className="bg-cloud-mist/60 border-b border-platinum-tint">
@@ -928,7 +934,7 @@ const RoomAccessLogs = () => {
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider text-center">Trạng thái</th>
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider text-center">Ảnh</th>
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider">Camera</th>
-                                <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider text-center">Độ tin cậy</th>
+                                {showConfidence && <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider text-center">Độ tin cậy</th>}
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider">Cuộc họp</th>
                             </tr>
                         </thead>
@@ -949,13 +955,13 @@ const RoomAccessLogs = () => {
                                         <td className="px-6 py-4 text-center"><div className="h-6 bg-gray-200 rounded-full w-20 mx-auto" /></td>
                                         <td className="px-6 py-4 text-center"><div className="h-8 w-8 bg-gray-200 rounded mx-auto" /></td>
                                         <td className="px-6 py-4"><div className="h-3.5 bg-gray-200 rounded w-20" /></td>
-                                        <td className="px-6 py-4 text-center"><div className="h-3.5 bg-gray-200 rounded w-12 mx-auto" /></td>
+                                        {showConfidence && <td className="px-6 py-4 text-center"><div className="h-3.5 bg-gray-200 rounded w-12 mx-auto" /></td>}
                                         <td className="px-6 py-4"><div className="h-3.5 bg-gray-200 rounded w-24" /></td>
                                     </tr>
                                 ))
                             ) : pageGroups.length === 0 ? (
                                 <tr>
-                                    <td colSpan={showRoomColumn ? 10 : 9} className="px-6 py-16 text-center">
+                                    <td colSpan={(showRoomColumn ? 10 : 9) - (showConfidence ? 0 : 1)} className="px-6 py-16 text-center">
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="w-14 h-14 rounded-2xl bg-cloud-mist flex items-center justify-center">
                                                 <Users className="w-7 h-7 text-slate-blue" />

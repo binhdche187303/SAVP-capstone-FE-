@@ -287,6 +287,7 @@ const en = {
     "Từ ngày không hợp lệ": "Invalid start date",
     "Đến ngày không hợp lệ": "Invalid end date",
     "Đã ra cổng": "Exited via gate",
+    "Mở chi tiết cuộc họp": "Open meeting details",
 };
 
 export default en;
