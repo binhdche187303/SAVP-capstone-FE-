@@ -8,8 +8,9 @@ const MAX_SHOWN = 100;
  * Ô chọn một giá trị có gõ để lọc (không dấu, xếp khớp đầu lên trước). Dùng cho danh sách dài
  * (cán bộ, đơn vị, lớp…). options: [{ value, label }]; value '' = chưa chọn / "Tất cả".
  * resetAfterSelect: chọn xong xoá ô (kiểu "thêm người nhận").
+ * inlineList: danh sách nằm trong luồng trang (dùng trong modal có overflow-hidden để không bị cắt).
  */
-const SearchSelect = ({ id, value = '', options = [], onChange, placeholder = 'Gõ để tìm…', emptyLabel, resetAfterSelect = false, className = '', disabled = false }) => {
+const SearchSelect = ({ id, value = '', options = [], onChange, placeholder = 'Gõ để tìm…', emptyLabel, resetAfterSelect = false, inlineList = false, className = '', disabled = false }) => {
     const listId = useId();
     const boxRef = useRef(null);
     const [open, setOpen] = useState(false);
@@ -68,7 +69,7 @@ const SearchSelect = ({ id, value = '', options = [], onChange, placeholder = 'G
                 <ChevronDown className="h-4 w-4 pointer-events-none" aria-hidden="true" />
             </div>
             {open && (
-                <ul id={listId} role="listbox" className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-platinum-tint bg-white py-1 shadow-lg">
+                <ul id={listId} role="listbox" className={`${inlineList ? 'relative' : 'absolute z-50'} mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-platinum-tint bg-white py-1 shadow-lg`}>
                     {emptyLabel && !query && (
                         <li><button type="button" role="option" aria-selected={!value} onMouseDown={(e) => e.preventDefault()} onClick={() => pick('')}
                             className="block w-full px-3 py-1.5 text-left text-sm text-slate-blue hover:bg-cloud-mist">{emptyLabel}</button></li>

@@ -29,7 +29,7 @@ import {
     History,
     BarChart3,
     SlidersHorizontal,
-    Award
+    Award, CalendarCog
 } from 'lucide-react';
 
 import { BRAND_SHORT, BRAND_TAGLINE } from '../../../constants/brand';
@@ -55,6 +55,7 @@ const STATIC_NAVIGATION_ITEMS = [
         children: [
             { label: 'Người dùng', to: '/business-admin/users', icon: Users },
             { label: 'Phòng ban', to: '/business-admin/departments', icon: Briefcase },
+            { label: 'Vai trò lịch họp', to: '/business-admin/calendar-roles', icon: CalendarCog },
             { label: 'Danh sách định danh', to: '/business-admin/biometric-submissions', icon: Fingerprint },
         ],
     },

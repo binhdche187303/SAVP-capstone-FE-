@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { CalendarCog, Save, Trash2, Plus, CheckCircle, AlertCircle, Info, Building2, Crown, FileSignature, Pencil, X } from 'lucide-react';
 import { getCalendarRoles, updateCalendarRoles } from '../../service/businessAdminServices';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import SearchSelect from '../../components/common/SearchSelect';
 import { displayDepartmentCode } from '../../utils/departmentCode';
 
 const LEADERSHIP_TITLES = [
@@ -178,10 +179,13 @@ const CalendarRolesConfig = () => {
                         {kind === 'dept' && (
                             <div>
                                 <label className="block text-xs font-bold text-slate-600 mb-1.5">Đơn vị <span className="text-red-500">*</span></label>
-                                <select value={form.departmentId} onChange={(e) => setForm({ departmentId: e.target.value })} className={`${selectCls} ${modalError ? '!border-red-400' : ''}`}>
-                                    <option value="">-- Chọn đơn vị --</option>
-                                    {departments.map((d) => <option key={d.id} value={d.id}>{displayDepartmentCode(d.departmentCode) ? `${displayDepartmentCode(d.departmentCode)} — ` : ''}{d.departmentName}</option>)}
-                                </select>
+                                <SearchSelect
+                                    inlineList
+                                    value={form.departmentId}
+                                    onChange={(v) => setForm({ departmentId: v })}
+                                    placeholder="Gõ mã hoặc tên đơn vị…"
+                                    options={departments.map((d) => ({ value: d.id, label: `${displayDepartmentCode(d.departmentCode) ? `${displayDepartmentCode(d.departmentCode)} — ` : ''}${d.departmentName}` }))}
+                                />
                             </div>
                         )}
 
@@ -189,10 +193,13 @@ const CalendarRolesConfig = () => {
                             <div>
                                 <label className="block text-xs font-bold text-slate-600 mb-1.5">Tài khoản <span className="text-red-500">*</span></label>
                                 {isNew ? (
-                                    <select value={form.userId} onChange={(e) => setForm({ userId: e.target.value })} className={`${selectCls} ${modalError ? '!border-red-400' : ''}`}>
-                                        <option value="">-- Chọn tài khoản --</option>
-                                        {(kind === 'leader' ? leaderCandidates : clerkCandidates).map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
-                                    </select>
+                                    <SearchSelect
+                                        inlineList
+                                        value={form.userId}
+                                        onChange={(v) => setForm({ userId: v })}
+                                        placeholder="Gõ tên, email hoặc đơn vị cán bộ…"
+                                        options={(kind === 'leader' ? leaderCandidates : clerkCandidates).map((u) => ({ value: u.id, label: `${userLabel(u)}${u.email ? ` · ${u.email}` : ''}` }))}
+                                    />
                                 ) : (
                                     <div className="px-3 py-2 rounded-lg bg-cloud-mist/60 border border-platinum-tint">
                                         <p data-ui-text="primary" className="text-sm font-bold text-midnight-indigo">{picked?.fullName}</p>
@@ -295,7 +302,7 @@ const CalendarRolesConfig = () => {
                             <h3 className="text-sm font-bold text-midnight-indigo">Ban Giám hiệu</h3>
                             <span className="text-xs text-slate-400">({leaders.length})</span>
                         </div>
-                        <p className="text-xs text-slate-blue">Chỉ những người này được chọn làm chủ trì Lịch lãnh đạo trường. Bấm vào dòng để sửa.</p>
+                        <p className="text-xs text-slate-blue">Chỉ những người này được chọn làm chủ trì Lịch lãnh đạo trường. Tự đồng bộ theo chức vụ UEL (Hiệu trưởng, Phó Hiệu trưởng, Bí thư Đảng ủy); thay đổi tại đây sẽ được giữ, không bị đồng bộ ghi đè.</p>
                     </div>
                     {addBtn(() => openModal('leader', true, { userId: '', leadershipTitle: 'PHO_HIEU_TRUONG' }), 'Thêm thành viên')}
                 </div>
@@ -336,6 +343,9 @@ const CalendarRolesConfig = () => {
                                         <td className="py-2.5 text-slate-600">{u?.positionTitle || 'Chưa cung cấp'}</td>
                                         <td className="py-2.5">
                                             <span data-ui-text="badge" className="inline-flex px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">{titleLabel(l.leadershipTitle)}</span>
+                                            {u?.leadershipTitleSource === 'uel_api' && u?.leadershipTitle === l.leadershipTitle && (
+                                                <span className="ml-1.5 text-[11px] text-slate-400" title="Tự đồng bộ theo chức vụ trên hệ thống nhân sự UEL">Từ UEL</span>
+                                            )}
                                         </td>
                                         <td className="py-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                             <button onClick={() => openModal('leader', false, { ...l })} className={`${iconBtn} hover:text-action-blue`} title="Sửa">
