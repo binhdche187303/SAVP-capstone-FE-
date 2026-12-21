@@ -168,6 +168,8 @@ const DeviceManagement = () => {
     const [selectedRoomId, setSelectedRoomId] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(12);
+    // Khách yêu cầu: nút xem toàn bộ thiết bị trên một trang, khỏi lật nhiều trang.
+    const [showAll, setShowAll] = useState(false);
 
     // Form input states
     const [formData, setFormData] = useState({
@@ -294,7 +296,6 @@ const DeviceManagement = () => {
         const ip = formData.ipAddress.trim();
         if (!ip && formData.deviceType !== 'face_server') errors.ipAddress = 'Địa chỉ IP không được để trống';
         else if (ip && !validateIP(ip)) errors.ipAddress = 'Địa chỉ IP không đúng định dạng. Ví dụ: 192.168.1.10';
-        if (!isCreate && !String(formData.reason || '').trim()) errors.reason = 'Vui lòng nhập lý do thay đổi';
         setFieldErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -441,7 +442,8 @@ const DeviceManagement = () => {
                 ip_address: formData.ipAddress.trim() || undefined,
                 tags: [...new Set(parsedTags)],
                 served_room_ids: (formData.servedRoomIds || []).filter((id) => id && id !== selectedDevice.room_id),
-                reason: String(formData.reason || '').trim(),
+                // Ô lý do đã bỏ theo yêu cầu khách; BE vẫn bắt buộc reason cho nhật ký → gửi lý do mặc định.
+                reason: 'Cập nhật thông tin thiết bị',
             };
             const res = await updateDevice(selectedDevice.id, updatePayload);
             if (res?.success) {
@@ -838,7 +840,10 @@ const DeviceManagement = () => {
         status: { selected: selectedStatus, get: d => d.status },
         health: { selected: selectedHealth, get: d => d.health_status },
     });
-    const filteredDevices = devicesList.filter(device => {
+    // Sắp xếp theo tên thiết bị A–Z (tiếng Việt, số tự nhiên: Tầng 2 trước Tầng 10).
+    const sortedDevices = [...devicesList].sort((a, b) =>
+        String(a.device_name || a.device_code || '').localeCompare(String(b.device_name || b.device_code || ''), 'vi', { numeric: true, sensitivity: 'base' }));
+    const filteredDevices = sortedDevices.filter(device => {
         const matchSearch = matchDeviceSearch(device);
         const matchType = matchesFilter(selectedType, normalizeTypeBucket(device.device_type));
         const matchStatus = matchesFilter(selectedStatus, device.status);
@@ -849,7 +854,7 @@ const DeviceManagement = () => {
 
     const offlineDevices = devicesList.filter(d => d.status === 'offline');
     const totalPages = Math.ceil(filteredDevices.length / limit) || 1;
-    const paginatedDevices = filteredDevices.slice((page - 1) * limit, page * limit);
+    const paginatedDevices = showAll ? filteredDevices : filteredDevices.slice((page - 1) * limit, page * limit);
 
     // ?focus=<id> (từ Sơ đồ lắp đặt camera): nhảy tới trang chứa thiết bị, cuộn tới và highlight nhẹ.
     const [searchParams, setSearchParams] = useSearchParams();
@@ -862,8 +867,9 @@ const DeviceManagement = () => {
         if (!target) return;
         // Bỏ lọc để chắc chắn thiết bị nằm trong danh sách.
         setSearch(''); setSelectedType(''); setSelectedStatus(''); setSelectedRoomId(''); setSelectedHealth('');
-        setPage(Math.floor(devicesList.indexOf(target) / limit) + 1);
+        setPage(Math.floor(sortedDevices.indexOf(target) / limit) + 1);
         setHighlightId(target.id);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [focusId, devicesList, limit, setSearchParams]);
     useEffect(() => {
         if (!highlightId) return;
@@ -1028,6 +1034,12 @@ const DeviceManagement = () => {
                         <span data-ui-text="secondary" className="device-filter-count text-xs text-steel-gray font-semibold tabular-nums" role="status">
                             {filteredDevices.length} thiết bị
                         </span>
+                        {filteredDevices.length > limit && (
+                            <button type="button" onClick={() => { setShowAll(v => !v); setPage(1); }} aria-pressed={showAll}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${showAll ? 'bg-action-blue text-white border-action-blue' : 'bg-white text-slate-blue border-platinum-tint hover:bg-cloud-mist'}`}>
+                                {showAll ? 'Phân trang' : 'Xem tất cả'}
+                            </button>
+                        )}
                     </FilterBar>
 
                     {/* Sự cố đang mở: thiết bị đang mất kết nối */}
@@ -1339,7 +1351,7 @@ const DeviceManagement = () => {
 
                         </>
                     )}
-{<PaginationRegion legacyVisible={filteredDevices.length > limit}><PaginationFooter
+{!showAll && <PaginationRegion legacyVisible={filteredDevices.length > limit}><PaginationFooter
                                     currentPage={page}
                                     totalPages={totalPages}
                                     totalItems={filteredDevices.length}
@@ -1602,7 +1614,8 @@ const DeviceManagement = () => {
                                 <input type="text" value={formData.tagsText || ''} onChange={(e) => setField('tagsText', e.target.value)} placeholder="VD: Phòng họp 103, Hành lang" className="w-full px-3 py-2 border border-platinum-tint focus:border-action-blue rounded-xl text-sm focus:outline-none" />
                                 <p className="text-xs text-slate-blue mt-1">Tag chỉ là nhãn hiển thị/tìm kiếm, không dùng để điểm danh.</p>
                             </div>
-                            {['ip_camera', 'security_camera', 'room_camera', 'face_camera', 'anpr_camera'].includes(selectedDevice?.device_type) && (
+                            {/* Cùng danh sách loại BE cho gán khu vực (zones.service ZONE_ASSIGNABLE_DEVICE_TYPES). */}
+                            {['ip_camera', 'security_camera', 'door_camera', 'room_camera', 'anpr_camera', 'occupancy_sensor', 'face_server'].includes(selectedDevice?.device_type) && (
                             <div>
                                 <label htmlFor="device-edit-zone" className="block text-xs font-bold text-slate-blue uppercase mb-1">Khu vực giám sát</label>
                                 <SearchSelect
@@ -1649,14 +1662,6 @@ const DeviceManagement = () => {
                                 />
                             </div>
                             )}
-                            <div>
-                                <label htmlFor="device-edit-reason" className="block text-xs font-bold text-slate-blue uppercase mb-1">Lý do thay đổi <span className="text-red-500">*</span></label>
-                                <textarea id="device-edit-reason" value={formData.reason || ''} maxLength={1000} rows={3}
-                                    onChange={e => setField('reason', e.target.value)} placeholder="Nhập lý do cập nhật thiết bị..."
-                                    aria-invalid={!!fieldErrors.reason}
-                                    className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none ${fieldErrors.reason ? 'border-red-500' : 'border-platinum-tint focus:border-action-blue'}`} />
-                                <FieldError msg={fieldErrors.reason} />
-                            </div>
                             <div className="pt-4 flex justify-end gap-3 border-t border-platinum-tint mt-4">
                                 <button type="button" onClick={() => setIsEditModalOpen(false)} className="px-4 py-2 border border-platinum-tint text-slate-blue hover:bg-cloud-mist rounded-xl text-sm font-semibold transition-colors">Hủy</button>
                                 <button type="submit" disabled={submitting} className="px-4 py-2 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-sm font-semibold shadow-sm transition-colors">{submitting ? 'Đang lưu...' : 'Lưu thay đổi'}</button>

@@ -247,7 +247,7 @@ test('gõ một chữ tự lọc tên/mã phòng, không khớp chữ và trong 
 });
 
 
-test('sửa mọi trường thiết bị yêu cầu lý do trước khi gửi và giữ nguyên id', async () => {
+test('sửa mọi trường thiết bị không cần nhập lý do, gửi lý do mặc định và giữ nguyên id', async () => {
     getDevices.mockResolvedValue({ success: true, data: [{ id: 'camera-1', device_code: 'HT-1', device_name: 'Camera hội trường', device_type: 'ip_camera', ip_address: '10.43.31.238', status: 'offline', metadata_json: { tags: ['Hội trường'] } }] });
     updateDevice.mockResolvedValue({ success: true });
     render(<MemoryRouter><DeviceManagement /></MemoryRouter>);
@@ -257,26 +257,22 @@ test('sửa mọi trường thiết bị yêu cầu lý do trước khi gửi v�
     fireEvent.change(screen.getByPlaceholderText('Ví dụ: Camera chính Phòng 101'), { target: { value: 'Camera hội trường mới' } });
     fireEvent.change(screen.getByPlaceholderText('192.168.1.50'), { target: { value: '10.43.31.239' } });
     fireEvent.change(screen.getByPlaceholderText('VD: Phòng họp 103, Hành lang'), { target: { value: 'Hội trường, Hành lang' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
-    expect(screen.getByText('Vui lòng nhập lý do thay đổi')).toBeInTheDocument();
-    expect(updateDevice).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText(/Lý do thay đổi/), { target: { value: '  Hiệu chỉnh thông tin lắp đặt  ' } });
+    expect(screen.queryByLabelText(/Lý do thay đổi/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() => expect(updateDevice).toHaveBeenCalledWith('camera-1', {
         device_code: 'HT-NEW', device_type: 'security_camera', device_name: 'Camera hội trường mới', ip_address: '10.43.31.239',
-        tags: ['Hội trường', 'Hành lang'], served_room_ids: [], reason: 'Hiệu chỉnh thông tin lắp đặt',
+        tags: ['Hội trường', 'Hành lang'], served_room_ids: [], reason: 'Cập nhật thông tin thiết bị',
     }));
     await waitFor(() => expect(screen.queryByText('Cấu hình thông tin thiết bị')).not.toBeInTheDocument());
 });
 
-test('lỗi lưu thiết bị hiện trong modal và giữ lý do đã nhập', async () => {
+test('lỗi lưu thiết bị hiện trong modal và giữ dữ liệu đã nhập', async () => {
     getDevices.mockResolvedValue({ success: true, data: [{ id: 'camera-1', device_code: 'HT-1', device_name: 'Camera hội trường', device_type: 'ip_camera', ip_address: '10.43.31.238', status: 'offline' }] });
     updateDevice.mockRejectedValue(new Error('Mã thiết bị đã tồn tại.'));
     render(<MemoryRouter><DeviceManagement /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'Chỉnh sửa thiết bị' }));
     fireEvent.change(screen.getByLabelText(/Mã thiết bị/), { target: { value: 'HT-2' } });
-    fireEvent.change(screen.getByLabelText(/Lý do thay đổi/), { target: { value: 'Sửa nhầm mã' } });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Mã thiết bị đã tồn tại.');
-    expect(screen.getByLabelText(/Lý do thay đổi/)).toHaveValue('Sửa nhầm mã');
+    expect(screen.getByLabelText(/Mã thiết bị/)).toHaveValue('HT-2');
 });
