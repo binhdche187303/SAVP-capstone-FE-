@@ -8,7 +8,7 @@ import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import './DeviceManagement.css';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { Activity, Cpu, Film,  PowerOff, Wifi, WifiOff, Wrench } from 'lucide-react';
+import { Activity, ChevronDown, Cpu, Film, Loader2, PowerOff, Wifi, WifiOff, Wrench } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -32,7 +32,7 @@ import {
     configureFaceTerminal,
 } from '../../service/sysAdminServices';
 import { getZones, assignDeviceToZone, removeDeviceFromZone } from '../../service/zoneServices';
-import { createHgCamera } from '../../service/hgvisionService';
+import { createHgCamera, getHgCameraStreamConfig } from '../../service/hgvisionService';
 import { addCameraGroupDevices, getCameraGroups } from '../../service/cameraGroupServices';
 import { CAMERA_TYPES as HG_CAMERA_TYPES } from '../../mocks/cameraMock';
 
@@ -113,6 +113,9 @@ const DeviceManagement = () => {
     // FE-5: RTSP Config Modal
     const [isRtspModalOpen, setIsRtspModalOpen] = useState(false);
     const [rtspDeviceId, setRtspDeviceId] = useState(null);
+    // Nguồn cấu hình đang hiển thị: saved (đã lưu ở SAVP) | hgvision | device (chỉ IP) | loading | none.
+    const [rtspSource, setRtspSource] = useState('none');
+    const [rtspPwdSaved, setRtspPwdSaved] = useState(false);
     const [rtspConfig, setRtspConfig] = useState({
         rtsp_protocol: 'rtsp',
         rtsp_host: '',
@@ -170,6 +173,11 @@ const DeviceManagement = () => {
     const [limit, setLimit] = useState(12);
     // Khách yêu cầu: nút xem toàn bộ thiết bị trên một trang, khỏi lật nhiều trang.
     const [showAll, setShowAll] = useState(false);
+    // Hàng trăm camera: dạng bảng gọn để rà nhanh; khung "mất kết nối" thu gọn được. Nhớ lựa chọn trên máy.
+    const [viewMode, setViewMode] = useState(() => localStorage.getItem('devices.viewMode') === 'table' ? 'table' : 'cards');
+    const [offlineCollapsed, setOfflineCollapsed] = useState(() => localStorage.getItem('devices.offlineCollapsed') === '1');
+    const changeViewMode = (mode) => { setViewMode(mode); localStorage.setItem('devices.viewMode', mode); };
+    const toggleOfflineCollapsed = () => setOfflineCollapsed((v) => { localStorage.setItem('devices.offlineCollapsed', v ? '0' : '1'); return !v; });
 
     // Form input states
     const [formData, setFormData] = useState({
@@ -654,6 +662,52 @@ const DeviceManagement = () => {
     };
 
     // FE-5: RTSP Config handler
+    // Mở form luôn hiện cấu hình hiện có: đã lưu ở SAVP → dùng; chưa có → lấy URL luồng bên HGVision
+    // (không kèm mật khẩu); không có nữa → điền sẵn IP thiết bị.
+    const openRtspModal = (device) => {
+        const saved = device.metadata_json?.rtsp_config;
+        const hasSaved = !!saved?.rtsp_host;
+        setRtspDeviceId(device.id);
+        setFieldErrors({});
+        setRtspPwdSaved(hasSaved && !!saved.rtsp_password_configured);
+        setRtspConfig({
+            rtsp_protocol: (hasSaved && saved.rtsp_protocol) || 'rtsp',
+            rtsp_host: (hasSaved ? saved.rtsp_host : device.ip_address) || '',
+            rtsp_port: hasSaved && saved.rtsp_port ? String(saved.rtsp_port) : '',
+            rtsp_path: (hasSaved && saved.rtsp_path) || '/',
+            rtsp_username: (hasSaved && saved.rtsp_username) || '',
+            rtsp_password: ''
+        });
+        setIsRtspModalOpen(true);
+        const hgName = device.metadata_json?.camera_name;
+        if (hasSaved) { setRtspSource('saved'); return; }
+        if (!hgName) { setRtspSource(device.ip_address ? 'device' : 'none'); return; }
+        setRtspSource('loading');
+        getHgCameraStreamConfig(hgName)
+            .then((res) => {
+                const cfg = res?.data;
+                if (!cfg?.rtsp_host) { setRtspSource(device.ip_address ? 'device' : 'none'); return; }
+                setRtspConfig((cur) => ({
+                    ...cur,
+                    rtsp_protocol: cfg.rtsp_protocol || 'rtsp',
+                    rtsp_host: cfg.rtsp_host,
+                    rtsp_port: cfg.rtsp_port ? String(cfg.rtsp_port) : '',
+                    rtsp_path: cfg.rtsp_path || '/',
+                    rtsp_username: cfg.rtsp_username || '',
+                }));
+                setRtspSource(cfg.password_configured ? 'hgvision-pwd' : 'hgvision');
+            })
+            .catch(() => setRtspSource(device.ip_address ? 'device' : 'none'));
+    };
+
+    const RTSP_SOURCE_NOTE = {
+        saved: 'Đang hiển thị cấu hình đã lưu.',
+        hgvision: 'Chưa lưu ở hệ thống — đang hiển thị cấu hình luồng lấy từ HGVision.',
+        'hgvision-pwd': 'Chưa lưu ở hệ thống — đang hiển thị cấu hình luồng lấy từ HGVision. Camera có mật khẩu: nhập lại mật khẩu trước khi lưu.',
+        device: 'Chưa có cấu hình luồng — đã điền sẵn IP của thiết bị.',
+        loading: 'Đang tải cấu hình hiện có...',
+    };
+
     const handleRtspConfig = async (e) => {
         e.preventDefault();
         if (!rtspDeviceId) return;
@@ -830,6 +884,7 @@ const DeviceManagement = () => {
         return (device.device_code || '').toLowerCase().includes(q) ||
             (device.device_name || '').toLowerCase().includes(q) ||
             (device.ip_address || '').includes(search.trim()) ||
+            String(device.metadata_json?.camera_name || '').toLowerCase().includes(q) ||
             tags.some(t => String(t).toLowerCase().includes(q)) ||
             deviceRoomIds(device).some(id => roomNameOf(id).toLowerCase().includes(q));
     };
@@ -1040,20 +1095,38 @@ const DeviceManagement = () => {
                                 {showAll ? 'Phân trang' : 'Xem tất cả'}
                             </button>
                         )}
+                        <div className="inline-flex rounded-xl border border-platinum-tint overflow-hidden" role="group" aria-label="Kiểu hiển thị">
+                            {[['cards', 'Dạng thẻ'], ['table', 'Dạng bảng']].map(([mode, label]) => (
+                                <button key={mode} type="button" onClick={() => changeViewMode(mode)} aria-pressed={viewMode === mode}
+                                    className={`px-3 py-1.5 text-xs font-semibold transition-colors ${viewMode === mode ? 'bg-action-blue text-white' : 'bg-white text-slate-blue hover:bg-cloud-mist'}`}>
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
                     </FilterBar>
 
                     {/* Sự cố đang mở: thiết bị đang mất kết nối */}
                     {offlineDevices.length > 0 && (
                         <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
-                            <div className="flex items-center justify-between gap-3 mb-2">
-                                <p className="text-sm font-bold text-red-700">
+                            <div className={`flex items-center justify-between gap-3 ${offlineCollapsed ? '' : 'mb-2'}`}>
+                                <button type="button" onClick={toggleOfflineCollapsed} aria-expanded={!offlineCollapsed}
+                                    className="inline-flex items-center gap-1.5 text-sm font-bold text-red-700 hover:underline">
+                                    <ChevronDown className={`w-4 h-4 transition-transform ${offlineCollapsed ? '-rotate-90' : ''}`} />
                                     ⚠ {offlineDevices.length} thiết bị đang mất kết nối
-                                </p>
-                                <Link to="/system-admin/security-alerts" className="text-xs font-semibold text-red-700 hover:underline">
-                                    Xem cảnh báo
-                                </Link>
+                                </button>
+                                <span className="flex items-center gap-3">
+                                    <button type="button" onClick={() => filterByStatusCard('offline')} className="text-xs font-semibold text-red-700 hover:underline">
+                                        Lọc danh sách
+                                    </button>
+                                    <Link to="/system-admin/security-alerts" className="text-xs font-semibold text-red-700 hover:underline">
+                                        Xem cảnh báo
+                                    </Link>
+                                    <button type="button" onClick={toggleOfflineCollapsed} className="text-xs font-semibold text-red-700 hover:underline">
+                                        {offlineCollapsed ? 'Mở rộng' : 'Thu gọn'}
+                                    </button>
+                                </span>
                             </div>
-                            <PaginatedCollection items={offlineDevices} itemLabel="thiết bị" paginationTone="danger" initialPageSize={5}>
+                            {!offlineCollapsed && <PaginatedCollection items={offlineDevices} itemLabel="thiết bị" paginationTone="danger" initialPageSize={5}>
 {(camaiPageItems, camaiStartIndex) => (
 <ul className="divide-y divide-red-100">
                                 {camaiPageItems.map((camaiRecord, camaiIndex) => (d => (
@@ -1076,7 +1149,7 @@ const DeviceManagement = () => {
                                 ))(camaiRecord, camaiStartIndex + camaiIndex, (offlineDevices)))}
                             </ul>
 )}
-</PaginatedCollection>
+</PaginatedCollection>}
 
                         </div>
                     )}
@@ -1092,7 +1165,61 @@ const DeviceManagement = () => {
                         </div>
                     ) : (
                         <>
-                            {/* Card grid */}
+                            {viewMode === 'table' ? (
+                                <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-x-auto">
+                                    <table className="w-full text-sm">
+                                        <thead className="bg-cloud-mist/60 text-[11px] uppercase text-slate-blue">
+                                            <tr>
+                                                <th className="px-4 py-2.5 text-left font-bold">Thiết bị</th>
+                                                <th className="px-4 py-2.5 text-left font-bold">Phòng / thẻ</th>
+                                                <th className="px-4 py-2.5 text-left font-bold">IP</th>
+                                                <th className="px-4 py-2.5 text-left font-bold">Trạng thái</th>
+                                                <th className="px-4 py-2.5 text-left font-bold">Hoạt động lần cuối</th>
+                                                <th className="px-4 py-2.5 text-right font-bold">Thao tác</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-platinum-tint">
+                                            {paginatedDevices.map(device => {
+                                                const health = HEALTH_CONFIG[device.health_status] || HEALTH_CONFIG.unknown;
+                                                const place = [...deviceRoomIds(device).map(roomNameOf).filter(Boolean),
+                                                    ...(Array.isArray(device.metadata_json?.tags) ? device.metadata_json.tags : [])];
+                                                const statusCls = device.status === 'online' ? 'text-green-600' : device.status === 'disabled' ? 'text-gray-400' : device.status === 'maintenance' ? 'text-amber-600' : 'text-red-500';
+                                                const statusLabel = device.status === 'online' ? 'Online' : device.status === 'disabled' ? 'Vô hiệu' : device.status === 'maintenance' ? 'Bảo trì' : 'Offline';
+                                                return (
+                                                    <tr key={device.id} id={`device-card-${device.id}`} className={`hover:bg-cloud-mist/40 ${highlightId === device.id ? 'bg-blue-50/60' : ''}`}>
+                                                        <td className="px-4 py-2.5">
+                                                            <p className="font-semibold text-midnight-indigo">{device.device_name}</p>
+                                                            <p data-ui-text="code" className="text-[10px] font-mono text-steel-gray">{device.device_code}</p>
+                                                        </td>
+                                                        <td className="px-4 py-2.5 text-xs text-slate-blue max-w-[16rem]"><span className="line-clamp-2">{place.join(' · ') || '—'}</span></td>
+                                                        <td className="px-4 py-2.5 font-mono text-xs text-slate-blue">{device.ip_address || '—'}</td>
+                                                        <td className="px-4 py-2.5">
+                                                            <span className={`text-xs font-bold ${statusCls}`}>{statusLabel}</span>
+                                                            <span data-ui-text="badge" className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold ${health.cls}`}>{health.label}</span>
+                                                        </td>
+                                                        <td className="px-4 py-2.5 text-xs text-slate-blue whitespace-nowrap">{timeAgo(device.last_seen_at, now)}</td>
+                                                        <td className="px-4 py-2.5">
+                                                            <div className="flex items-center justify-end gap-1">
+                                                                {(CAMERA_TYPES.includes(device.device_type) || device.device_type === 'face_server') && (
+                                                                    <button type="button" onClick={() => handleCheckAvailability(device)} disabled={!!checkingDeviceId}
+                                                                        className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-blue hover:bg-cloud-mist disabled:opacity-50">
+                                                                        {checkingDeviceId === device.id ? 'Đang kiểm tra…' : 'Ping'}
+                                                                    </button>
+                                                                )}
+                                                                <button type="button" onClick={() => setHistoryDevice(device)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-blue hover:bg-cloud-mist">Lịch sử</button>
+                                                                {CAMERA_TYPES.includes(device.device_type) && (
+                                                                    <button type="button" onClick={() => openRtspModal(device)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-blue hover:bg-cloud-mist">Luồng</button>
+                                                                )}
+                                                                <button type="button" onClick={() => openEditModal(device)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-action-blue hover:bg-blue-50">Sửa</button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                                 {paginatedDevices.map(device => {
                                     const cfg = DEVICE_CONFIG[device.device_type] || DEVICE_CFG_DEFAULT;
@@ -1295,20 +1422,7 @@ const DeviceManagement = () => {
                                                                 <Film className="w-4 h-4" />
                                                             </Link>
                                                             <button
-                                                                onClick={() => {
-                                                                    const saved = device.metadata_json?.rtsp_config || {};
-                                                                    setRtspDeviceId(device.id);
-                                                                    setRtspConfig({
-                                                                        rtsp_protocol: saved.rtsp_protocol || 'rtsp',
-                                                                        rtsp_host: saved.rtsp_host || '',
-                                                                        rtsp_port: saved.rtsp_port ? String(saved.rtsp_port) : '',
-                                                                        rtsp_path: saved.rtsp_path || '/',
-                                                                        rtsp_username: saved.rtsp_username || '',
-                                                                        rtsp_password: ''
-                                                                    });
-                                                                    setFieldErrors({});
-                                                                    setIsRtspModalOpen(true);
-                                                                }}
+                                                                onClick={() => openRtspModal(device)}
                                                                 data-tip="Cấu hình luồng RTSP (địa chỉ, cổng, tài khoản)" aria-label="Cấu hình luồng RTSP (địa chỉ, cổng, tài khoản)"
                                                                 className="p-2 rounded-lg text-steel-gray hover:text-purple-600 hover:bg-purple-50 transition-colors"
                                                             >
@@ -1346,6 +1460,7 @@ const DeviceManagement = () => {
                                     );
                                 })}
                             </div>
+                            )}
 
                             {/* Pagination */}
 
@@ -1770,7 +1885,13 @@ const DeviceManagement = () => {
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                             </button>
                         </div>
-                        <form onSubmit={handleRtspConfig} noValidate className="p-6 space-y-4">
+                        <form onSubmit={handleRtspConfig} noValidate autoComplete="off" className="p-6 space-y-4">
+                            {RTSP_SOURCE_NOTE[rtspSource] && (
+                                <p className={`text-xs rounded-lg px-3 py-2 ${rtspSource === 'hgvision-pwd' ? 'bg-amber-50 text-amber-700' : 'bg-cloud-mist text-slate-blue'}`}>
+                                    {rtspSource === 'loading' && <Loader2 className="inline w-3.5 h-3.5 mr-1 animate-spin" />}
+                                    {RTSP_SOURCE_NOTE[rtspSource]}
+                                </p>
+                            )}
                             <div className="grid grid-cols-3 gap-3">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Protocol</label>
@@ -1801,11 +1922,11 @@ const DeviceManagement = () => {
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Username</label>
-                                    <input type="text" value={rtspConfig.rtsp_username} onChange={(e) => setRtspConfig({...rtspConfig, rtsp_username: e.target.value})} placeholder="admin" className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue" />
+                                    <input type="text" name="rtsp-username" autoComplete="off" value={rtspConfig.rtsp_username} onChange={(e) => setRtspConfig({...rtspConfig, rtsp_username: e.target.value})} placeholder="admin" className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Password</label>
-                                    <input type="password" value={rtspConfig.rtsp_password} onChange={(e) => setRtspConfig({...rtspConfig, rtsp_password: e.target.value})} placeholder="••••••••" className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue" />
+                                    <input type="password" name="rtsp-password" autoComplete="new-password" value={rtspConfig.rtsp_password} onChange={(e) => setRtspConfig({...rtspConfig, rtsp_password: e.target.value})} placeholder={rtspPwdSaved ? 'Đã lưu mật khẩu' : '••••••••'} className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue" />
                                     <p data-ui-text="secondary" className="text-[10px] text-slate-blue mt-1">Bỏ trống nếu không đổi mật khẩu.</p>
                                 </div>
                             </div>

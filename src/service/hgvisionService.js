@@ -8,6 +8,10 @@ import { getApiBaseUrl } from '../utils/backendResolver';
 /** GET /hgvision/cameras — danh sách camera + tình trạng + liveUrl. meta: {total, online} */
 export const getHgCameras = (options = {}) => get('/hgvision/cameras', { skipToast: true, ...options });
 
+/** GET /hgvision/cameras/:name/stream-config — cấu hình luồng RTSP hiện có (không kèm mật khẩu). */
+export const getHgCameraStreamConfig = (name, options = {}) =>
+    get(`/hgvision/cameras/${encodeURIComponent(name)}/stream-config`, { skipToast: true, ...options });
+
 /** GET /hgvision/cameras/:name/health — tình trạng chi tiết 1 camera. */
 export const getHgCameraHealth = (name, options = {}) =>
     get(`/hgvision/cameras/${encodeURIComponent(name)}/health`, { skipToast: true, ...options });
