@@ -5,6 +5,7 @@ import { Bell, ShieldAlert, BellRing } from 'lucide-react';
 import { getNotifications } from '../../service/sysAdminServices';
 import { getSecurityAlerts } from '../../service/securityAlertService';
 import NoShowInlineAction from './NoShowInlineAction';
+import ExcuseNotificationLink from './ExcuseNotificationLink';
 
 import { subscribeToNotificationUpdates } from '../../utils/socket';
 import { emitNotificationBanner } from '../../utils/notificationBanner';
@@ -65,7 +66,8 @@ const NotificationBell = ({
     // EMPLOYEE không có permission security_alert.read (đúng thiết kế BE, xem Plan.md mục 1)
     // — gọi /security-alerts ở role này chỉ gây 403 vô ích, nên bỏ qua hẳn lời gọi.
     // Kiểm cả quyền: SA tắt security_alert.read trong Bảng phân quyền thì chuông không gọi API nữa.
-    const canReadSecurityAlerts = !['/employee', '/teacher', '/student', '/guard'].includes(basePath)
+    // Trưởng đơn vị (/manager) không theo dõi cảnh báo an ninh.
+    const canReadSecurityAlerts = !['/employee', '/teacher', '/student', '/guard', '/manager'].includes(basePath)
         && hasPermission('security_alert.read');
 
     const fetchFeed = useCallback(async () => {
@@ -266,6 +268,7 @@ const NotificationBell = ({
                                             )}
                                         </p>
                                         <NoShowInlineAction item={item} />
+                                        <ExcuseNotificationLink item={item} onNavigate={() => setIsOpen(false)} />
                                     </div>
                                 </div>
                             ))

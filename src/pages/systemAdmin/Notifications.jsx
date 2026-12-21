@@ -7,6 +7,7 @@ import ReportActions from '../../components/common/ReportActions';
 import { AlertTriangle, Bell, Calendar, Camera, Car, CheckCircle, CheckSquare, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Info, Layers, List, RefreshCw,  Search, Users } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import ExcuseNotificationLink from '../../components/common/ExcuseNotificationLink';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     getNotifications,
@@ -203,6 +204,7 @@ const NotificationItem = ({ noti, onMarkRead }) => {
                     )}
                     {/* [Fix 2026-08-21, Bug 2] Cùng component NoShowInlineAction với NotificationBell.jsx. */}
                     <NoShowInlineAction item={noti} />
+                    <ExcuseNotificationLink item={noti} />
                     {noti.payloadJson?.conflictDetails?.length > 0 && (
                         <div data-ui-text="secondary" className="bg-rose-50 border border-rose-100 rounded-lg px-2.5 py-2 text-[11px] text-rose-800 space-y-1 mt-1">
                             <p className="font-semibold">Xung đột với:</p>

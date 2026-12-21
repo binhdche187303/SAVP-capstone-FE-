@@ -461,7 +461,8 @@ const ManagerHomePage = () => {
             } catch {
                 // silent
             }
-            fetchPendingRequests();
+            // Tắt duyệt lịch họp ⇒ không gọi danh sách yêu cầu (không hiển thị ở đâu).
+            if (MEETING_APPROVALS_ENABLED) fetchPendingRequests();
         };
         loadContext();
     }, [fetchPendingRequests]);

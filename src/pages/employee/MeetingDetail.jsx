@@ -177,8 +177,18 @@ const EmployeeMeetingDetail = () => {
     const [audioPage, setAudioPage] = useState(1);
     const [audioItemsPerPage, setAudioItemsPerPage] = useState(10);
     const [searchParams] = useSearchParams();
-    const initialTab = searchParams.get('tab') || 'transcript';
+    // ?focus=attendance (link từ thông báo lý do) ⇒ mở thẳng mục điểm danh.
+    const focusAttendance = searchParams.get('focus') === 'attendance';
+    const initialTab = focusAttendance ? 'attendance' : (searchParams.get('tab') || 'transcript');
     const [activeRightTab, setActiveRightTab] = useState(initialTab);
+    useEffect(() => {
+        if (!focusAttendance || !meeting) return undefined;
+        const t = setTimeout(() => {
+            const el = document.getElementById('meeting-attendance') || document.getElementById('meeting-attendance-tabs');
+            el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 300);
+        return () => clearTimeout(t);
+    }, [focusAttendance, meeting]);
     const [presenceData, setPresenceData] = useState(null);
     const [presenceLoading, setPresenceLoading] = useState(false);
     const [presenceError, setPresenceError] = useState(null);
@@ -1556,12 +1566,12 @@ const EmployeeMeetingDetail = () => {
                 {/* Bottom: Media & Recording & Transcript */}
                 {/* Tắt tính năng ghi hình / biên bản → vẫn hiện điểm danh (để thành viên gửi lý do, chủ trì duyệt). */}
                 {hideMeetingMedia && showAttendance && meeting.attendanceEnabled !== false && (
-                    <div className="w-full space-y-3 mt-6">
+                    <div id="meeting-attendance" className="w-full space-y-3 mt-6 scroll-mt-4">
                         <h3 className="text-sm font-bold text-midnight-indigo">Tình trạng điểm danh</h3>
                         <MeetingAttendanceBoard meetingId={meeting.id} />
                     </div>
                 )}
-                {!hideMeetingMedia && <div className="w-full space-y-4 mt-6">
+                {!hideMeetingMedia && <div id="meeting-attendance-tabs" className="w-full space-y-4 mt-6 scroll-mt-4">
                     {/* Tabs cho Right Panel */}
                     <div className="flex border-b border-platinum-tint bg-white rounded-t-2xl px-2 pt-2 overflow-x-auto [scrollbar-width:none]">
                         <button

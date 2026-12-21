@@ -168,11 +168,11 @@ const MeetingAttendanceBoard = ({ meetingId }) => {
         const { mode, item, text, approve } = excuseModal;
         const value = (text || '').trim();
         if (mode === 'submit' && value.length < 5) {
-            setError('Lý do phải có ít nhất 5 ký tự.');
+            setExcuseModal({ ...excuseModal, error: 'Lý do phải có ít nhất 5 ký tự.' });
             return;
         }
         if (mode === 'review' && !approve && value.length < 3) {
-            setError('Vui lòng nhập lý do từ chối.');
+            setExcuseModal({ ...excuseModal, error: 'Vui lòng nhập lý do từ chối (ít nhất 3 ký tự).' });
             return;
         }
         setIsSaving(true);
@@ -185,11 +185,15 @@ const MeetingAttendanceBoard = ({ meetingId }) => {
             setExcuseModal(null);
             fetchAttendance();
         } catch (err) {
-            setError(err.message || 'Có lỗi xảy ra.');
+            // Hiện lỗi ngay trong modal (lỗi ở trang bị lớp phủ modal che mất).
+            setExcuseModal((m) => (m ? { ...m, error: err.message || 'Có lỗi xảy ra.' } : m));
         } finally {
             setIsSaving(false);
         }
     };
+
+    const excuseMinLength = excuseModal?.mode === 'submit' ? 5 : excuseModal && !excuseModal.approve ? 3 : 0;
+    const excuseTooShort = (excuseModal?.text || '').trim().length < excuseMinLength;
 
     const handleInvalidate = async () => {
         setIsSaving(true);
@@ -623,10 +627,14 @@ const MeetingAttendanceBoard = ({ meetingId }) => {
                                             rows={4}
                                             maxLength={1000}
                                             value={excuseModal.text}
-                                            onChange={(e) => setExcuseModal({ ...excuseModal, text: e.target.value })}
+                                            onChange={(e) => setExcuseModal({ ...excuseModal, text: e.target.value, error: null })}
+                                            placeholder={excuseModal.mode === 'submit' ? 'Tối thiểu 5 ký tự' : 'Nêu lý do từ chối để người gửi biết (tối thiểu 3 ký tự)'}
                                             className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue text-midnight-indigo"
                                         />
                                     </div>
+                                )}
+                                {excuseModal.error && (
+                                    <p role="alert" className="text-xs font-semibold text-rose-600">{excuseModal.error}</p>
                                 )}
                                 <div className="flex justify-end gap-2 pt-2">
                                     <button
@@ -638,10 +646,10 @@ const MeetingAttendanceBoard = ({ meetingId }) => {
                                     </button>
                                     <button
                                         onClick={handleExcuse}
-                                        className={`px-4 py-2 text-white rounded-xl text-xs font-bold transition-colors ${
+                                        className={`px-4 py-2 text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                                             excuseModal.mode === 'review' && !excuseModal.approve ? 'bg-rose-600 hover:bg-rose-700' : 'bg-action-blue hover:bg-glacier-blue'
                                         }`}
-                                        disabled={isSaving}
+                                        disabled={isSaving || excuseTooShort}
                                     >
                                         {isSaving ? 'Đang gửi...' : excuseModal.mode === 'submit' ? 'Gửi lý do' : excuseModal.approve ? 'Xác nhận duyệt' : 'Xác nhận từ chối'}
                                     </button>
