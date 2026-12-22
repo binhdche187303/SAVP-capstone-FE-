@@ -97,6 +97,8 @@ const DepartmentManagement = () => {
     const [membersTotalCount, setMembersTotalCount] = useState(0);
     // 'staff' | 'student' — SV được gắn vào khoa nên tách riêng, mặc định xem cán bộ.
     const [memberType, setMemberType] = useState('staff');
+    // Mặc định chỉ người thuộc ĐÚNG đơn vị (khớp số đếm cán bộ/SV); bật để xem cả đơn vị con.
+    const [includeChildren, setIncludeChildren] = useState(false);
     const [roles, setRoles] = useState([]);
     const assignableRoles = roles.filter((r) => !ADMIN_ROLE_CODES.includes(roleCodeOf(r)));
     const editRoleIdsOrigRef = useRef([]);
@@ -189,6 +191,7 @@ const DepartmentManagement = () => {
 
     const deptTree = useMemo(() => buildDepartmentTree(departmentsList), [departmentsList]);
     const deptTotals = useMemo(() => subtreeTotals(deptTree), [deptTree]);
+    const selectedTotal = selectedDept ? deptTotals.get(selectedDept.id) : null;
     // Chưa bấm mở/thu gọn lần nào: mở sẵn cấp gốc (vd Trường → thấy các Khoa, Phòng).
     const openIds = useMemo(
         () => expanded ?? new Set(deptTree.roots.filter((r) => deptTree.childrenOf.has(r.id)).map((r) => r.id)),
@@ -226,13 +229,14 @@ const DepartmentManagement = () => {
     }, [fetchDepartments, fetchAllActiveDepartments]);
 
     // Fetch members belonging to a department with pagination
-    const fetchDepartmentMembers = useCallback(async (deptId, pageNum = 1, pageLimit = membersLimit, type = memberType) => {
+    const fetchDepartmentMembers = useCallback(async (deptId, pageNum = 1, pageLimit = membersLimit, type = memberType, withChildren = includeChildren) => {
         setMembersLoading(true);
         try {
             // GET /users (autocomplete) bỏ qua departmentId ⇒ phải dùng /users/manage.
             const res = await getUsersForManagement({
                 departmentId: deptId,
                 accountType: type,
+                ...(withChildren ? {} : { directOnly: 'true' }),
                 page: pageNum,
                 limit: pageLimit
             });
@@ -250,14 +254,15 @@ const DepartmentManagement = () => {
         } finally {
             setMembersLoading(false);
         }
-    }, [membersLimit, memberType]);
+    }, [membersLimit, memberType, includeChildren]);
 
     const handleViewMembers = (dept) => {
         setSelectedDept(dept);
         setMembersPage(1);
         setMemberType('staff');
+        setIncludeChildren(false);
         setIsMembersModalOpen(true);
-        fetchDepartmentMembers(dept.id, 1, membersLimit, 'staff');
+        fetchDepartmentMembers(dept.id, 1, membersLimit, 'staff', false);
     };
 
     // Auto-hide messages
@@ -1065,10 +1070,10 @@ const DepartmentManagement = () => {
                                 </button>
                             </div>
                         </div>
-                        <div className="px-6 pt-4 flex gap-2">
+                        <div className="px-6 pt-4 flex flex-wrap items-center gap-2">
                             {[
-                                ['staff', `Cán bộ (${selectedDept.staffCount ?? 0})`],
-                                ['student', `Sinh viên (${selectedDept.studentCount ?? 0})`],
+                                ['staff', `Cán bộ (${(includeChildren ? selectedTotal?.staff : selectedDept.staffCount) ?? 0})`],
+                                ['student', `Sinh viên (${(includeChildren ? selectedTotal?.students : selectedDept.studentCount) ?? 0})`],
                             ].map(([type, label]) => (
                                 <button
                                     key={type}
@@ -1085,6 +1090,21 @@ const DepartmentManagement = () => {
                                     {label}
                                 </button>
                             ))}
+                            {selectedTotal?.descendants > 0 && (
+                                <label className="ml-auto inline-flex items-center gap-2 text-xs font-semibold text-slate-blue cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={includeChildren}
+                                        onChange={(e) => {
+                                            const next = e.target.checked;
+                                            setIncludeChildren(next);
+                                            setMembersPage(1);
+                                            fetchDepartmentMembers(selectedDept.id, 1, membersLimit, memberType, next);
+                                        }}
+                                    />
+                                    Gồm cả {selectedTotal.descendants} đơn vị con
+                                </label>
+                            )}
                         </div>
                         <div className="p-6 flex-1 overflow-y-auto flex flex-col min-h-0 justify-between">
                             {membersLoading ? (
