@@ -16,7 +16,7 @@ import FilterBar from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
 import { AlertTriangle, CheckCircle, CheckSquare, Clock, Download, Edit3, Eye, Filter, RefreshCw, Search, Shield, ShieldAlert, Image as ImageIcon, Users, Car, Tag, User, AlertCircle, Loader2, WifiOff, Wrench, Play } from 'lucide-react';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 
 import { createPortal } from 'react-dom';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -210,7 +210,8 @@ const SecurityAlerts = () => {
         page: 1,
         limit: PAGE_SIZE,
         status: searchParams.get('status') || '',
-        alert_type: '',
+        // Thông báo dẫn link tới đây kèm ?alert_type=… (&alert=<id> để tô sáng đúng cảnh báo).
+        alert_type: searchParams.get('alert_type') || '',
         severity: searchParams.get('severity') || '',
         from: '',
         to: '',
@@ -219,6 +220,12 @@ const SecurityAlerts = () => {
         zone_id: searchParams.get('zone_id') || ''
     });
     const [meta, setMeta] = useState(null);
+    const focusAlertId = searchParams.get('alert');
+    const focusRowRef = useRef(null);
+    // Cuộn tới cảnh báo được dẫn link (từ thông báo) khi danh sách đã tải.
+    useEffect(() => {
+        if (focusAlertId && focusRowRef.current) focusRowRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, [focusAlertId, alerts]);
     const [counts, setCounts] = useState({});
 
     // Bulk selection
@@ -718,7 +725,7 @@ const SecurityAlerts = () => {
                                 </tr>
                             ) : (
                                 alerts.map(alert => (
-                                    <tr key={alert.id} className={`transition-colors duration-700 ${flashIds.has(alert.id) ? 'bg-amber-100' : freshBumps[alert.id] ? 'bg-amber-50/60 hover:bg-amber-50' : 'hover:bg-slate-50/50'}`}>
+                                    <tr key={alert.id} ref={alert.id === focusAlertId ? focusRowRef : undefined} className={`transition-colors duration-700 ${alert.id === focusAlertId ? 'bg-blue-50 ring-2 ring-inset ring-action-blue' : flashIds.has(alert.id) ? 'bg-amber-100' : freshBumps[alert.id] ? 'bg-amber-50/60 hover:bg-amber-50' : 'hover:bg-slate-50/50'}`}>
                                         <td className="p-4 text-center whitespace-nowrap">
                                             <p className="text-sm font-bold text-midnight-indigo">
                                                 {formatDate(alert.last_seen_at || alert.triggered_at)}

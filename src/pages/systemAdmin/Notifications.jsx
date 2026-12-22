@@ -6,8 +6,8 @@ import RefreshButton from '../../components/common/RefreshButton';
 import ReportActions from '../../components/common/ReportActions';
 import { AlertTriangle, Bell, Calendar, Camera, Car, CheckCircle, CheckSquare, ChevronDown, ChevronRight, Clock, Eye, EyeOff, Info, Layers, List, RefreshCw,  Search, Users } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
-import { Link, useLocation } from 'react-router-dom';
 import ExcuseNotificationLink from '../../components/common/ExcuseNotificationLink';
+import NotificationActionLinks from '../../components/common/NotificationActionLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     getNotifications,
@@ -205,6 +205,7 @@ const NotificationItem = ({ noti, onMarkRead }) => {
                     {/* [Fix 2026-08-21, Bug 2] Cùng component NoShowInlineAction với NotificationBell.jsx. */}
                     <NoShowInlineAction item={noti} />
                     <ExcuseNotificationLink item={noti} />
+                    <NotificationActionLinks noti={noti} className="pt-1" />
                     {noti.payloadJson?.conflictDetails?.length > 0 && (
                         <div data-ui-text="secondary" className="bg-rose-50 border border-rose-100 rounded-lg px-2.5 py-2 text-[11px] text-rose-800 space-y-1 mt-1">
                             <p className="font-semibold">Xung đột với:</p>
@@ -321,7 +322,7 @@ const NotificationPagedList = ({ filters, reloadKey, onChanged, pageSizeDefault 
     );
 };
 
-const NotificationGroupRow = ({ group, filters, anprPath, reloadKey, onChanged }) => {
+const NotificationGroupRow = ({ group, filters, reloadKey, onChanged }) => {
     const [open, setOpen] = useState(false);
     const label = groupLabelOf(group);
     const allRead = group.unread === 0;
@@ -376,11 +377,7 @@ const NotificationGroupRow = ({ group, filters, anprPath, reloadKey, onChanged }
                                 <CheckSquare className="w-3.5 h-3.5 text-green-600" />Đánh dấu đã đọc cả nhóm
                             </button>
                         )}
-                        {anprPath && VEHICLE_TYPES.includes(group.type) && (
-                            <Link to={anprPath} className="text-xs font-semibold text-action-blue hover:underline">
-                                Tra cứu tại trang Xe ra vào →
-                            </Link>
-                        )}
+                        <NotificationActionLinks noti={{ ...group.latest, notificationType: group.type }} />
                     </div>
                 </div>
             </div>
@@ -398,9 +395,6 @@ const NotificationGroupRow = ({ group, filters, anprPath, reloadKey, onChanged }
 };
 
 const Notifications = () => {
-    const { pathname } = useLocation();
-    // Trang tra cứu biển số chỉ có ở khu System Admin.
-    const anprPath = pathname.startsWith('/system-admin') ? '/system-admin/anpr-management' : null;
 
     const [viewMode, setViewMode] = useState('group'); // 'group' | 'list'
     const [readTab, setReadTab] = useState(''); // '', 'unread', 'read'
@@ -614,7 +608,6 @@ const Notifications = () => {
                                 key={`${g.type}|${g.day}`}
                                 group={g}
                                 filters={filters}
-                                anprPath={anprPath}
                                 reloadKey={reloadKey}
                                 onChanged={refresh}
                             />
