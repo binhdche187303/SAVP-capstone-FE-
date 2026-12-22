@@ -1,7 +1,7 @@
 import { changeFilter } from '../../testUtils/filterSelection';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import VehicleRegistrations from './VehicleRegistrations';
-import { getAdminVehicleRegistrations, getUsers, getPendingVehicleApprovals, bulkReviewVehicles, reviewVehicleRegistration, updateVehicleEditWindow } from '../../service/sysAdminServices';
+import { getAdminVehicleRegistrations, getUsers, getPendingVehicleApprovals, bulkReviewVehicles, reviewVehicleRegistration, updateVehicleEditWindow, emergencyVehicleChange, emergencyVehicleDelete } from '../../service/sysAdminServices';
 import { adminRegisterVehicle, getVehicleEditWindow } from '../../service/anprService';
 
 jest.mock('../../service/sysAdminServices', () => ({
@@ -9,6 +9,7 @@ jest.mock('../../service/sysAdminServices', () => ({
     getPendingVehicleApprovals: jest.fn(), bulkReviewVehicles: jest.fn(),
     reviewVehicleRegistration: jest.fn(), reviewVehicleChange: jest.fn(),
     updateVehicleEditWindow: jest.fn(),
+    emergencyVehicleChange: jest.fn(), emergencyVehicleDelete: jest.fn(),
 }));
 jest.mock('../../service/anprService', () => ({ getVehicleEditWindow: jest.fn(), adminRegisterVehicle: jest.fn() }));
 jest.mock('../../components/common/UserAvatar', () => () => <span>Ảnh chủ xe</span>);
@@ -197,4 +198,47 @@ test('Nút Tắt lịch sửa hiện khi cửa sổ đang mở và gọi API t�
     const disableBtn = await screen.findByRole('button', { name: 'Tắt lịch sửa' });
     await act(async () => { fireEvent.click(disableBtn); });
     await waitFor(() => expect(updateVehicleEditWindow).toHaveBeenCalledWith({ enabled: false }));
+});
+
+const BULK_ROWS = [
+    { id: 'r1', plate_raw: '51A-11111', vehicle_type: 'car', status: 'active', created_at: '2026-12-20T02:00:00Z' },
+    { id: 'r2', plate_raw: '51A-22222', vehicle_type: 'car', status: 'disabled', created_at: '2026-12-20T02:00:00Z' },
+    { id: 'r3', plate_raw: '51A-33333', vehicle_type: 'car', status: 'pending', created_at: '2026-12-20T02:00:00Z' },
+];
+
+test('chọn nhiều xe bằng checkbox rồi xóa cùng lúc với một lý do chung', async () => {
+    localStorage.setItem('user', JSON.stringify({ permissions: ['anpr.vehicle.admin_register', 'anpr.vehicle.admin_delete'] }));
+    getAdminVehicleRegistrations.mockResolvedValue({ success: true, data: BULK_ROWS, meta: { page: 1, total: 3, totalPages: 1 } });
+    emergencyVehicleDelete.mockResolvedValue({ success: true });
+    render(<VehicleRegistrations />);
+    await screen.findByLabelText('Chọn xe 51A-11111');
+    expect(screen.queryByLabelText('Chọn xe 51A-33333')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Chọn tất cả xe trên trang'));
+    expect(screen.getByText('Đã chọn 2 xe')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tạm dừng \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Kích hoạt lại \(1\)/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Xóa \(2\)/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Xóa 2 phương tiện' });
+    expect(dialog).toHaveTextContent('51A-11111');
+    expect(screen.getByRole('button', { name: 'Xác nhận' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Lý do \(dùng chung/), { target: { value: 'Xe đã thanh lý' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' })); });
+    await waitFor(() => expect(emergencyVehicleDelete).toHaveBeenCalledTimes(2));
+    expect(emergencyVehicleDelete).toHaveBeenCalledWith('r1', { action: 'delete', reason: 'Xe đã thanh lý' });
+    expect(emergencyVehicleDelete).toHaveBeenCalledWith('r2', { action: 'delete', reason: 'Xe đã thanh lý' });
+});
+
+test('tạm dừng hàng loạt chỉ áp dụng cho xe đang hoạt động trong số đã chọn', async () => {
+    localStorage.setItem('user', JSON.stringify({ permissions: ['anpr.vehicle.admin_register'] }));
+    getAdminVehicleRegistrations.mockResolvedValue({ success: true, data: BULK_ROWS, meta: { page: 1, total: 3, totalPages: 1 } });
+    emergencyVehicleChange.mockResolvedValue({ success: true });
+    render(<VehicleRegistrations />);
+    fireEvent.click(await screen.findByLabelText('Chọn xe 51A-11111'));
+    fireEvent.click(screen.getByLabelText('Chọn xe 51A-22222'));
+    expect(screen.queryByRole('button', { name: /^Xóa/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tạm dừng \(1\)/ }));
+    fireEvent.change(screen.getByLabelText(/Lý do \(dùng chung/), { target: { value: 'Tạm khóa' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' })); });
+    await waitFor(() => expect(emergencyVehicleChange).toHaveBeenCalledTimes(1));
+    expect(emergencyVehicleChange).toHaveBeenCalledWith('r1', { action: 'status', reason: 'Tạm khóa', new_status: 'disabled' });
 });

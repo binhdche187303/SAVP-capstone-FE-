@@ -5,7 +5,7 @@ import FilterBar from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
 import ReportActions from '../../components/common/ReportActions';
-import { AlertTriangle, Car, CheckCircle, Edit3, Eye, Filter, Plus, ShieldAlert, Trash2, X, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Car, CheckCircle, Edit3, Eye, Filter, Plus, ShieldAlert, Trash2, X, Loader2, RefreshCw, PauseCircle, PlayCircle } from 'lucide-react';
 import React, { useState, useEffect, useCallback } from 'react';
 
 import { createPortal } from 'react-dom';
@@ -20,6 +20,9 @@ import {
 import { HGV_SYNC, HGV_RESYNCABLE, resyncTitle } from '../../utils/hgvisionSync';
 import { motion, AnimatePresence } from 'framer-motion';
 import useRefreshState from '../../hooks/useRefreshState';
+import useRowSelection from '../../hooks/useRowSelection';
+import runBulk from '../../utils/runBulk';
+import { BulkActionBar, BulkButton, BulkConfirmModal, RowCheckbox, SelectAllCheckbox, bulkResultMessage } from '../../components/common/BulkSelection';
 
 // Loại phương tiện (tùy chọn) — khớp CONTROL_LIST_VEHICLE_TYPES ở BE. Chỉ để mô tả/lọc,
 // KHÔNG dùng để kiểm tra định dạng biển số.
@@ -62,6 +65,10 @@ const VehicleControlList = () => {
     const [loading, setLoading] = useState(true);
     const { initialLoading, refreshing } = useRefreshState(loading);
     const [actionLoading, setActionLoading] = useState(false);
+    // Chọn nhiều biển số để vô hiệu / kích hoạt / xóa cùng lúc.
+    const [bulk, setBulk] = useState(null);
+    const [bulkBusy, setBulkBusy] = useState(false);
+    const [bulkProgress, setBulkProgress] = useState(0);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
 
@@ -119,6 +126,8 @@ const VehicleControlList = () => {
     useEffect(() => {
         fetchVehicles(filters);
     }, [filters, fetchVehicles]);
+
+    const selection = useRowSelection(vehicles, { resetKey: filters });
 
     useEffect(() => {
         if (successMessage || error) {
@@ -241,6 +250,23 @@ const VehicleControlList = () => {
         } finally {
             setActionLoading(false);
         }
+    };
+
+    const bulkTargets = (kind) => selection.selectedRows.filter(v => kind === 'disable' ? v.active : kind === 'enable' ? !v.active : true);
+    const runBulkAction = async () => {
+        const { kind, items } = bulk;
+        setBulkBusy(true);
+        setBulkProgress(0);
+        const result = await runBulk(items, v => kind === 'delete'
+            ? deleteVehicleControl(v.id)
+            : updateVehicleControl(v.id, { active: kind === 'enable' }), { onProgress: setBulkProgress });
+        const verb = kind === 'delete' ? 'xóa' : kind === 'enable' ? 'kích hoạt' : 'vô hiệu';
+        const msg = bulkResultMessage(verb, items.length, result, v => v.plate_number);
+        if (msg.type === 'success') setSuccessMessage(msg.text); else setError(msg.text);
+        setBulkBusy(false);
+        setBulk(null);
+        selection.keepOnly(result.failed.map(f => f.item.id));
+        fetchVehicles();
     };
 
     const handleDelete = async () => {
@@ -383,9 +409,15 @@ const VehicleControlList = () => {
 
             {/* Table */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden">
+                <BulkActionBar selection={selection} noun="biển số">
+                    {bulkTargets('disable').length > 0 && <BulkButton icon={PauseCircle} onClick={() => setBulk({ kind: 'disable', items: bulkTargets('disable') })}>Vô hiệu ({bulkTargets('disable').length})</BulkButton>}
+                    {bulkTargets('enable').length > 0 && <BulkButton icon={PlayCircle} onClick={() => setBulk({ kind: 'enable', items: bulkTargets('enable') })}>Kích hoạt ({bulkTargets('enable').length})</BulkButton>}
+                    <BulkButton icon={Trash2} danger onClick={() => setBulk({ kind: 'delete', items: selection.selectedRows })}>Xóa ({selection.selectedCount})</BulkButton>
+                </BulkActionBar>
                 <div className="overflow-x-auto">
                     <ResponsiveTable className="w-full text-left text-sm">
 <colgroup>
+<col style={{ width: '44px' }} />
 <col style={{ width: '14%' }} />
 <col style={{ width: '15%' }} />
 <col style={{ width: '12%' }} />
@@ -396,6 +428,7 @@ const VehicleControlList = () => {
 </colgroup>
                         <thead className="bg-cloud-mist/50 border-b border-platinum-tint">
                             <tr>
+                                <th className="pl-4 pr-0 py-4"><SelectAllCheckbox selection={selection} label="Chọn tất cả biển số trên trang" /></th>
                                 <th className="px-6 py-4 font-extrabold text-xs text-slate-blue uppercase tracking-wider text-center">Biển số (Gốc)</th>
                                 <th className="px-6 py-4 font-extrabold text-xs text-slate-blue uppercase tracking-wider text-center">Biển số (Chuẩn hóa)</th>
                                 <th className="px-6 py-4 font-extrabold text-xs text-slate-blue uppercase tracking-wider text-center">Phân loại</th>
@@ -409,6 +442,7 @@ const VehicleControlList = () => {
                             {initialLoading ? (
                                 Array.from({ length: 5 }).map((_, idx) => (
                                     <tr key={idx} className="animate-pulse">
+                                        <td className="pl-4 pr-0 py-4" />
                                         <td className="px-6 py-4 text-center flex justify-center"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
                                         <td className="px-6 py-4 text-center flex justify-center"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
                                         <td className="px-6 py-4 text-center flex justify-center"><div className="h-4 bg-gray-200 rounded w-20"></div></td>
@@ -420,7 +454,7 @@ const VehicleControlList = () => {
                                 ))
                             ) : vehicles.length === 0 ? (
                                 <tr>
-                                    <td colSpan="7" className="px-6 py-12 text-center">
+                                    <td colSpan="8" className="px-6 py-12 text-center">
                                         <div className="flex flex-col items-center justify-center">
                                             <div className="w-12 h-12 bg-cloud-mist rounded-full flex items-center justify-center mb-3">
                                                 <Car className="w-6 h-6 text-slate-blue" />
@@ -434,7 +468,8 @@ const VehicleControlList = () => {
                                 vehicles.map((vehicle) => {
                                     const listType = getListTypeDisplay(vehicle.list_type);
                                     return (
-                                        <tr key={vehicle.id} className="hover:bg-cloud-mist/30 transition-colors">
+                                        <tr key={vehicle.id} className={`transition-colors ${selection.isSelected(vehicle) ? 'bg-blue-50/60' : 'hover:bg-cloud-mist/30'}`}>
+                                            <td className="pl-4 pr-0 py-4" data-label="Chọn"><RowCheckbox selection={selection} row={vehicle} label={`Chọn biển số ${vehicle.plate_number}`} /></td>
                                             <td className="px-6 py-4 font-mono font-medium text-slate-blue text-center">
                                                 {vehicle.plate_raw || '-'}
                                             </td>
@@ -623,6 +658,12 @@ const VehicleControlList = () => {
                 </div>,
                 document.body
             )}
+
+            <BulkConfirmModal open={!!bulk} busy={bulkBusy} progress={bulkProgress} danger={bulk?.kind === 'delete'}
+                title={bulk ? `${bulk.kind === 'delete' ? 'Xóa' : bulk.kind === 'enable' ? 'Kích hoạt' : 'Vô hiệu'} ${bulk.items.length} biển số` : ''}
+                note={bulk?.kind === 'delete' ? 'Các biển số sau sẽ bị xóa khỏi danh sách kiểm soát (không hoàn tác được):' : 'Áp dụng cho các biển số sau:'}
+                items={bulk?.items || []} itemLabel={v => v.plate_number}
+                onConfirm={runBulkAction} onClose={() => setBulk(null)} />
 
             {/* Modal Confirm Delete */}
             {deleteModal.open && createPortal(

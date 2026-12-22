@@ -98,7 +98,7 @@ const FILTERED_EMPTY = 'Không có dòng phù hợp với thẻ đang chọn.';
 const fmtPoints = (p) => (p == null ? '—' : p > 0 ? `+${p}` : `${p}`);
 const pointsCls = (p) => (p < 0 ? 'text-rose-600' : 'text-emerald-600');
 
-const SummaryCards = ({ s, label = 'Số buổi họp', selected, onSelect }) => {
+const SummaryCards = ({ s, label = 'Số buổi họp', selected, onSelect, compact = false }) => {
     const cards = [
         { filter: 'all', label, value: s.totalMeetings, icon: Users, tone: 'blue' },
         { filter: 'late', label: 'Đi trễ', value: s.late, icon: Clock, tone: 'amber' },
@@ -110,6 +110,7 @@ const SummaryCards = ({ s, label = 'Số buổi họp', selected, onSelect }) =>
     return (
         <KpiTiles
             maxVisible={4}
+            compact={compact}
             ariaLabel="Thống kê điểm chuyên cần"
             items={cards.map((card) => ({
                 key: card.filter,
@@ -741,7 +742,7 @@ const AttendancePenaltyReport = () => {
                             <LoadingState compact label="Đang tải..." />
                         ) : (
                             <>
-                                <SummaryCards s={{ ...meetingDetail.data.summary, totalMeetings: meetingDetail.data.items.length }} label="Được mời" selected={participantFilter} onSelect={value => setParticipantFilter(current => current === value ? 'all' : value)} />
+                                <SummaryCards s={{ ...meetingDetail.data.summary, totalMeetings: meetingDetail.data.items.length }} label="Được mời" compact selected={participantFilter} onSelect={value => setParticipantFilter(current => current === value ? 'all' : value)} />
                                 <ParticipantRows key={`${meetingDetail.row.meetingId}-${participantFilter}`} items={meetingDetail.data.items.filter(item =>
                                     participantFilter === 'all' || (participantFilter === 'deducted' ? Number(item.points) < 0 : item.category === participantFilter))} />
                             </>
@@ -768,7 +769,7 @@ const AttendancePenaltyReport = () => {
                             <LoadingState compact label="Đang tải..." />
                         ) : (
                             <>
-                                <SummaryCards s={detail.data.summary} />
+                                <SummaryCards s={detail.data.summary} compact />
                                 <MeetingRows items={detail.data.items} basePath={basePath} />
                             </>
                         )}

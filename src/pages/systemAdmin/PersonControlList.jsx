@@ -5,7 +5,7 @@ import FilterBar from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
 import ReportActions from '../../components/common/ReportActions';
-import { AlertTriangle, CheckCircle, Edit3, Filter, Plus, Search, Trash2, UserX, X, Loader2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Edit3, Filter, Plus, Search, Trash2, UserX, X, Loader2, PauseCircle, PlayCircle } from 'lucide-react';
 import React, { useState, useEffect, useCallback } from 'react';
 
 import { createPortal } from 'react-dom';
@@ -22,6 +22,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import useAuthImage from '../../hooks/useAuthImage';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
 import useRefreshState from '../../hooks/useRefreshState';
+import useRowSelection from '../../hooks/useRowSelection';
+import runBulk from '../../utils/runBulk';
+import { BulkActionBar, BulkButton, BulkConfirmModal, RowCheckbox, SelectAllCheckbox, bulkResultMessage } from '../../components/common/BulkSelection';
 
 // Đối chiếu khi nhận diện khuôn mặt chạy theo user_id → bắt buộc chọn user có trong hệ thống.
 const emptyForm = {
@@ -98,6 +101,10 @@ const PersonControlList = () => {
     const [loading, setLoading] = useState(true);
     const { initialLoading, refreshing } = useRefreshState(loading);
     const [actionLoading, setActionLoading] = useState(false);
+    // Chọn nhiều đối tượng để vô hiệu / kích hoạt / xóa cùng lúc.
+    const [bulk, setBulk] = useState(null);
+    const [bulkBusy, setBulkBusy] = useState(false);
+    const [bulkProgress, setBulkProgress] = useState(0);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
 
@@ -155,6 +162,8 @@ const PersonControlList = () => {
     useEffect(() => {
         fetchPersons(filters);
     }, [filters, fetchPersons]);
+
+    const selection = useRowSelection(persons, { resetKey: filters });
 
     useEffect(() => {
         if (successMessage || error) {
@@ -293,6 +302,23 @@ const PersonControlList = () => {
         }
     };
 
+    const bulkTargets = (kind) => selection.selectedRows.filter(x => kind === 'disable' ? x.active : kind === 'enable' ? !x.active : true);
+    const runBulkAction = async () => {
+        const { kind, items } = bulk;
+        setBulkBusy(true);
+        setBulkProgress(0);
+        const result = await runBulk(items, x => kind === 'delete'
+            ? deletePersonControlRecord(x.id)
+            : updatePersonControlRecord(x.id, { active: kind === 'enable' }), { onProgress: setBulkProgress });
+        const verb = kind === 'delete' ? 'xóa' : kind === 'enable' ? 'kích hoạt' : 'vô hiệu';
+        const msg = bulkResultMessage(verb, items.length, result, x => displayNameOf(x.display_name).title);
+        if (msg.type === 'success') setSuccessMessage(msg.text); else setError(msg.text);
+        setBulkBusy(false);
+        setBulk(null);
+        selection.keepOnly(result.failed.map(f => f.item.id));
+        fetchPersons();
+    };
+
     const handleDelete = async () => {
         setActionLoading(true);
         try {
@@ -412,9 +438,15 @@ const PersonControlList = () => {
 
             {/* Table */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden">
+                <BulkActionBar selection={selection} noun="đối tượng">
+                    {bulkTargets('disable').length > 0 && <BulkButton icon={PauseCircle} onClick={() => setBulk({ kind: 'disable', items: bulkTargets('disable') })}>Vô hiệu ({bulkTargets('disable').length})</BulkButton>}
+                    {bulkTargets('enable').length > 0 && <BulkButton icon={PlayCircle} onClick={() => setBulk({ kind: 'enable', items: bulkTargets('enable') })}>Kích hoạt ({bulkTargets('enable').length})</BulkButton>}
+                    <BulkButton icon={Trash2} danger onClick={() => setBulk({ kind: 'delete', items: selection.selectedRows })}>Xóa ({selection.selectedCount})</BulkButton>
+                </BulkActionBar>
                 <div className="overflow-x-auto">
                     <ResponsiveTable className="w-full text-left text-sm">
 <colgroup>
+<col style={{ width: '44px' }} />
 <col style={{ width: '27%' }} />
 <col style={{ width: '13%' }} />
 <col style={{ width: '10%' }} />
@@ -424,6 +456,7 @@ const PersonControlList = () => {
 </colgroup>
                         <thead className="bg-cloud-mist/50 border-b border-platinum-tint">
                             <tr>
+                                <th className="pl-4 pr-0 py-4"><SelectAllCheckbox selection={selection} label="Chọn tất cả đối tượng trên trang" /></th>
                                 <th className="px-6 py-4 font-extrabold text-xs text-slate-blue uppercase tracking-wider text-left">Đối tượng</th>
                                 <th className="px-6 py-4 font-extrabold text-xs text-slate-blue uppercase tracking-wider text-center">Phân loại</th>
                                 <th className="px-6 py-4 font-extrabold text-xs text-slate-blue uppercase tracking-wider text-center">Mức độ</th>
@@ -436,6 +469,7 @@ const PersonControlList = () => {
                             {initialLoading ? (
                                 Array.from({ length: 5 }).map((_, idx) => (
                                     <tr key={idx} className="animate-pulse">
+                                        <td className="pl-4 pr-0 py-4" />
                                         <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-40"></div></td>
                                         <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-20 mx-auto"></div></td>
                                         <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-20 mx-auto"></div></td>
@@ -446,7 +480,7 @@ const PersonControlList = () => {
                                 ))
                             ) : persons.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="px-6 py-12 text-center">
+                                    <td colSpan="7" className="px-6 py-12 text-center">
                                         <div className="flex flex-col items-center justify-center">
                                             <div className="w-12 h-12 bg-cloud-mist rounded-full flex items-center justify-center mb-3">
                                                 <UserX className="w-6 h-6 text-slate-blue" />
@@ -461,7 +495,8 @@ const PersonControlList = () => {
                                     const listType = getListTypeDisplay(person.list_type);
                                     const priority = getPriorityDisplay(person.priority);
                                     return (
-                                        <tr key={person.id} className="hover:bg-cloud-mist/30 transition-colors">
+                                        <tr key={person.id} className={`transition-colors ${selection.isSelected(person) ? 'bg-blue-50/60' : 'hover:bg-cloud-mist/30'}`}>
+                                            <td className="pl-4 pr-0 py-4" data-label="Chọn"><RowCheckbox selection={selection} row={person} label={`Chọn ${displayNameOf(person.display_name).title}`} /></td>
                                             <td className="px-6 py-4 text-left">
                                                 <div className="flex items-center gap-3">
                                                     {person.photo_media_file_id && <PersonPhoto person={person} />}
@@ -675,6 +710,12 @@ const PersonControlList = () => {
                 </div>,
                 document.body
             )}
+
+            <BulkConfirmModal open={!!bulk} busy={bulkBusy} progress={bulkProgress} danger={bulk?.kind === 'delete'}
+                title={bulk ? `${bulk.kind === 'delete' ? 'Xóa' : bulk.kind === 'enable' ? 'Kích hoạt' : 'Vô hiệu'} ${bulk.items.length} đối tượng` : ''}
+                note={bulk?.kind === 'delete' ? 'Các đối tượng sau sẽ bị xóa khỏi danh sách giám sát:' : 'Áp dụng cho các đối tượng sau:'}
+                items={bulk?.items || []} itemLabel={x => displayNameOf(x.display_name).title}
+                onConfirm={runBulkAction} onClose={() => setBulk(null)} />
 
             {/* Modal Confirm Delete */}
             {deleteModal.open && createPortal(

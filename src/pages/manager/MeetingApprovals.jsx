@@ -23,6 +23,9 @@ import {
 } from '../../service/managerServices';
 import { subscribeToMeetingRequestUpdates } from '../../utils/socket';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
+import useRowSelection from '../../hooks/useRowSelection';
+import runBulk from '../../utils/runBulk';
+import { BulkActionBar, BulkButton, BulkConfirmModal, RowCheckbox, SelectAllCheckbox, bulkResultMessage } from '../../components/common/BulkSelection';
 
 // Lịch tuần UEL: nhãn nhóm lịch của yêu cầu
 const CALENDAR_TYPE_BADGES = {
@@ -433,6 +436,30 @@ const MeetingApprovals = () => {
 
     const visibleRequests = useInstantFilter(requests, searchQuery, searchQuery !== searchVal || loading);
 
+    // Chọn nhiều yêu cầu chờ duyệt. Duyệt hàng loạt chỉ áp dụng yêu cầu KHÔNG trùng lịch
+    // (trùng phòng/trùng người cần xem chi tiết và duyệt từng cái); từ chối hàng loạt cần lý do chung.
+    const isPendingRequest = useCallback((req) => req.approvalStatus === 'pending', []);
+    const selection = useRowSelection(visibleRequests, { isSelectable: isPendingRequest, resetKey: `${statusFilter}|${currentPage}|${searchVal}|${fromDate}|${toDate}` });
+    const [bulk, setBulk] = useState(null);
+    const [bulkBusy, setBulkBusy] = useState(false);
+    const [bulkProgress, setBulkProgress] = useState(0);
+    const bulkApprovable = selection.selectedRows.filter(req => getRoomConflictLevel(req) === 'none' && !getParticipantConflictInfo(req).hasConflict);
+    const runBulkAction = async (reason) => {
+        const { kind, items } = bulk;
+        setBulkBusy(true);
+        setBulkProgress(0);
+        setError(null);
+        const result = await runBulk(items, req => kind === 'approve'
+            ? approveMeetingRequest(req.id, reason)
+            : rejectMeetingRequest(req.id, reason), { concurrency: 2, onProgress: setBulkProgress });
+        const msg = bulkResultMessage(kind === 'approve' ? 'phê duyệt' : 'từ chối', items.length, result, req => req.requestCode);
+        if (msg.type === 'success') setSuccessMsg(msg.text); else setError(msg.text);
+        setBulkBusy(false);
+        setBulk(null);
+        selection.keepOnly(result.failed.map(f => f.item.id));
+        refreshRequests();
+    };
+
     // Ask for totals, rather than counting only the currently visible page.
     const fetchStatusCounts = useCallback(async () => {
         const sequence = ++countsSequence.current;
@@ -742,6 +769,27 @@ const MeetingApprovals = () => {
 
             {/* Main Requests Container */}
             <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
+                {selection.selectableCount > 0 && !selection.selectedCount && (
+                    <label className="flex items-center gap-2 border-b border-platinum-tint px-4 py-2 text-xs font-semibold text-slate-blue">
+                        <SelectAllCheckbox selection={selection} label="Chọn tất cả yêu cầu chờ duyệt trên trang" />
+                        Chọn tất cả yêu cầu chờ duyệt ({selection.selectableCount})
+                    </label>
+                )}
+                <BulkActionBar selection={selection} noun="yêu cầu">
+                    <BulkButton icon={CheckCircle2} disabled={!bulkApprovable.length} title={bulkApprovable.length < selection.selectedCount ? 'Yêu cầu bị trùng lịch cần duyệt từng cái trong chi tiết' : undefined}
+                        onClick={() => setBulk({ kind: 'approve', items: bulkApprovable })}>Phê duyệt ({bulkApprovable.length})</BulkButton>
+                    <BulkButton icon={XCircle} danger onClick={() => setBulk({ kind: 'reject', items: selection.selectedRows })}>Từ chối ({selection.selectedCount})</BulkButton>
+                    {bulkApprovable.length < selection.selectedCount && (
+                        <span className="text-xs text-amber-700">{selection.selectedCount - bulkApprovable.length} yêu cầu trùng lịch — mở chi tiết để duyệt riêng</span>
+                    )}
+                </BulkActionBar>
+                <BulkConfirmModal open={!!bulk} busy={bulkBusy} progress={bulkProgress} danger={bulk?.kind === 'reject'}
+                    title={bulk ? `${bulk.kind === 'approve' ? 'Phê duyệt' : 'Từ chối'} ${bulk.items.length} yêu cầu` : ''}
+                    note={bulk?.kind === 'approve' ? 'Các yêu cầu sau không trùng lịch và sẽ được phê duyệt:' : 'Các yêu cầu sau sẽ bị từ chối:'}
+                    items={bulk?.items || []} itemLabel={req => `#${req.requestCode} · ${req.meeting?.title || 'Đặt lịch phòng họp'}`}
+                    reasonLabel={bulk?.kind === 'approve' ? 'Ghi chú phê duyệt (tùy chọn)' : 'Lý do từ chối (dùng chung)'}
+                    reasonRequired={bulk?.kind === 'reject'}
+                    onConfirm={runBulkAction} onClose={() => setBulk(null)} />
                 <div className={viewMode === 'list' ? 'overflow-x-auto' : ''}>
                     {loading && (!searchQuery.trim() || visibleRequests.length === 0) ? (
                         <div className="p-16 flex flex-col items-center justify-center text-slate-blue gap-3"><LoadingState compact label="Đang tải danh sách yêu cầu đặt lịch họp..." /></div>
@@ -756,10 +804,11 @@ const MeetingApprovals = () => {
                                 const conflictLevel = getRoomConflictLevel(req);
                                 const participantInfo = getParticipantConflictInfo(req);
                                 return (
-                                    <div key={req.id} className="bg-white border border-platinum-tint/60 hover:border-action-blue/40 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col gap-4 h-full">
+                                    <div key={req.id} className={`bg-white border rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col gap-4 h-full ${selection.isSelected(req) ? 'border-action-blue ring-1 ring-action-blue' : 'border-platinum-tint/60 hover:border-action-blue/40'}`}>
                                         {/* Header: Request Code & Status */}
                                         <div className="flex justify-between items-start gap-2 border-b border-platinum-tint/40 pb-3">
                                             <div className="flex flex-col gap-1.5">
+                                                {isPendingRequest(req) && <RowCheckbox selection={selection} row={req} label={`Chọn yêu cầu ${req.requestCode}`} />}
                                                 <span data-ui-text="code" className="font-mono text-[10px] font-extrabold text-action-blue bg-blue-50/50 px-2.5 py-0.5 rounded border border-blue-100 w-max tracking-wider">
                                                     #{req.requestCode}
                                                 </span>
@@ -910,8 +959,9 @@ const MeetingApprovals = () => {
                             })}
                         </div>
                     ) : (
-                        <ResponsiveTable minTableWidth={1036 + conflictColumnWidth} className="w-full text-left border-collapse meeting-approvals-table">
+                        <ResponsiveTable minTableWidth={1080 + conflictColumnWidth} className="w-full text-left border-collapse meeting-approvals-table">
 <colgroup>
+<col style={{ width: '44px' }} />
 <col style={{ width: '140px' }} />
 <col />
 <col style={{ width: '15%' }} />
@@ -923,6 +973,7 @@ const MeetingApprovals = () => {
 </colgroup>
                             <thead>
                                 <tr className="border-b border-platinum-tint bg-cloud-mist/20 text-xs font-bold text-slate-blue uppercase">
+                                    <th className="py-4 pl-4 pr-0"><SelectAllCheckbox selection={selection} label="Chọn tất cả yêu cầu chờ duyệt trên trang" /></th>
                                     <th className="p-4">Mã yêu cầu</th>
                                     <th className="p-4">Tiêu đề cuộc họp</th>
                                     <th className="p-4">Người tạo</th>
@@ -938,7 +989,10 @@ const MeetingApprovals = () => {
                                     const conflictLevel = getRoomConflictLevel(req);
                                     const participantInfo = getParticipantConflictInfo(req);
                                     return (
-                                        <tr key={req.id} className="border-b border-platinum-tint/60 text-sm hover:bg-cloud-mist/10 transition-colors">
+                                        <tr key={req.id} className={`border-b border-platinum-tint/60 text-sm transition-colors ${selection.isSelected(req) ? 'bg-blue-50/60' : 'hover:bg-cloud-mist/10'}`}>
+                                            <td className="py-4 pl-4 pr-0" data-label="Chọn">
+                                                {isPendingRequest(req) && <RowCheckbox selection={selection} row={req} label={`Chọn yêu cầu ${req.requestCode}`} />}
+                                            </td>
                                             {/* Code */}
                                             <td className="p-4 font-mono text-xs text-midnight-indigo font-bold whitespace-nowrap">
                                                 {req.requestCode}

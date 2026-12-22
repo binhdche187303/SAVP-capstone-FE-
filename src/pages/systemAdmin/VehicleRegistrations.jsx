@@ -167,6 +167,12 @@ const VehicleRegistrations = () => {
     const [approvalLoadError, setApprovalLoadError] = useState('');
     const [rejectItem, setRejectItem] = useState(null);
     const [rejectReason, setRejectReason] = useState('');
+    // Chọn nhiều xe (trên trang đang xem) để tạm dừng / kích hoạt lại / xóa cùng lúc.
+    const [selectedIds, setSelectedIds] = useState(() => new Set());
+    const [bulkAction, setBulkAction] = useState(null);
+    const [bulkReason, setBulkReason] = useState('');
+    const [bulkBusy, setBulkBusy] = useState(false);
+    const [bulkProgress, setBulkProgress] = useState(0);
 
     const reloadApprovals = useCallback(async () => {
         try {
@@ -336,6 +342,84 @@ const VehicleRegistrations = () => {
     }, [filters]);
 
     useEffect(() => { fetchRegistrations(filters); }, [filters, fetchRegistrations]);
+
+    // Đổi bộ lọc/trang ⇒ bỏ chọn; tải lại (polling) ⇒ chỉ giữ các xe còn trên trang.
+    useEffect(() => { setSelectedIds(new Set()); }, [filters]);
+    useEffect(() => {
+        setSelectedIds(prev => {
+            if (!prev.size) return prev;
+            const present = new Set(registrations.map(r => r.id));
+            const next = new Set([...prev].filter(id => present.has(id)));
+            return next.size === prev.size ? prev : next;
+        });
+    }, [registrations]);
+
+    const isSelectable = (reg) => !['pending', 'rejected'].includes((reg.status || '').toLowerCase());
+    const selectableRegs = registrations.filter(isSelectable);
+    const selectedRegs = registrations.filter(r => selectedIds.has(r.id));
+    const allSelected = selectableRegs.length > 0 && selectableRegs.every(r => selectedIds.has(r.id));
+    const toggleSelect = (id) => setSelectedIds(prev => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+    });
+    const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(selectableRegs.map(r => r.id)));
+    const showSelect = showActions && selectableRegs.length > 0;
+
+    // Xe áp dụng được cho từng thao tác hàng loạt.
+    const bulkTargets = (kind, regs = selectedRegs) => regs.filter(r => kind === 'pause'
+        ? (r.status || '').toLowerCase() === 'active'
+        : kind === 'resume' ? (r.status || '').toLowerCase() !== 'active' : true);
+
+    const openBulk = (kind) => {
+        setBulkReason('');
+        setBulkProgress(0);
+        setBulkAction({ kind, items: bulkTargets(kind) });
+    };
+
+    async function submitBulk(event) {
+        event.preventDefault();
+        if (bulkBusy || !bulkAction) return;
+        const reason = bulkReason.trim();
+        if (!reason) return;
+        const { kind, items } = bulkAction;
+        setBulkBusy(true);
+        setBulkProgress(0);
+        const failed = [];
+        let done = 0;
+        const queue = [...items];
+        const worker = async () => {
+            while (queue.length) {
+                const reg = queue.shift();
+                try {
+                    const result = kind === 'delete'
+                        ? await emergencyVehicleDelete(reg.id, { action: 'delete', reason })
+                        : await emergencyVehicleChange(reg.id, { action: 'status', reason, new_status: kind === 'pause' ? 'disabled' : 'active' });
+                    if (result?.success === false) throw new Error(result.message);
+                } catch (err) {
+                    failed.push({ reg, message: err?.message });
+                }
+                done += 1;
+                setBulkProgress(done);
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+        const verb = kind === 'delete' ? 'xóa' : kind === 'pause' ? 'tạm dừng' : 'kích hoạt lại';
+        const ok = items.length - failed.length;
+        if (failed.length) {
+            const detail = failed.slice(0, 2).map(f => `${f.reg.plate_raw || f.reg.plate_number}: ${f.message || 'lỗi'}`).join('; ');
+            toast.warning(`Đã ${verb} ${ok}/${items.length} xe. ${failed.length} xe lỗi — ${detail}`);
+        } else {
+            toast.success(`Đã ${verb} ${ok} xe.`);
+        }
+        setBulkBusy(false);
+        setBulkAction(null);
+        setSelectedIds(new Set(failed.map(f => f.reg.id)));
+        await Promise.all([
+            fetchRegistrations(filters, true),
+            ...(canSync ? [reloadApprovals()] : []),
+        ]);
+    }
 
     async function submitAction(event) {
         event.preventDefault();
@@ -702,9 +786,32 @@ const VehicleRegistrations = () => {
 
             {/* ── Table ── */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
+                {selectedRegs.length > 0 && (
+                    <div role="toolbar" aria-label="Thao tác với xe đã chọn" className="flex flex-wrap items-center gap-2 border-b border-blue-100 bg-blue-50/70 px-4 py-2.5 text-sm">
+                        <span className="font-bold text-midnight-indigo">Đã chọn {selectedRegs.length} xe</span>
+                        <span className="text-slate-300">|</span>
+                        {canSync && bulkTargets('pause').length > 0 && (
+                            <button type="button" onClick={() => openBulk('pause')} className="inline-flex items-center gap-1.5 rounded-lg border border-platinum-tint bg-white px-3 py-1.5 font-semibold text-midnight-indigo hover:bg-cloud-mist">
+                                <PauseCircle size={15} /> Tạm dừng ({bulkTargets('pause').length})
+                            </button>
+                        )}
+                        {canSync && bulkTargets('resume').length > 0 && (
+                            <button type="button" onClick={() => openBulk('resume')} className="inline-flex items-center gap-1.5 rounded-lg border border-platinum-tint bg-white px-3 py-1.5 font-semibold text-midnight-indigo hover:bg-cloud-mist">
+                                <PlayCircle size={15} /> Kích hoạt lại ({bulkTargets('resume').length})
+                            </button>
+                        )}
+                        {canDelete && (
+                            <button type="button" onClick={() => openBulk('delete')} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 hover:bg-red-50">
+                                <Trash2 size={15} /> Xóa ({selectedRegs.length})
+                            </button>
+                        )}
+                        <button type="button" onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs font-semibold text-slate-blue hover:text-midnight-indigo">Bỏ chọn</button>
+                    </div>
+                )}
                 <div className="overflow-x-auto">
                     <ResponsiveTable className="vehicle-registrations-table w-full text-left text-sm">
                         <colgroup>
+                            {showSelect && <col style={{ width: '44px' }} />}
                             <col style={{ width: '11%' }} />
                             <col style={{ width: '7%' }} />
                             <col style={{ width: showActions ? '23%' : '29%' }} />
@@ -716,6 +823,13 @@ const VehicleRegistrations = () => {
                         </colgroup>
                         <thead className="bg-cloud-mist/60 border-b border-platinum-tint">
                             <tr>
+                                {showSelect && (
+                                    <th className="w-11 pl-4 pr-0 py-4">
+                                        <input type="checkbox" aria-label="Chọn tất cả xe trên trang" checked={allSelected}
+                                            ref={el => { if (el) el.indeterminate = !allSelected && selectedRegs.length > 0; }}
+                                            onChange={toggleSelectAll} className="h-4 w-4 cursor-pointer accent-action-blue" />
+                                    </th>
+                                )}
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider">Ngày</th>
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider">Giờ</th>
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider">Chủ xe</th>
@@ -730,6 +844,7 @@ const VehicleRegistrations = () => {
                             {initialLoading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} className="animate-pulse">
+                                        {showSelect && <td className="pl-4 pr-0 py-4" />}
                                         <td className="px-6 py-4"><div className="h-3.5 bg-gray-200 rounded w-24" /></td>
                                         <td className="px-6 py-4"><div className="h-3.5 bg-gray-200 rounded w-14" /></td>
                                         <td className="px-6 py-4">
@@ -750,7 +865,7 @@ const VehicleRegistrations = () => {
                                 ))
                             ) : registrations.length === 0 ? (
                                 <tr>
-                                    <td colSpan={showActions ? 8 : 7} className="px-6 py-16 text-center">
+                                    <td colSpan={(showActions ? 8 : 7) + (showSelect ? 1 : 0)} className="px-6 py-16 text-center">
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="w-14 h-14 rounded-2xl bg-cloud-mist flex items-center justify-center">
                                                 <Car className="w-7 h-7 text-slate-blue" />
@@ -777,8 +892,17 @@ const VehicleRegistrations = () => {
                                                 initial={{ opacity: 0, y: 6 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 transition={{ delay: idx * 0.03, duration: 0.2 }}
-                                                className="hover:bg-cloud-mist/30 transition-colors"
+                                                className={`transition-colors ${selectedIds.has(reg.id) ? 'bg-blue-50/60' : 'hover:bg-cloud-mist/30'}`}
                                             >
+                                                {showSelect && (
+                                                    <td className="pl-4 pr-0 py-4" data-label="Chọn">
+                                                        {isSelectable(reg) && (
+                                                            <input type="checkbox" aria-label={`Chọn xe ${reg.plate_raw || reg.plate_number || ''}`}
+                                                                checked={selectedIds.has(reg.id)} onChange={() => toggleSelect(reg.id)}
+                                                                className="h-4 w-4 cursor-pointer accent-action-blue" />
+                                                        )}
+                                                    </td>
+                                                )}
                                                 {/* Ngày ĐK */}
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-midnight-indigo">{date}</td>
 
@@ -1004,6 +1128,33 @@ const VehicleRegistrations = () => {
                     </label>
                 </div>
             </SimpleModal>}
+
+            {bulkAction && (
+                <SimpleModal
+                    isOpen
+                    size="sm"
+                    title={bulkAction.kind === 'delete' ? `Xóa ${bulkAction.items.length} phương tiện` : bulkAction.kind === 'pause' ? `Tạm dừng ${bulkAction.items.length} phương tiện` : `Kích hoạt lại ${bulkAction.items.length} phương tiện`}
+                    onClose={() => { if (!bulkBusy) setBulkAction(null); }}
+                    footer={
+                        <>
+                            <button type="button" className="rounded-xl border border-platinum-tint px-4 py-2" disabled={bulkBusy} onClick={() => setBulkAction(null)}>Hủy</button>
+                            <button type="submit" form="vehicle-bulk-action" disabled={bulkBusy || !bulkReason.trim()} className={`rounded-xl px-4 py-2 font-semibold text-white disabled:opacity-50 ${bulkAction.kind === 'delete' ? 'bg-red-700' : 'bg-midnight-indigo'}`}>
+                                {bulkBusy ? `Đang xử lý ${bulkProgress}/${bulkAction.items.length}…` : 'Xác nhận'}
+                            </button>
+                        </>
+                    }
+                >
+                    <form id="vehicle-bulk-action" onSubmit={submitBulk} className="space-y-3 text-sm">
+                        <p>Áp dụng cho các biển số sau{bulkAction.kind === 'delete' ? ' (không hoàn tác được)' : ''}:</p>
+                        <ul className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-platinum-tint p-2">
+                            {bulkAction.items.map(r => (
+                                <li key={r.id} className="rounded-md bg-cloud-mist px-2 py-0.5 font-mono text-xs font-semibold text-midnight-indigo">{r.plate_raw || r.plate_number}</li>
+                            ))}
+                        </ul>
+                        <label className="block font-semibold">Lý do (dùng chung cho tất cả) *<textarea required maxLength={500} value={bulkReason} onChange={e => setBulkReason(e.target.value)} className="mt-1 w-full rounded-xl border border-platinum-tint p-2" /></label>
+                    </form>
+                </SimpleModal>
+            )}
 
             {action && (
                 <SimpleModal

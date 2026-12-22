@@ -8,7 +8,7 @@ import ReportExportAction from '../../components/common/ReportExportAction';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import KpiTiles from '../../components/report/KpiTiles';
-import { Clock, KeyRound,  Lock, Power, RefreshCw, UserCheck, Users } from 'lucide-react';
+import { Clock, KeyRound,  Lock, LockOpen, PauseCircle, PlayCircle, Power, RefreshCw, UserCheck, Users } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ImportAccountsModal from '../../components/user/ImportAccountsModal';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -52,6 +52,9 @@ import {
 import { getLeaderRoleLabel } from '../../utils/calendarRoleLabel';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
 import fetchAllPages from '../../utils/fetchAllPages';
+import useRowSelection from '../../hooks/useRowSelection';
+import runBulk from '../../utils/runBulk';
+import { BulkActionBar, BulkButton, BulkConfirmModal, RowCheckbox, SelectAllCheckbox, bulkResultMessage } from '../../components/common/BulkSelection';
 
 const ROLE_LABELS = {
     SYSTEM_ADMIN: 'Quản trị hệ thống',
@@ -234,6 +237,23 @@ const UserManagement = ({ mode = 'business-admin' }) => {
 
     // Lọc ngay trên danh sách đang hiển thị trong lúc chờ BE trả kết quả cho từ khoá mới.
     const visibleUsers = useInstantFilter(usersList, search, search !== debouncedSearch || loading);
+
+    // Chọn nhiều tài khoản để khóa / mở khóa / tạm dừng / kích hoạt cùng lúc (không chọn chính mình).
+    const selfId = useMemo(() => {
+        try { const u = JSON.parse(localStorage.getItem('user') || 'null'); return u?.id || u?.userId || null; } catch { return null; }
+    }, []);
+    const isUserSelectable = useCallback((u) => u.id !== selfId, [selfId]);
+    const selectionResetKey = [page, limit, debouncedSearch, selectedAccountType, selectedRole, selectedDept, selectedClass, selectedStatus].map(v => JSON.stringify(v ?? '')).join('|');
+    const selection = useRowSelection(visibleUsers, { isSelectable: isUserSelectable, resetKey: selectionResetKey });
+    const [bulk, setBulk] = useState(null);
+    const [bulkBusy, setBulkBusy] = useState(false);
+    const [bulkProgress, setBulkProgress] = useState(0);
+    const isLockedUser = (u) => u.accountStatus === 'locked' || u.locked;
+    const bulkTargets = (kind) => selection.selectedRows.filter(u => kind === 'lock' ? !isLockedUser(u)
+        : kind === 'unlock' ? isLockedUser(u)
+        : kind === 'pause' ? u.accountStatus === 'active'
+        : u.accountStatus === 'inactive');
+    const BULK_VERB = { lock: 'khóa', unlock: 'mở khóa', pause: 'tạm dừng', resume: 'kích hoạt lại' };
 
     useEffect(() => {
         loadFilterData();
@@ -648,6 +668,23 @@ const UserManagement = ({ mode = 'business-admin' }) => {
         }
     };
 
+    const runBulkAction = async (reason) => {
+        const { kind, items } = bulk;
+        setBulkBusy(true);
+        setBulkProgress(0);
+        setError(null);
+        setSuccessMessage(null);
+        const result = await runBulk(items, u => kind === 'lock' ? lockUser(u.id, { reason: reason || 'Khóa hàng loạt' })
+            : kind === 'unlock' ? unlockUser(u.id, { reason: reason || 'Mở khóa tài khoản' })
+            : updateUserStatus(u.id, { status: kind === 'pause' ? 'inactive' : 'active' }), { onProgress: setBulkProgress });
+        const msg = bulkResultMessage(BULK_VERB[kind], items.length, result, u => u.fullName || u.email);
+        if (msg.type === 'success') setSuccessMessage(msg.text); else setError(msg.text);
+        setBulkBusy(false);
+        setBulk(null);
+        selection.keepOnly(result.failed.map(f => f.item.id));
+        fetchUsers();
+    };
+
     // Toggle activate / deactivate (UC-08)
     const handleStatusToggle = async (user) => {
         const isActive = user.accountStatus === 'active' || (!user.accountStatus && !user.locked);
@@ -1047,12 +1084,26 @@ const UserManagement = ({ mode = 'business-admin' }) => {
 
             {/* User Table card */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-1 overflow-hidden">
+                <BulkActionBar selection={selection} noun="tài khoản">
+                    {bulkTargets('lock').length > 0 && <BulkButton icon={Lock} danger onClick={() => setBulk({ kind: 'lock', items: bulkTargets('lock') })}>Khóa ({bulkTargets('lock').length})</BulkButton>}
+                    {bulkTargets('unlock').length > 0 && <BulkButton icon={LockOpen} onClick={() => setBulk({ kind: 'unlock', items: bulkTargets('unlock') })}>Mở khóa ({bulkTargets('unlock').length})</BulkButton>}
+                    {bulkTargets('pause').length > 0 && <BulkButton icon={PauseCircle} onClick={() => setBulk({ kind: 'pause', items: bulkTargets('pause') })}>Tạm dừng ({bulkTargets('pause').length})</BulkButton>}
+                    {bulkTargets('resume').length > 0 && <BulkButton icon={PlayCircle} onClick={() => setBulk({ kind: 'resume', items: bulkTargets('resume') })}>Kích hoạt lại ({bulkTargets('resume').length})</BulkButton>}
+                </BulkActionBar>
+                <BulkConfirmModal open={!!bulk} busy={bulkBusy} progress={bulkProgress} danger={bulk?.kind === 'lock'}
+                    title={bulk ? `${BULK_VERB[bulk.kind].charAt(0).toUpperCase()}${BULK_VERB[bulk.kind].slice(1)} ${bulk.items.length} tài khoản` : ''}
+                    note="Áp dụng cho các tài khoản sau:"
+                    items={bulk?.items || []} itemLabel={u => u.fullName || u.email}
+                    reasonLabel={bulk?.kind === 'lock' ? 'Lý do khóa' : bulk?.kind === 'unlock' ? 'Lý do mở khóa' : undefined}
+                    reasonRequired={bulk?.kind === 'lock'}
+                    onConfirm={runBulkAction} onClose={() => setBulk(null)} />
                 {loading && (!search.trim() || visibleUsers.length === 0) ? (
                     <div className="flex flex-col items-center justify-center p-12"><LoadingState compact label="Đang tải danh sách người dùng..." /></div>
                 ) : (
                     <div className="overflow-x-auto">
                         <ResponsiveTable className="w-full text-left border-collapse whitespace-nowrap">
 <colgroup>
+<col style={{ width: '44px' }} />
 <col style={{ width: '30%' }} />
 <col style={{ width: '13%' }} />
 <col style={{ width: '20%' }} />
@@ -1062,6 +1113,7 @@ const UserManagement = ({ mode = 'business-admin' }) => {
 </colgroup>
                             <thead>
                                 <tr className="border-b border-platinum-tint bg-cloud-mist/50">
+                                    <th className="py-4 pl-4 pr-0"><SelectAllCheckbox selection={selection} label="Chọn tất cả tài khoản trên trang" /></th>
                                     <th className="py-4 px-6 text-xs font-bold text-slate-blue uppercase whitespace-nowrap">Hồ sơ</th>
                                     <th className="py-4 px-6 text-xs font-bold text-slate-blue uppercase whitespace-nowrap">{isStudentList ? 'Mã sinh viên' : 'Số điện thoại'}</th>
                                     <th className="py-4 px-6 text-xs font-bold text-slate-blue uppercase whitespace-nowrap">{isStudentList ? 'Lớp hành chính' : 'Phòng ban'}</th>
@@ -1073,7 +1125,7 @@ const UserManagement = ({ mode = 'business-admin' }) => {
                             <tbody>
                                 {visibleUsers.length === 0 ? (
                                     <tr>
-                                        <td colSpan="6" className="py-12 text-center text-slate-blue text-sm">
+                                        <td colSpan="7" className="py-12 text-center text-slate-blue text-sm">
                                             Không tìm thấy người dùng phù hợp.
                                         </td>
                                     </tr>
@@ -1082,7 +1134,10 @@ const UserManagement = ({ mode = 'business-admin' }) => {
                                         const detailedUser = usersMap[baseUser.id] || {};
                                         const user = { ...baseUser, ...detailedUser };
                                         return (
-                                            <tr key={user.id} className="border-b border-platinum-tint/40 hover:bg-cloud-mist/30 transition-colors">
+                                            <tr key={user.id} className={`border-b border-platinum-tint/40 transition-colors ${selection.isSelected(user) ? 'bg-blue-50/60' : 'hover:bg-cloud-mist/30'}`}>
+                                                <td className="py-4 pl-4 pr-0" data-label="Chọn">
+                                                    {isUserSelectable(user) && <RowCheckbox selection={selection} row={user} label={`Chọn ${user.fullName || user.email}`} />}
+                                                </td>
                                                 <td className="py-4 px-6 whitespace-nowrap">
                                                     <div className="flex items-center gap-3">
                                                         <UserAvatar

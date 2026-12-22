@@ -39,3 +39,35 @@ test('status cards show API totals, filter requests and reset pagination', async
     expect(approveMeetingRequest).not.toHaveBeenCalled();
     expect(rejectMeetingRequest).not.toHaveBeenCalled();
 });
+
+test('chọn nhiều yêu cầu: duyệt hàng loạt bỏ qua yêu cầu trùng lịch, từ chối cần lý do chung', async () => {
+    const base = { approvalStatus: 'pending', requestedStartTime: '2026-11-18T01:00:00Z', requestedEndTime: '2026-11-18T02:00:00Z', requestedBy: { fullName: 'A' } };
+    getPendingMeetingRequests.mockResolvedValue({
+        success: true,
+        data: [
+            { ...base, id: 'q1', requestCode: 'REQ-1', meeting: { title: 'Họp 1' } },
+            { ...base, id: 'q2', requestCode: 'REQ-2', meeting: { title: 'Họp 2' }, conflictDetails: [{ meetingId: 'x' }] },
+        ],
+        meta: { total: 2, totalPages: 1 },
+    });
+    approveMeetingRequest.mockResolvedValue({ success: true });
+    rejectMeetingRequest.mockResolvedValue({ success: true });
+    render(<MemoryRouter initialEntries={['/manager/meeting-approvals']}><MeetingApprovals /></MemoryRouter>);
+    fireEvent.click(await screen.findByLabelText('Chọn yêu cầu REQ-1'));
+    fireEvent.click(screen.getByLabelText('Chọn yêu cầu REQ-2'));
+    expect(screen.getByText('Đã chọn 2 yêu cầu')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Phê duyệt \(1\)/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Phê duyệt 1 yêu cầu' })).getByRole('button', { name: 'Xác nhận' }));
+    await waitFor(() => expect(approveMeetingRequest).toHaveBeenCalledTimes(1));
+    expect(approveMeetingRequest).toHaveBeenCalledWith('q1', '');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Phê duyệt 1 yêu cầu' })).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByLabelText('Chọn yêu cầu REQ-2'));
+    fireEvent.click(screen.getByRole('button', { name: /Từ chối \(/ }));
+    const dialog = screen.getByRole('dialog', { name: /Từ chối \d+ yêu cầu/ });
+    const confirm = within(dialog).getByRole('button', { name: 'Xác nhận' });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Phòng bận' } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(rejectMeetingRequest).toHaveBeenCalledWith('q2', 'Phòng bận'));
+});
