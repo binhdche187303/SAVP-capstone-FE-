@@ -38,11 +38,6 @@ const STATIC_NAVIGATION_ITEMS = [
         icon: RiBroadcastLine,
     },
     {
-        label: 'Máy điểm danh',
-        to: '/system-admin/attendance-kiosks',
-        icon: RiBodyScanLine,
-    },
-    {
         label: 'Hệ thống',
         isDropdown: true,
         icon: RiSettings3Line,
@@ -60,6 +55,7 @@ const STATIC_NAVIGATION_ITEMS = [
         icon: RiCpuLine,
         children: [
             { label: 'Thiết bị IoT',                  to: '/system-admin/devices',              icon: RiHardDriveLine },
+            { label: 'Máy điểm danh',                 to: '/system-admin/attendance-kiosks',    icon: RiBodyScanLine },
             { label: 'Khu vực giám sát',              to: '/system-admin/zones',                icon: RiMapLine },
             { label: 'Nhóm camera',                   to: '/system-admin/camera-groups',        icon: RiGroupLine, requiredPermission: 'iot.camera_group.read' },
             { label: 'Xem camera trực tiếp',          to: '/system-admin/camera-live',          icon: RiCameraLine },
