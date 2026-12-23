@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, ScanFace } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CopyField from '../../components/common/CopyField';
 import LoadingState from '../../components/common/LoadingState';
 import PageHeading from '../../components/common/PageHeading';
+import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import SearchSelect from '../../components/common/SearchSelect';
 import SimpleModal from '../../components/common/SimpleModal';
+import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import useAuthImage from '../../hooks/useAuthImage';
 import { createKiosk, kioskScanPhotoPath, listKiosks, listKioskScans, moveKiosk, renewKiosk, revokeKiosk } from '../../service/attendanceKioskService';
 import { getRooms } from '../../service/businessAdminServices';
@@ -105,20 +107,17 @@ const LinkModal = ({ created, onClose }) => {
     );
 };
 
-const ScanRow = ({ scan }) => {
+const scoreText = (score) => `${Number((score * 100).toFixed(1))}%`;
+
+const ScanPhoto = ({ scan, onOpen }) => {
     const { t } = useTranslation();
     const { src, error } = useAuthImage(scan.hasPhoto ? kioskScanPhotoPath(scan.id) : null);
+    const box = 'shrink-0 w-14 h-14 rounded-lg overflow-hidden bg-cloud-mist';
+    if (!scan.hasPhoto || error) return <span className={`${box} grid place-items-center text-center text-[11px] leading-tight text-slate-blue`}>{scan.hasPhoto ? 'Không tải được ảnh' : 'Ảnh đã xóa'}</span>;
     return (
-        <li className="py-3 flex items-center gap-3">
-            <div className="shrink-0 w-20 h-20 rounded-xl overflow-hidden bg-cloud-mist grid place-items-center text-center text-xs text-slate-blue">
-                {src ? <img src={src} alt={t('Ảnh lúc quét của {{who}}', { who: scan.fullName })} className="w-full h-full object-cover" /> : (!scan.hasPhoto && 'Ảnh đã xóa') || (error && 'Không tải được ảnh')}
-            </div>
-            <div className="min-w-0">
-                <p translate="no" className="text-sm font-semibold text-midnight-indigo break-words">{scan.fullName}</p>
-                <p translate="no" className="text-xs text-slate-blue break-words">{scan.meetingTitle}</p>
-                <p translate="no" className="text-xs text-slate-blue">{t('{{time}}, độ khớp {{score}}%', { time: hm(scan.scannedAt), score: Math.round(scan.score * 100) })}</p>
-            </div>
-        </li>
+        <button type="button" onClick={onOpen} className={`${box} cursor-zoom-in hover:ring-2 hover:ring-action-blue`}>
+            {src && <img src={src} alt={t('Ảnh lúc quét của {{who}}', { who: scan.fullName })} className="w-full h-full object-cover" />}
+        </button>
     );
 };
 
@@ -126,6 +125,10 @@ const ScansModal = ({ kiosk, onClose }) => {
     const [date, setDate] = useState(today);
     const [scans, setScans] = useState(null);
     const [error, setError] = useState('');
+    const [openId, setOpenId] = useState(null);
+    const [viewing, setViewing] = useState(null);
+    const photos = useMemo(() => (scans || []).filter((s) => s.hasPhoto), [scans]);
+    const photoIds = useMemo(() => photos.map((s) => s.id), [photos]);
     useEffect(() => {
         if (!date) return undefined;
         let alive = true;
@@ -137,14 +140,53 @@ const ScansModal = ({ kiosk, onClose }) => {
         return () => { alive = false; };
     }, [kiosk.id, date]);
     return (
-        <SimpleModal isOpen size="sm" title="Lượt quét" onClose={onClose}>
-            <p translate="no" className="text-sm font-semibold text-midnight-indigo break-words">{kiosk.name}</p>
-            <label htmlFor="kiosk-scan-date" className="mt-3 block text-xs font-semibold text-midnight-indigo">Ngày</label>
-            <input id="kiosk-scan-date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} className="mt-1 h-10 px-3 border border-platinum-tint rounded-xl text-base lg:text-sm" />
-            {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+        <SimpleModal isOpen size="xl" title="Lượt quét" onClose={onClose}>
+            <div className="-mt-6 mb-3 flex flex-wrap items-center justify-between gap-3">
+                <p translate="no" className="min-w-0 text-sm font-semibold text-midnight-indigo break-words">{[kiosk.name, kiosk.roomName].filter(Boolean).join(' • ')}</p>
+                <div className="flex items-center gap-2">
+                    <label htmlFor="kiosk-scan-date" className="text-xs font-semibold text-midnight-indigo">Ngày</label>
+                    <input id="kiosk-scan-date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} className="h-10 px-3 border border-platinum-tint rounded-xl text-base lg:text-sm" />
+                </div>
+            </div>
+            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             {!scans && !error && date && <LoadingState />}
-            {scans?.length === 0 && <p className="mt-4 text-sm text-slate-blue">Không có lượt điểm danh nào</p>}
-            {scans?.length > 0 && <ul className="mt-2 divide-y divide-platinum-tint">{scans.map((s) => <ScanRow key={s.id} scan={s} />)}</ul>}
+            {scans?.length === 0 && <p className="text-sm text-slate-blue">Không có lượt điểm danh nào</p>}
+            {scans?.length > 0 && (
+                <div className="border border-platinum-tint rounded-xl overflow-hidden">
+                    <PaginatedCollection forceStandard items={scans} initialPageSize={20} itemLabel="lượt quét">
+                        {(rows) => (
+                            <ResponsiveTable forceStandard className="w-full text-sm">
+                                <colgroup><col style={{ width: '32%' }} /><col style={{ width: '46%' }} /><col style={{ width: '11%' }} /><col style={{ width: '11%' }} /></colgroup>
+                                <thead className="bg-cloud-mist text-xs text-slate-blue">
+                                    <tr>{['Họ tên', 'Cuộc họp', 'Thời gian', 'Độ khớp'].map((h) => <th key={h} className="px-3 py-2 text-left font-semibold whitespace-nowrap">{h}</th>)}</tr>
+                                </thead>
+                                <tbody className="divide-y divide-platinum-tint">
+                                    {rows.map((s) => (
+                                        <tr key={s.id}>
+                                            <td className="px-3 py-1.5">
+                                                <div className="flex items-center gap-3">
+                                                    <ScanPhoto scan={s} onOpen={() => { setViewing(s); setOpenId(s.id); }} />
+                                                    <span translate="no" className="font-semibold text-midnight-indigo break-words">{s.fullName}</span>
+                                                </div>
+                                            </td>
+                                            <td translate="no" className="px-3 py-1.5 text-slate-blue break-words">{s.meetingTitle}</td>
+                                            <td className="px-3 py-1.5 tabular-nums">{hm(s.scannedAt)}</td>
+                                            <td className="px-3 py-1.5 tabular-nums">{scoreText(s.score)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </ResponsiveTable>
+                        )}
+                    </PaginatedCollection>
+                </div>
+            )}
+            <EventSnapshotModal isOpen={Boolean(openId)} eventId={openId} eventIds={photoIds} onClose={() => setOpenId(null)} onIndexChange={(i) => setViewing(photos[i])}
+                details={viewing ? [
+                    { label: 'Họ tên', value: <span translate="no">{viewing.fullName}</span> },
+                    { label: 'Cuộc họp', value: <span translate="no">{viewing.meetingTitle}</span> },
+                    { label: 'Thời gian', value: `${hm(viewing.scannedAt)} ${dm(viewing.scannedAt)}` },
+                    { label: 'Độ khớp', value: scoreText(viewing.score) },
+                ] : null} />
         </SimpleModal>
     );
 };

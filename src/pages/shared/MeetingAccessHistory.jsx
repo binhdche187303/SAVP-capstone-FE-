@@ -75,6 +75,6 @@ export default function MeetingAccessHistory({ person, scrollable = false, showP
         <EventSnapshotModal isOpen={!!snapshot} onClose={() => setSnapshot(null)} eventId={snapshot?.snapshotEventId}
             details={snapshot ? [{ label: 'Thời gian', value: fmtDateTime(snapshot.eventTime) },
                 { label: 'Hướng', value: directionLabel(snapshot.direction) },
-                { label: 'Thiết bị', value: eventDeviceLabel(snapshot) }, { label: 'Nguồn', value: 'Camera' }] : null} />
+                { label: 'Thiết bị', value: eventDeviceLabel(snapshot) }, { label: 'Nguồn', value: snapshot.source === 'kiosk' ? 'Máy điểm danh' : 'Camera' }] : null} />
     </>;
 }

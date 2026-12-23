@@ -120,14 +120,40 @@ test('xem lượt quét theo ngày, kèm ảnh', async () => {
     await show();
     await click('Lượt quét');
     expect(listKioskScans).toHaveBeenCalledWith('k1', '2026-12-24');
-    expect(screen.getByAltText('Ảnh lúc quét của Nguyễn An')).toHaveAttribute('src', 'blob:/anh/s1');
-    expect(screen.getByText('08:05, độ khớp 82%')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Lượt quét' });
+    expect(within(dialog).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Họ tên', 'Cuộc họp', 'Thời gian', 'Độ khớp']);
+    const row = within(dialog).getByRole('row', { name: /Nguyễn An/ });
+    expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Nguyễn An', 'Họp giao ban', '08:05', '82.3%']);
+    expect(within(row).getByAltText('Ảnh lúc quét của Nguyễn An')).toHaveAttribute('src', 'blob:/anh/s1');
     expect(screen.getByText('Ảnh đã xóa')).toBeInTheDocument();
     listKioskScans.mockResolvedValue(ok([]));
     fireEvent.change(screen.getByLabelText('Ngày'), { target: { value: '2026-12-23' } });
     await flush();
     expect(listKioskScans).toHaveBeenLastCalledWith('k1', '2026-12-23');
     expect(screen.getByText('Không có lượt điểm danh nào')).toBeInTheDocument();
+});
+
+test('bấm ảnh để mở to, xem tiếp ảnh sau; bỏ qua lượt đã xóa ảnh', async () => {
+    const scan = (id, fullName, hasPhoto = true) => ({ id, fullName, hasPhoto, scannedAt: '2026-12-24T01:05:00Z', meetingTitle: 'Họp giao ban', score: 0.9 });
+    listKioskScans.mockResolvedValue(ok([scan('s1', 'Nguyễn An'), scan('s2', 'Trần Bình', false), scan('s3', 'Lê Chi')]));
+    await show();
+    await click('Lượt quét');
+    await click('Ảnh lúc quét của Nguyễn An');
+    const big = () => screen.getByAltText('Ảnh đối tượng').getAttribute('src');
+    const who = () => screen.getByText('Họ tên', { selector: 'dt' }).nextSibling.textContent;
+    expect([big(), who()]).toEqual(['blob:/ivss/device-events/s1/snapshot', 'Nguyễn An']);
+    fireEvent.click(screen.getByTitle('Ảnh tiếp theo')); await flush();
+    expect([big(), who()]).toEqual(['blob:/ivss/device-events/s3/snapshot', 'Lê Chi']);
+    fireEvent.click(screen.getByTitle('Đóng')); await flush();
+    expect(screen.queryByAltText('Ảnh đối tượng')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Lượt quét' })).toBeInTheDocument();
+});
+
+test('ngày đông người: chia trang, chỉ tải ảnh của trang đang xem', async () => {
+    listKioskScans.mockResolvedValue(ok(Array.from({ length: 45 }, (_, i) => ({ id: `s${i}`, scannedAt: NOW, fullName: `Người ${i}`, meetingTitle: 'Họp', score: 0.9, hasPhoto: true }))));
+    await show();
+    await click('Lượt quét');
+    expect(screen.getAllByAltText(/^Ảnh lúc quét của/)).toHaveLength(20);
 });
 
 test('tiếng Anh: hết chữ tiếng Việt, tên riêng giữ nguyên', async () => {
@@ -145,6 +171,9 @@ test('tiếng Anh: hết chữ tiếng Việt, tên riêng giữ nguyên', async
         expect(leftover()).toEqual([]);
         fireEvent.click(screen.getAllByRole('button', { name: 'Scans' })[0]); await flush();
         expect(leftover()).toEqual([]);
+        await click('Scan photo of Nguyễn An');
+        expect(leftover()).toEqual([]);
+        fireEvent.click(screen.getByTitle('Close')); await flush();
         await click('Close');
         fireEvent.click(screen.getAllByRole('button', { name: 'New link' })[0]); await flush();
         expect(leftover()).toEqual([]);

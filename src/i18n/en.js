@@ -307,7 +307,6 @@ const en = {
     "Tạo lại link cho {{who}}? Link và máy đang dùng sẽ ngừng hoạt động ngay.": "Create a new link for {{who}}? The current link and device will stop working immediately.",
     "Thu hồi {{who}}? Máy này sẽ không điểm danh được nữa.": "Revoke {{who}}? This kiosk will no longer be able to check people in.",
     "Ảnh lúc quét của {{who}}": "Scan photo of {{who}}",
-    "{{time}}, độ khớp {{score}}%": "{{time}}, {{score}}% match",
     "Ảnh đã xóa": "Photo deleted",
     "Không có lượt điểm danh nào": "No check-ins",
     "Không tải được danh sách máy": "Could not load kiosks",
