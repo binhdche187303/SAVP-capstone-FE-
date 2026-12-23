@@ -30,19 +30,24 @@ const OFF_CENTER_THRESHOLD = 0.15;
 const DARK_THRESHOLD = 60; // luminance 0-255, dưới ngưỡng này coi là thiếu sáng
 
 let detectorPromise = null;
-const getFaceDetector = async () => {
+export const getFaceDetector = async () => {
     if (!detectorPromise) {
         detectorPromise = (async () => {
             const { FaceDetector, FilesetResolver } = await import('@mediapipe/tasks-vision');
             const vision = await FilesetResolver.forVisionTasks(WASM_FILESET_URL);
-            return FaceDetector.createFromOptions(vision, {
+            const make = (delegate) => FaceDetector.createFromOptions(vision, {
                 baseOptions: {
                     modelAssetPath: MODEL_ASSET_URL,
-                    delegate: 'GPU'
+                    delegate
                 },
                 runningMode: 'VIDEO'
             });
-        })();
+            // Máy không có GPU phù hợp (hộp Android) thì chạy bằng CPU.
+            return make('GPU').catch(() => make('CPU'));
+        })().catch((err) => {
+            detectorPromise = null; // lỗi mạng: lần sau được tải lại
+            throw err;
+        });
     }
     return detectorPromise;
 };

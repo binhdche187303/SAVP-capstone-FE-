@@ -21,6 +21,7 @@ import {
     Fingerprint,
     Flame,
     Route,
+    Radio,
     GraduationCap,
     FileBarChart,
     UserCheck,
@@ -29,7 +30,8 @@ import {
     History,
     BarChart3,
     SlidersHorizontal,
-    Award, CalendarCog
+    Award, CalendarCog,
+    ScanFace
 } from 'lucide-react';
 
 import { BRAND_SHORT, BRAND_TAGLINE } from '../../../constants/brand';
@@ -39,6 +41,16 @@ const STATIC_NAVIGATION_ITEMS = [
         to: '/business-admin',
         end: true,
         icon: Home
+    },
+    {
+        label: 'Cuộc họp đang diễn ra',
+        to: '/business-admin/live-meetings',
+        icon: Radio
+    },
+    {
+        label: 'Máy điểm danh',
+        to: '/business-admin/attendance-kiosks',
+        icon: ScanFace
     },
     {
         label: 'Cơ sở vật chất',

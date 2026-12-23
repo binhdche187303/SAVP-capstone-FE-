@@ -34,6 +34,17 @@ export const getRedirectPathByRoles = (roles) => {
 // của màn đăng ký FaceID). Lưu sessionStorage để sống qua vòng chuyển hướng SSO UEL.
 const POST_LOGIN_NEXT_KEY = 'postLoginNext';
 const NEXT_SUFFIX = { face: '/face-register' };
+// Link xem live cuộc họp: lưu `live:<chuỗi link>`. Chỉ nhận đúng dạng chuỗi link để không thành lỗ
+// hổng chuyển hướng ra trang ngoài.
+const LIVE_NEXT = /^live:([A-Za-z0-9_-]{43})$/;
+
+/** Nhớ link live đang mở để đăng nhập xong (kể cả SSO UEL, mã xác thực 2 lớp) quay lại đúng link. */
+export const rememberLiveLink = (token) => {
+    const next = `live:${token}`;
+    try {
+        if (LIVE_NEXT.test(next)) sessionStorage.setItem(POST_LOGIN_NEXT_KEY, next);
+    } catch { /* ignore */ }
+};
 
 /** Ghi nhớ `?next=` hợp lệ của trang đăng nhập (chỉ nhận giá trị trong NEXT_SUFFIX). */
 export const rememberPostLoginNext = (search) => {
@@ -51,6 +62,8 @@ export const getPostLoginPath = (roles) => {
         next = sessionStorage.getItem(POST_LOGIN_NEXT_KEY);
         sessionStorage.removeItem(POST_LOGIN_NEXT_KEY);
     } catch { /* ignore */ }
+    const live = LIVE_NEXT.exec(next || '');
+    if (live) return `/live/${live[1]}`;
     // Quản trị không có trang đăng ký FaceID.
     if (next === 'face' && (home === '/system-admin' || home === '/business-admin')) return home;
     return next && NEXT_SUFFIX[next] ? home + NEXT_SUFFIX[next] : home;

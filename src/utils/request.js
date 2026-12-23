@@ -46,7 +46,8 @@ export const clearTokens = () => {
 };
 
 // Chỉ giữ tùy chọn giao diện khi đăng xuất; mọi dữ liệu nghiệp vụ còn trong trình duyệt bị xóa.
-const KEEP_ON_LOGOUT = new Set(['theme', 'savp.lang', 'rememberedEmail', 'zonePresence.mode', 'rolePermission.roleOrder', 'permissionMatrix.hiddenRoles', 'permissionMatrix.hiddenModules']);
+// attendanceKiosk.deviceKey: mất khóa này là máy điểm danh không vào lại được link của nó.
+const KEEP_ON_LOGOUT = new Set(['attendanceKiosk.deviceKey', 'theme', 'savp.lang', 'rememberedEmail', 'zonePresence.mode', 'rolePermission.roleOrder', 'permissionMatrix.hiddenRoles', 'permissionMatrix.hiddenModules']);
 export const clearAppStorage = () => {
     try {
         Object.keys(localStorage).filter((key) => !KEEP_ON_LOGOUT.has(key)).forEach((key) => localStorage.removeItem(key));

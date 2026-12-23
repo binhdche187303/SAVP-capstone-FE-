@@ -84,7 +84,7 @@ const SearchSelect = ({ id, value = '', options = [], onChange, placeholder = 'G
                         </li>
                     ))}
                     {!shown.length && <li className="px-3 py-1.5 text-sm text-slate-blue">Không có kết quả phù hợp</li>}
-                    {matches.length > MAX_SHOWN && <li className="px-3 py-1.5 text-[11px] text-slate-blue">Còn {matches.length - MAX_SHOWN} kết quả — gõ thêm để thu hẹp.</li>}
+                    {matches.length > MAX_SHOWN && <li className="px-3 py-1.5 text-[11px] text-slate-blue">{`Còn ${matches.length - MAX_SHOWN} kết quả — gõ thêm để thu hẹp.`}</li>}
                 </ul>
             )}
         </div>

@@ -21,6 +21,7 @@ import SharedStatCard from '../../components/common/StatCard';
 const CHECK_IN_METHOD_MAP = {
     door_camera: 'Nhận diện khuôn mặt',
     room_camera: 'Camera trong phòng',
+    kiosk:       'Máy điểm danh',
     manual:      'Điểm danh thủ công',
     qr:          'Quét mã QR',
     system:      'Hệ thống',

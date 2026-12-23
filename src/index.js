@@ -1,5 +1,6 @@
 // Phải là import đầu tiên: giữ FileReader gốc trước khi pptxviewjs (nạp qua App → router) ghi đè.
 import { restoreNativeFileReader } from './utils/nativeFileReader';
+import { applyKioskViewport } from './utils/kioskViewport';
 // Khởi tạo song ngữ trước khi render (đọc ngôn ngữ đã chọn).
 import './i18n';
 import React from 'react';
@@ -11,6 +12,7 @@ import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import './index.css';
 
 restoreNativeFileReader();
+applyKioskViewport();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(

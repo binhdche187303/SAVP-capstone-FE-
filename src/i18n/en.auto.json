@@ -205,7 +205,6 @@
     "Không kết nối được máy chủ camera.": "Could not connect to the camera server.",
     "Mất luồng video — đang thử lại…": "Video stream lost — retrying…",
     "Máy chủ camera không trả luồng video — đang thử lại…": "The camera server returned no video stream — retrying…",
-    "Trình duyệt không hỗ trợ phát HLS. Dùng Chrome/Edge/Firefox.": "This browser does not support HLS playback. Use Chrome/Edge/Firefox.",
     ": chưa có vị trí trên sơ đồ khuôn viên": ": no position on the campus map yet",
     "Cảnh báo": "Alerts",
     "chưa có": "none",
@@ -8957,7 +8956,51 @@
     "Ảnh đăng ký được lưu trên máy chủ do Trường quản lý; đặc trưng khuôn mặt được lưu trong thiết bị nhận diện của hệ thống. Dữ liệu được truyền qua kết nối mã hoá (HTTPS), chỉ người có thẩm quyền trong Trường được xem, mọi thao tác xoá được ghi nhật ký. Ảnh đăng ký được giữ trong thời gian tài khoản còn hoạt động hoặc đến khi bạn rút lại đồng ý; ảnh chụp lúc nhận diện và lịch sử ra/vào được tự động xoá theo thời hạn lưu do Trường cấu hình. Dữ liệu không được dùng để huấn luyện AI.": "Registered photos are stored on servers managed by the University; facial features are stored in the recognition devices of the system. Data is transmitted over an encrypted connection (HTTPS), only authorised University staff can see it, and every deletion is logged. Registered photos are kept while your account is active or until you withdraw consent; photos captured during recognition and entry/exit history are deleted automatically after the retention period set by the University. The data is not used to train AI.",
     "Kiểm tra người thật (quay đầu theo hướng dẫn): đạt": "Liveness check (guided head turns): passed",
     "Kiểm tra người thật (quay đầu theo hướng dẫn): không đạt — nên xem kỹ ảnh": "Liveness check (guided head turns): failed — review the photos carefully",
-    "Kiểm tra người thật: không áp dụng (ảnh do quản trị tải lên / 1 ảnh)": "Liveness check: not applicable (uploaded by an administrator / single photo)"
+    "Kiểm tra người thật: không áp dụng (ảnh do quản trị tải lên / 1 ảnh)": "Liveness check: not applicable (uploaded by an administrator / single photo)",
+    "Cuộc họp đang diễn ra": "Meetings in progress",
+    "Xem live": "Watch live",
+    "Chia sẻ link": "Share link",
+    "Chia sẻ link xem live": "Share live view link",
+    "Chưa đến giờ họp": "The meeting has not started",
+    "Cuộc họp chưa gắn phòng có camera": "The meeting has no room with cameras",
+    "Chưa gắn phòng có camera": "No room with cameras",
+    "Đã rời phòng": "Left the room",
+    "Theo nhận diện khuôn mặt": "Based on face recognition",
+    "Danh sách người dự": "Attendees",
+    "Phòng họp này chưa có camera": "This room has no cameras",
+    "Trang camera trước": "Previous cameras",
+    "Trang camera sau": "Next cameras",
+    "Link đã bị thu hồi": "The link has been revoked",
+    "Bạn không có trong danh sách được xem": "You are not on the viewer list",
+    "Link không hợp lệ hoặc đã hết hạn": "The link is invalid or has expired",
+    "Mật khẩu không đúng": "Incorrect password",
+    "Nhập sai quá nhiều lần. Thử lại sau 15 phút": "Too many wrong attempts. Try again in 15 minutes",
+    "Trang sẽ tự mở khi cuộc họp bắt đầu.": "This page opens when the meeting starts.",
+    "Link tự hết hạn khi cuộc họp kết thúc.": "The link expires when the meeting ends.",
+    "Người có tài khoản": "People with an account",
+    "Người không có tài khoản": "People without an account",
+    "Chỉ những người này đăng nhập mới xem được.": "Only these people can watch, after signing in.",
+    "Tên người nhận, mỗi người một dòng": "Recipient names, one per line",
+    "Tạo link": "Create link",
+    "Link đã tạo": "Created links",
+    "Thu hồi": "Revoke",
+    "Link và mật khẩu chỉ hiện một lần. Nên gửi mật khẩu qua kênh khác.": "The link and password are shown once. Send the password through a different channel.",
+    "Link chỉ hiện một lần. Chép lại trước khi đóng.": "The link is shown once. Copy it before closing.",
+    "Hiện không có cuộc họp nào đang diễn ra": "No meetings in progress",
+    "Tạo link xem live": "Create live view link",
+    "Thu hồi link xem live": "Revoke live view link",
+    "Nhập sai mật khẩu link live": "Wrong live link password",
+    "Khóa tạm link live": "Live link temporarily locked",
+    "Ai đã xem": "Who watched",
+    "Ai đã xem live": "Who watched live",
+    "Chưa ai xem": "Nobody has watched",
+    "Cuộc họp này chưa có link nào": "This meeting has no links",
+    "Không kết nối được máy chủ. Đang thử lại…": "Cannot reach the server. Retrying…",
+    "Mỗi người có link và mật khẩu riêng. Mỗi link chỉ một nơi xem: người mở sau sẽ thay người đang xem.": "Each person gets their own link and password. A link plays in one place at a time: whoever opens it last takes over.",
+    "Link vừa được mở ở nơi khác": "The link was just opened somewhere else",
+    "Link vừa được mở ở nơi khác. Nhập lại mật khẩu để xem ở đây": "The link was just opened somewhere else. Enter the password again to watch here",
+    "Trình duyệt này không phát được video trực tiếp. iPhone cần iOS 17.1 trở lên; máy khác hãy dùng Chrome, Edge hoặc Firefox.": "This browser cannot play live video. iPhone needs iOS 17.1 or later; on other devices use Chrome, Edge or Firefox.",
+    "Mật khẩu không có chữ có dấu. Tắt bộ gõ tiếng Việt rồi nhập lại": "The password has no accented letters. Turn off the Vietnamese keyboard and type it again"
   },
   "templates": [
     [
@@ -12251,6 +12294,54 @@
     [
       "Còn {0} khu vực đang dùng loại này, hãy đổi loại các khu vực đó trước khi xoá",
       "{0} zones still use this type; change their type before deleting it"
+    ],
+    [
+      "{0} · {1} đến {2}, còn {3} ngày {4} giờ",
+      "{0} · {1} to {2}, {3} d {4} h left"
+    ],
+    [
+      "{0} · {1} đến {2}, còn {3} giờ {4} phút",
+      "{0} · {1} to {2}, {3} h {4} min left"
+    ],
+    [
+      "{0} · {1} đến {2}, còn {3} ngày",
+      "{0} · {1} to {2}, {3} d left"
+    ],
+    [
+      "{0} · {1} đến {2}, còn {3} giờ",
+      "{0} · {1} to {2}, {3} h left"
+    ],
+    [
+      "{0} · {1} đến {2}, còn {3} phút",
+      "{0} · {1} to {2}, {3} min left"
+    ],
+    [
+      "Cập nhật lúc {0}, đang kết nối lại",
+      "Updated at {0}, reconnecting"
+    ],
+    [
+      "Cập nhật lúc {0}",
+      "Updated at {0}"
+    ],
+    [
+      "Bắt đầu lúc {0}",
+      "Starts at {0}"
+    ],
+    [
+      "{0} xem từ {1} đến {2}",
+      "{0} watched from {1} to {2}"
+    ],
+    [
+      "{0} đến {1}, còn {2}",
+      "{0} to {1}, {2} left"
+    ],
+    [
+      "Mỗi lần tối đa {0} người",
+      "Up to {0} people at a time"
+    ],
+    [
+      "Còn {0} kết quả — gõ thêm để thu hẹp.",
+      "{0} more results. Type to narrow the list."
     ]
   ]
 }

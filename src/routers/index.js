@@ -82,10 +82,15 @@ import FaceRegistration from '../pages/shared/FaceRegistration';
 import MyMeetingHistoryDetail from '../pages/shared/MyMeetingHistoryDetail';
 import MyMeetingHistory from '../pages/shared/MyMeetingHistory';
 import MeetingDetailRoute from '../pages/employee/MeetingDetailRoute';
+import LiveMeetingPage from '../pages/shared/LiveMeetingPage';
+import ActiveLiveMeetings from '../pages/bussinessAdmin/ActiveLiveMeetings';
+import AttendanceKiosks from '../pages/bussinessAdmin/AttendanceKiosks';
 import EmployeeRecordings from '../pages/employee/Recordings';
 import InMeetingRoom from '../pages/shared/InMeetingRoom';
 import AttendancePenaltyReport from '../pages/shared/AttendancePenaltyReport';
 import LegalAndSupport from '../pages/public/LegalAndSupport';
+import LiveLinkPage from '../pages/public/LiveLinkPage';
+import KioskPage from '../pages/public/KioskPage';
 import GuestJoin from '../pages/guest/GuestJoin';
 import GuestMeeting from '../pages/guest/GuestMeeting';
 import VisitorGate from '../pages/public/VisitorGate';
@@ -142,6 +147,16 @@ export const router = [
     {
         path: '/change-password',
         element: <ChangePass />
+    },
+    {
+        // Link chia sẻ trang live cuộc họp (đăng nhập hoặc nhập mật khẩu, hết hạn khi họp xong)
+        path: '/live/:token',
+        element: <LiveLinkPage />
+    },
+    {
+        // Màn hình máy điểm danh đặt tại phòng họp (link bí mật, không cần đăng nhập)
+        path: '/kiosk/:token',
+        element: <KioskPage />
     },
     {
         path: '/guest/join/:token',
@@ -230,6 +245,7 @@ export const router = [
             { path: 'meeting-attendance', element: <MeetingAttendanceAdmin /> },
             { path: 'attendance-points', element: <AttendancePenaltyReport /> },
             { path: 'meeting/:id', element: <MeetingDetailRoute /> },
+            { path: 'meeting/:id/live', element: <LiveMeetingPage /> },
             { path: 'class-attendance', element: <ClassAttendanceAnalytics /> },
             { path: 'attendance-config', element: <AttendanceViolationConfig /> },
             {
@@ -412,12 +428,24 @@ export const router = [
                 element: <Notifications />
             },
             {
+                path: 'live-meetings',
+                element: <ActiveLiveMeetings />
+            },
+            {
+                path: 'attendance-kiosks',
+                element: <AttendanceKiosks />
+            },
+            {
                 path: 'in-meeting/:id',
                 element: <InMeetingRoom />
             },
             {
                 path: 'meeting/:id',
                 element: <MeetingDetailRoute />
+            },
+            {
+                path: 'meeting/:id/live',
+                element: <LiveMeetingPage />
             },
             {
                 path: 'room-analytics',
@@ -545,6 +573,10 @@ export const router = [
             {
                 path: 'meeting/:id',
                 element: <MeetingDetailRoute />
+            },
+            {
+                path: 'meeting/:id/live',
+                element: <LiveMeetingPage />
             },
             {
                 path: 'in-meeting/:id',
@@ -745,6 +777,10 @@ export const router = [
                 element: <MeetingDetailRoute />
             },
             {
+                path: 'meeting/:id/live',
+                element: <LiveMeetingPage />
+            },
+            {
                 path: 'minutes',
                 element: TEACHER_MEETING_FEATURES_ENABLED
                     ? <Suspense fallback={<LoadingState />}><DocumentArchive scope="self" /></Suspense>
@@ -868,6 +904,10 @@ export const router = [
             {
                 path: 'meeting/:id',
                 element: <MeetingDetailRoute />
+            },
+            {
+                path: 'meeting/:id/live',
+                element: <LiveMeetingPage />
             },
             {
                 path: 'in-meeting/:id',

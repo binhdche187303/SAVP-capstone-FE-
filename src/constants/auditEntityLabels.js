@@ -65,6 +65,8 @@ export const AUDIT_ENTITY_VI = {
     'meetings_attendance_excuse': 'Lý do vắng họp',
     'meetings_attendance': 'Điểm danh cuộc họp',
     'guest_invites': 'Lời mời khách',
+    'meeting_live_shares': 'Link xem live cuộc họp',
+    'attendance_kiosks': 'Máy điểm danh',
     'notifications': 'Thông báo',
     'report_schedule': 'Lịch gửi báo cáo',
     'report_template': 'Mẫu báo cáo',

@@ -21,6 +21,7 @@ import AudioUploader from '../../components/transcription/AudioUploader';
 import TranscriptViewer from '../../components/transcription/TranscriptViewer';
 import MinutesTabContent from '../../components/minutes/MinutesTabContent';
 import AddParticipantsModal from '../../components/meeting/AddParticipantsModal';
+import LiveMeetingActions from '../../components/meeting/LiveMeetingActions';
 import { removeInternalParticipant, removeExternalParticipant } from '../../service/businessAdminServices';
 import ParticipantDetailModal from '../../components/meeting/ParticipantDetailModal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -1114,7 +1115,8 @@ const EmployeeMeetingDetail = () => {
             />
             <div data-page-surface="wide" className="max-w-5xl mx-auto space-y-6 animate-fade-in-up">
                 {/* Header / Actions */}
-                <div className="flex justify-end gap-2 w-full">
+                <div className="flex flex-wrap items-start justify-end gap-2 w-full [&>button]:whitespace-nowrap [&>button]:min-h-10 sm:[&>button]:min-h-0">
+                    <LiveMeetingActions meetingId={meeting.id} />
                     {canEditInfo && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && !isEnded && (
                         <>
                             <button
