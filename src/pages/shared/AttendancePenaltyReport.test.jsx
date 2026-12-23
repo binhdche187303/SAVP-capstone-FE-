@@ -193,3 +193,14 @@ describe('MeetingRows — cuộc họp trong ngày chưa kết thúc', () => {
         expect(screen.getByText('-2')).toBeInTheDocument();
     });
 });
+
+test('hộp chi tiết cuộc họp: đủ tên, nút xuất, nút mở cuộc họp và đóng được bằng nút Đóng', async () => {
+    getPenaltyMeetingDetail.mockResolvedValue({ data: { meeting: { hostName: 'Trần Bình' }, summary: counts, items: [] } });
+    render(<MemoryRouter initialEntries={['/business-admin/attendance-points']}><AttendancePenaltyReport /></MemoryRouter>);
+    fireEvent.click(await screen.findByText('Cuộc họp 1', { exact: true }));
+    expect(await screen.findByRole('heading', { name: 'Cuộc họp 1' })).toBeInTheDocument();
+    expect(await screen.findByText(/Chủ trì: Trần Bình/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mở cuộc họp' })).toHaveAttribute('href', '/business-admin/meeting/meeting-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    expect(screen.queryByRole('link', { name: 'Mở cuộc họp' })).not.toBeInTheDocument();
+});

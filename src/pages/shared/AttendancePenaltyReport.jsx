@@ -86,6 +86,17 @@ const ExportButton = ({ onClick, disabled }) => (
         <Download className="w-3.5 h-3.5" /> Xuất Excel
     </ReportExportAction>
 );
+// Đầu hộp chi tiết. Điện thoại: tên và nút đóng một hàng, các nút khác xuống hàng dưới để tên không bị ép hẹp.
+const DialogHead = ({ title, subtitle, onClose, children }) => (
+    <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+            <h3 className="text-base font-black text-midnight-indigo break-words">{title}</h3>
+            <p className="text-xs text-slate-blue break-words">{subtitle}</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Đóng" className="sm:order-[2] shrink-0 p-2 -mt-1 -mr-2 text-slate-blue hover:text-midnight-indigo"><X className="w-5 h-5" /></button>
+        <div className="sm:order-[1] w-full sm:w-auto flex flex-wrap items-center gap-2">{children}</div>
+    </div>
+);
 // Lọc dòng tổng hợp (nhân sự / cuộc họp) theo thẻ: dòng có ít nhất 1 lượt thuộc loại đó.
 const ROW_FIELD = { late: 'late', left_early: 'leftEarly', absent: 'absent', excused: 'excused' };
 export const matchesCardFilter = (row, filter) => {
@@ -720,24 +731,21 @@ const AttendancePenaltyReport = () => {
             {loading && !search.trim() && <LoadingState compact label="Đang tải..." />}
 
             {meetingDetail && createPortal(
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" onClick={() => setMeetingDetail(null)}>
-                    <div className="bg-cloud-mist rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                                <h3 className="text-base font-black text-midnight-indigo">{meetingDetail.row.title}</h3>
-                                <p className="text-xs text-slate-blue">
-                                    {fmtDateTime(meetingDetail.row.startTime)}
-                                    {meetingDetail.row.roomName ? ` • ${meetingDetail.row.roomName}` : ''}
-                                    {meetingDetail.data?.meeting?.hostName ? ` • Chủ trì: ${meetingDetail.data.meeting.hostName}` : ''}
-                                    {meetingDetail.data?.meeting?.secretaryName ? ` • Thư ký: ${meetingDetail.data.meeting.secretaryName}` : ''}
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                                <ExportButton onClick={exportMeetingDetail} disabled={!meetingDetail.data?.items?.length} />
-                                <Link to={`${basePath}/meeting/${meetingDetail.row.meetingId}`} className="px-3 py-2 text-xs font-bold rounded-xl border border-platinum-tint bg-white hover:bg-cloud-mist">Mở cuộc họp</Link>
-                                <button onClick={() => setMeetingDetail(null)} className="text-slate-blue hover:text-midnight-indigo"><X className="w-5 h-5" /></button>
-                            </div>
-                        </div>
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-[16px] sm:p-[24px] bg-slate-950/60 backdrop-blur-sm" onClick={() => setMeetingDetail(null)}>
+                    <div className="bg-cloud-mist rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto p-[16px] sm:p-[48px] space-y-4" onClick={(e) => e.stopPropagation()}>
+                        <DialogHead
+                            title={meetingDetail.row.title}
+                            subtitle={<>
+                                {fmtDateTime(meetingDetail.row.startTime)}
+                                {meetingDetail.row.roomName ? ` • ${meetingDetail.row.roomName}` : ''}
+                                {meetingDetail.data?.meeting?.hostName ? ` • Chủ trì: ${meetingDetail.data.meeting.hostName}` : ''}
+                                {meetingDetail.data?.meeting?.secretaryName ? ` • Thư ký: ${meetingDetail.data.meeting.secretaryName}` : ''}
+                            </>}
+                            onClose={() => setMeetingDetail(null)}
+                        >
+                            <ExportButton onClick={exportMeetingDetail} disabled={!meetingDetail.data?.items?.length} />
+                            <Link to={`${basePath}/meeting/${meetingDetail.row.meetingId}`} className="px-3 py-2 text-xs font-bold rounded-xl border border-platinum-tint bg-white hover:bg-cloud-mist">Mở cuộc họp</Link>
+                        </DialogHead>
                         {meetingDetail.loading ? (
                             <LoadingState compact label="Đang tải..." />
                         ) : (
@@ -753,18 +761,15 @@ const AttendancePenaltyReport = () => {
             )}
 
             {detail && createPortal(
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" onClick={() => setDetail(null)}>
-                    <div className="bg-cloud-mist rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h3 className="text-base font-black text-midnight-indigo">{detail.row.fullName}</h3>
-                                <p className="text-xs text-slate-blue">{detail.row.departmentName} • {fmtDate(range.from)} – {fmtDate(range.to)}</p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <ExportButton onClick={exportUserDetail} disabled={!detail.data?.items?.length} />
-                                <button onClick={() => setDetail(null)} className="text-slate-blue hover:text-midnight-indigo"><X className="w-5 h-5" /></button>
-                            </div>
-                        </div>
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-[16px] sm:p-[24px] bg-slate-950/60 backdrop-blur-sm" onClick={() => setDetail(null)}>
+                    <div className="bg-cloud-mist rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto p-[16px] sm:p-[48px] space-y-4" onClick={(e) => e.stopPropagation()}>
+                        <DialogHead
+                            title={detail.row.fullName}
+                            subtitle={<>{detail.row.departmentName} • {fmtDate(range.from)} – {fmtDate(range.to)}</>}
+                            onClose={() => setDetail(null)}
+                        >
+                            <ExportButton onClick={exportUserDetail} disabled={!detail.data?.items?.length} />
+                        </DialogHead>
                         {detail.loading ? (
                             <LoadingState compact label="Đang tải..." />
                         ) : (
