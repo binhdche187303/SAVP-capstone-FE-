@@ -54,7 +54,7 @@ test('hộp chia sẻ: hết chữ tiếng Việt, tên người giữ nguyên',
     fireEvent.change(screen.getByRole('textbox', { name: 'Recipient names, one per line' }), { target: { value: 'Nguyễn An' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create link' })); });
     expect(screen.getByLabelText('Password for Nguyễn An')).toHaveValue('abcd-efgh');
-    expect(screen.getAllByText('Nguyễn An watched from 08:05 23/12 to 08:30 23/12').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('08:05 – 08:30 23/12').length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole('button', { name: 'Revoke link for Nguyễn An' })[0]);
     await act(async () => {});
     expect(screen.getByText('Revoke the link for Nguyễn An? Anyone watching will be stopped immediately.')).toBeInTheDocument();

@@ -199,6 +199,8 @@ export const AUDIT_ACTION_VI = {
     attendance_kiosk_moved: 'Đổi phòng máy điểm danh',
     attendance_kiosk_renewed: 'Tạo lại link máy điểm danh',
     attendance_kiosk_revoked: 'Thu hồi máy điểm danh',
+    attendance_kiosk_updated: 'Sửa máy điểm danh',
+    attendance_kiosk_deleted: 'Xóa máy điểm danh',
     guest_invite_issued: 'Gửi lời mời khách',
     guest_invite_resent: 'Gửi lại lời mời khách',
     guest_admitted: 'Cho khách vào',

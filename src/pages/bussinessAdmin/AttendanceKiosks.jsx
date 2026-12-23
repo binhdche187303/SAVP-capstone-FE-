@@ -11,7 +11,7 @@ import SearchSelect from '../../components/common/SearchSelect';
 import SimpleModal from '../../components/common/SimpleModal';
 import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import useAuthImage from '../../hooks/useAuthImage';
-import { createKiosk, kioskScanPhotoPath, listKiosks, listKioskScans, moveKiosk, renewKiosk, revokeKiosk } from '../../service/attendanceKioskService';
+import { createKiosk, kioskScanPhotoPath, listKiosks, listKioskScans, removeKiosk, renewKiosk, revokeKiosk, updateKiosk } from '../../service/attendanceKioskService';
 import { getRooms } from '../../service/businessAdminServices';
 
 const REFRESH_MS = 30000;
@@ -44,10 +44,12 @@ const KioskStatus = ({ kiosk }) => {
     return <span translate="no" className="text-red-700">{t('Tắt từ {{time}}', { time: `${hm(kiosk.lastSeenAt)} ${dm(kiosk.lastSeenAt)}` })}</span>;
 };
 
-/** Thêm máy (kiosk = null) hoặc đổi phòng của máy đang có. */
+/** Thêm máy (kiosk = null) hoặc sửa máy đang có. */
 const KioskForm = ({ kiosk, onSaved, onClose }) => {
-    const [name, setName] = useState('');
+    const { t } = useTranslation();
+    const [name, setName] = useState(kiosk?.name || '');
     const [roomId, setRoomId] = useState(kiosk?.roomId || '');
+    const [note, setNote] = useState(kiosk?.note || '');
     const [rooms, setRooms] = useState([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -60,31 +62,34 @@ const KioskForm = ({ kiosk, onSaved, onClose }) => {
     const save = async () => {
         setBusy(true);
         setError('');
+        const body = { name: name.trim(), roomId, note: note.trim() };
         try {
-            if (kiosk) { await moveKiosk(kiosk.id, roomId); onSaved(null); }
-            else onSaved((await createKiosk({ name: name.trim(), roomId })).data);
+            if (kiosk) { await updateKiosk(kiosk.id, body); onSaved(null); }
+            else onSaved((await createKiosk(body)).data);
         } catch (e) {
             setError(messageOf(e, 'Không lưu được. Thử lại sau'));
             setBusy(false);
         }
     };
     return (
-        <SimpleModal isOpen size="sm" title={kiosk ? 'Đổi phòng' : 'Thêm máy'} onClose={onClose} footer={(
-            <button type="button" onClick={save} disabled={busy || !roomId || (!kiosk && !name.trim())} className={PRIMARY}>
+        <SimpleModal isOpen size="sm" title={kiosk ? 'Sửa máy' : 'Thêm máy'} onClose={onClose} footer={(
+            <button type="button" onClick={save} disabled={busy || !roomId || !name.trim()} className={PRIMARY}>
                 {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}{kiosk ? 'Lưu' : 'Tạo link'}
             </button>
         )}>
-            {/* Đủ chỗ cho danh sách phòng: hộp không đổi chiều cao làm trượt nút đang bấm. */}
-            <div className="space-y-4 min-h-[400px]">
-                {kiosk ? <p translate="no" className="text-sm font-semibold text-midnight-indigo break-words">{kiosk.name}</p> : (
-                    <div className="space-y-1">
-                        <label htmlFor="kiosk-name" className="block text-xs font-semibold text-midnight-indigo">Tên máy</label>
-                        <input id="kiosk-name" value={name} maxLength={80} placeholder="Ví dụ: Máy sảnh A" onChange={(e) => setName(e.target.value)} className="w-full h-10 px-3 border border-platinum-tint rounded-xl text-base lg:text-sm" />
-                    </div>
-                )}
+            {/* Ô ghi chú co lại nhường chỗ khi mở danh sách phòng: hộp không đổi chiều cao làm trượt nút đang bấm. */}
+            <div className="flex flex-col gap-3 h-[490px]">
+                <div className="space-y-1">
+                    <label htmlFor="kiosk-name" className="block text-xs font-semibold text-midnight-indigo">Tên máy</label>
+                    <input id="kiosk-name" value={name} maxLength={80} placeholder="Ví dụ: C43AT phòng họp A107" onChange={(e) => setName(e.target.value)} className="w-full h-10 px-3 border border-platinum-tint rounded-xl text-base lg:text-sm" />
+                </div>
                 <div className="space-y-1">
                     <label htmlFor="kiosk-room" className="block text-xs font-semibold text-midnight-indigo">Phòng đặt máy</label>
                     <SearchSelect id="kiosk-room" value={roomId} options={rooms} onChange={setRoomId} placeholder="Chọn phòng" inlineList />
+                </div>
+                <div className="flex-1 min-h-0 flex flex-col gap-1">
+                    <label htmlFor="kiosk-note" className="block text-xs font-semibold text-midnight-indigo">Ghi chú (không bắt buộc)</label>
+                    <textarea id="kiosk-note" value={note} maxLength={300} placeholder={t('Ví dụ: webcam Logitech C930e, vị trí đặt máy, người phụ trách')} onChange={(e) => setNote(e.target.value)} className="flex-1 min-h-0 w-full px-3 py-2 border border-platinum-tint rounded-xl text-base lg:text-sm resize-none" />
                 </div>
                 {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             </div>
@@ -191,13 +196,19 @@ const ScansModal = ({ kiosk, onClose }) => {
     );
 };
 
+const CONFIRM = {
+    renew: { label: 'Tạo lại', text: 'Tạo lại link cho {{who}}? Link và máy đang dùng sẽ ngừng hoạt động ngay.' },
+    revoke: { label: 'Thu hồi', text: 'Thu hồi {{who}}? Máy này sẽ không điểm danh được nữa.' },
+    remove: { label: 'Xóa', text: 'Xóa {{who}} khỏi danh sách? Máy ngừng hoạt động ngay. Lịch sử điểm danh và ảnh đã quét vẫn được giữ.' },
+};
+
 /** Quản trị nghiệp vụ quản lý các màn hình điểm danh đặt tại phòng họp. */
 const AttendanceKiosks = () => {
     const { t } = useTranslation();
     const [kiosks, setKiosks] = useState(null);
     const [error, setError] = useState('');
     const [dialog, setDialog] = useState(null); // { type: 'form' | 'link' | 'scans', kiosk?, created? }
-    const [confirm, setConfirm] = useState(null); // { type: 'renew' | 'revoke', kiosk }
+    const [confirm, setConfirm] = useState(null); // { type: 'renew' | 'revoke' | 'remove', kiosk }
 
     const load = useCallback(async () => {
         try {
@@ -218,12 +229,11 @@ const AttendanceKiosks = () => {
         setConfirm(null);
         try {
             if (type === 'renew') saved({ name: kiosk.name, token: (await renewKiosk(kiosk.id)).data.token });
-            else { await revokeKiosk(kiosk.id); load(); }
+            else { await (type === 'remove' ? removeKiosk : revokeKiosk)(kiosk.id); load(); }
         } catch (e) { setError(messageOf(e, 'Không lưu được. Thử lại sau')); }
     };
-    const confirmText = confirm && t(confirm.type === 'renew'
-        ? 'Tạo lại link cho {{who}}? Link và máy đang dùng sẽ ngừng hoạt động ngay.'
-        : 'Thu hồi {{who}}? Máy này sẽ không điểm danh được nữa.', { who: confirm.kiosk.name });
+    const ask = CONFIRM[confirm?.type];
+    const confirmText = ask && t(ask.text, { who: confirm.kiosk.name });
 
     return (
         <div data-page-surface="wide" className="space-y-4">
@@ -238,23 +248,27 @@ const AttendanceKiosks = () => {
             {kiosks?.length > 0 && (
                 <div className="bg-white border border-platinum-tint rounded-2xl overflow-hidden">
                     <ResponsiveTable className="w-full text-sm">
+                        <colgroup><col style={{ width: '30%' }} /><col style={{ width: '18%' }} /><col style={{ width: '16%' }} /><col style={{ width: '36%' }} /></colgroup>
                         <thead className="bg-cloud-mist text-xs text-slate-blue">
                             <tr>{['Máy', 'Phòng', 'Trạng thái', 'Thao tác'].map((h) => <th key={h} className="px-4 py-3 text-left font-semibold">{h}</th>)}</tr>
                         </thead>
                         <tbody className="divide-y divide-platinum-tint">
                             {kiosks.map((k) => (
                                 <tr key={k.id}>
-                                    <td className="px-4 py-3"><span translate="no" className="font-semibold text-midnight-indigo break-words">{k.name}</span></td>
+                                    <td className="px-4 py-3"><span translate="no" className="font-semibold text-midnight-indigo break-words">{k.name}</span>
+                                        {k.note?.split('\n').map((line, i) => <span key={i} translate="no" className="block mt-0.5 text-xs text-slate-blue break-words">{line}</span>)}
+                                    </td>
                                     <td className="px-4 py-3">{k.roomName ? <span translate="no">{k.roomName}</span> : 'Chưa gắn phòng'}</td>
                                     <td className="px-4 py-3"><KioskStatus kiosk={k} /></td>
                                     <td className="px-4 py-3">
                                         <div className="flex flex-wrap gap-2">
                                             <button type="button" onClick={() => setDialog({ type: 'scans', kiosk: k })} className={ACTION}>Lượt quét</button>
                                             {!k.revokedAt && <>
-                                                <button type="button" onClick={() => setDialog({ type: 'form', kiosk: k })} className={ACTION}>Đổi phòng</button>
+                                                <button type="button" onClick={() => setDialog({ type: 'form', kiosk: k })} className={ACTION}>Sửa</button>
                                                 <button type="button" onClick={() => setConfirm({ type: 'renew', kiosk: k })} className={ACTION}>Tạo lại link</button>
                                                 <button type="button" onClick={() => setConfirm({ type: 'revoke', kiosk: k })} className={`${ACTION} text-red-700`}>Thu hồi</button>
                                             </>}
+                                            <button type="button" onClick={() => setConfirm({ type: 'remove', kiosk: k })} className={`${ACTION} text-red-700`}>Xóa</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -266,7 +280,7 @@ const AttendanceKiosks = () => {
             {dialog?.type === 'form' && <KioskForm kiosk={dialog.kiosk} onSaved={saved} onClose={() => setDialog(null)} />}
             {dialog?.type === 'link' && <LinkModal created={dialog.created} onClose={() => setDialog(null)} />}
             {dialog?.type === 'scans' && <ScansModal kiosk={dialog.kiosk} onClose={() => setDialog(null)} />}
-            <ConfirmDialog isOpen={Boolean(confirm)} message={confirmText || ''} confirmLabel={confirm?.type === 'renew' ? 'Tạo lại' : 'Thu hồi'} onConfirm={confirmed} onCancel={() => setConfirm(null)} />
+            <ConfirmDialog isOpen={Boolean(confirm)} message={confirmText || ''} confirmLabel={ask?.label} onConfirm={confirmed} onCancel={() => setConfirm(null)} />
         </div>
     );
 };

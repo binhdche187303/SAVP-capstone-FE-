@@ -4,12 +4,12 @@ import i18n from '../../i18n';
 import en from '../../i18n/en';
 import auto from '../../i18n/en.auto.json';
 import { createDomTranslator, createTranslator } from '../../i18n/domTranslator';
-import { createKiosk, listKiosks, listKioskScans, moveKiosk, renewKiosk, revokeKiosk } from '../../service/attendanceKioskService';
+import { createKiosk, listKiosks, listKioskScans, updateKiosk, renewKiosk, revokeKiosk, removeKiosk } from '../../service/attendanceKioskService';
 import { getRooms } from '../../service/businessAdminServices';
 import AttendanceKiosks from './AttendanceKiosks';
 
 jest.mock('../../service/attendanceKioskService', () => ({
-    listKiosks: jest.fn(), createKiosk: jest.fn(), moveKiosk: jest.fn(), renewKiosk: jest.fn(), revokeKiosk: jest.fn(), listKioskScans: jest.fn(),
+    listKiosks: jest.fn(), createKiosk: jest.fn(), updateKiosk: jest.fn(), renewKiosk: jest.fn(), revokeKiosk: jest.fn(), removeKiosk: jest.fn(), listKioskScans: jest.fn(),
     kioskScanPhotoPath: (id) => `/anh/${id}`,
 }));
 jest.mock('../../service/businessAdminServices', () => ({ getRooms: jest.fn() }));
@@ -21,7 +21,7 @@ jest.mock('../../components/common/SearchSelect', () => ({ id, value, options, o
 
 const NOW = '2026-12-24T03:00:00Z'; // 10:00
 const ok = (data, meta) => ({ success: true, data, meta });
-const kiosk = (over) => ({ id: 'k1', name: 'Máy số 1', roomId: 'r1', roomName: 'A101', paired: true, lastSeenAt: '2026-12-24T02:59:00Z', createdAt: '2026-12-20T01:00:00Z', revokedAt: null, ...over });
+const kiosk = (over) => ({ id: 'k1', name: 'Máy số 1', roomId: 'r1', roomName: 'A101', paired: true, lastSeenAt: '2026-12-24T02:59:00Z', createdAt: '2026-12-20T01:00:00Z', revokedAt: null, note: null, ...over });
 const flush = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
 const show = async () => { render(<MemoryRouter initialEntries={['/business-admin/attendance-kiosks']}><AttendanceKiosks /></MemoryRouter>); await flush(); };
 const click = async (name, box = screen) => { fireEvent.click(box.getByRole('button', { name })); await flush(); };
@@ -29,10 +29,10 @@ const click = async (name, box = screen) => { fireEvent.click(box.getByRole('but
 beforeEach(() => {
     jest.useFakeTimers('modern');
     jest.setSystemTime(new Date(NOW));
-    [listKiosks, createKiosk, moveKiosk, renewKiosk, revokeKiosk, listKioskScans, getRooms].forEach((f) => f.mockReset());
+    [listKiosks, createKiosk, updateKiosk, renewKiosk, revokeKiosk, removeKiosk, listKioskScans, getRooms].forEach((f) => f.mockReset());
     listKiosks.mockResolvedValue(ok([kiosk()]));
     getRooms.mockImplementation(({ page }) => Promise.resolve(ok(page === 1 ? [{ roomId: 'r1', roomName: 'A101' }] : [{ roomId: 'r2', roomName: 'A102' }], { totalPages: 2 })));
-    [moveKiosk, revokeKiosk].forEach((f) => f.mockResolvedValue(ok(null)));
+    [updateKiosk, revokeKiosk, removeKiosk].forEach((f) => f.mockResolvedValue(ok(null)));
     renewKiosk.mockResolvedValue(ok({ token: 'chuoi-moi' }));
 });
 afterEach(() => jest.useRealTimers());
@@ -46,7 +46,7 @@ test.each([
     listKiosks.mockResolvedValue(ok([kiosk(over)]));
     await show();
     expect(screen.getByText(text)).toBeInTheDocument();
-    if (over.revokedAt) expect(screen.queryByRole('button', { name: 'Đổi phòng' })).toBeNull();
+    if (over.revokedAt) expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull();
 });
 
 test('phòng của máy đã bị xóa → nhắc chọn lại', async () => {
@@ -64,9 +64,11 @@ test('tạo máy: chọn được phòng ở mọi trang danh sách, link hiện
     const box = within(screen.getByRole('dialog'));
     expect(box.getByRole('button', { name: 'Tạo link' })).toBeDisabled();
     fireEvent.change(box.getByLabelText('Tên máy'), { target: { value: ' Máy 2 ' } });
+    expect(box.getByLabelText('Tên máy')).toHaveAttribute('placeholder', 'Ví dụ: C43AT phòng họp A107');
     fireEvent.change(box.getByLabelText('Phòng đặt máy'), { target: { value: 'r2' } });
+    fireEvent.change(box.getByLabelText('Ghi chú (không bắt buộc)'), { target: { value: ' Webcam C930e ' } });
     await click('Tạo link', box);
-    expect(createKiosk).toHaveBeenCalledWith({ name: 'Máy 2', roomId: 'r2' });
+    expect(createKiosk).toHaveBeenCalledWith({ name: 'Máy 2', roomId: 'r2', note: 'Webcam C930e' });
     expect(screen.getByLabelText('Link của Máy 2')).toHaveValue(`${window.location.origin}/kiosk/chuoi-link`);
     await click('Đóng', within(screen.getByRole('dialog')));
     expect(screen.queryByLabelText('Link của Máy 2')).toBeNull();
@@ -83,12 +85,22 @@ test('tạo lỗi → giữ hộp và dữ liệu đã nhập, báo lý do', asy
     expect(screen.getByLabelText('Tên máy')).toHaveValue('Máy 2');
 });
 
-test('đổi phòng: không phải mở lại link', async () => {
+test('sửa tên, phòng, ghi chú: điền sẵn dữ liệu cũ, không phải mở lại link', async () => {
+    listKiosks.mockResolvedValue(ok([kiosk({ note: 'Treo cạnh cửa\nPhụ trách: An' })]));
     await show();
-    await click('Đổi phòng');
+    expect(screen.getByText('Treo cạnh cửa')).toBeInTheDocument();
+    expect(screen.getByText('Phụ trách: An')).toBeInTheDocument();
+    await click('Sửa');
+    expect(screen.getByLabelText('Tên máy')).toHaveValue('Máy số 1');
+    expect(screen.getByLabelText('Phòng đặt máy')).toHaveValue('r1');
+    expect(screen.getByLabelText('Ghi chú (không bắt buộc)')).toHaveValue('Treo cạnh cửa\nPhụ trách: An');
+    fireEvent.change(screen.getByLabelText('Tên máy'), { target: { value: ' ' } });
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Tên máy'), { target: { value: 'C43AT ' } });
     fireEvent.change(screen.getByLabelText('Phòng đặt máy'), { target: { value: 'r2' } });
+    fireEvent.change(screen.getByLabelText('Ghi chú (không bắt buộc)'), { target: { value: '' } });
     await click('Lưu');
-    expect(moveKiosk).toHaveBeenCalledWith('k1', 'r2');
+    expect(updateKiosk).toHaveBeenCalledWith('k1', { name: 'C43AT', roomId: 'r2', note: '' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(listKiosks).toHaveBeenCalledTimes(2);
 });
@@ -110,6 +122,20 @@ test('thu hồi phải xác nhận', async () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Thu hồi' }).pop());
     await flush();
     expect(revokeKiosk).toHaveBeenCalledWith('k1');
+});
+
+test.each([[{}], [{ revokedAt: NOW }]])('xóa máy phải xác nhận, máy đã thu hồi cũng xóa được %j', async (over) => {
+    listKiosks.mockResolvedValue(ok([kiosk(over)]));
+    await show();
+    await click('Xóa');
+    expect(removeKiosk).not.toHaveBeenCalled();
+    expect(screen.getByText('Xóa Máy số 1 khỏi danh sách? Máy ngừng hoạt động ngay. Lịch sử điểm danh và ảnh đã quét vẫn được giữ.')).toBeInTheDocument();
+    listKiosks.mockResolvedValue(ok([]));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xóa' }).pop());
+    await flush();
+    expect(removeKiosk).toHaveBeenCalledWith('k1');
+    expect(revokeKiosk).not.toHaveBeenCalled();
+    expect(screen.getByText('Chưa có máy nào')).toBeInTheDocument();
 });
 
 test('xem lượt quét theo ngày, kèm ảnh', async () => {
@@ -181,6 +207,12 @@ test('tiếng Anh: hết chữ tiếng Việt, tên riêng giữ nguyên', async
         expect(leftover()).toEqual([]);
         await click('Close');
         await click('Add kiosk');
+        expect(leftover()).toEqual([]);
+        await click('Close');
+        fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]); await flush();
+        expect(leftover()).toEqual([]);
+        await click('Close');
+        fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]); await flush();
         expect(leftover()).toEqual([]);
     } finally {
         dom.stop();

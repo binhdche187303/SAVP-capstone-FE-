@@ -62,6 +62,8 @@ test('mời 2 người ngoài: ra 2 link, 2 mật khẩu, chép riêng từng m�
     expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(`${window.location.origin}/live/tokA`);
 });
 
+jest.mock('../common/ResponsiveTable', () => ({ children }) => <table>{children}</table>);
+
 describe('trang mở bằng http, trình duyệt không cho dùng clipboard', () => {
     const copyLink = async (allowed) => {
         Object.assign(navigator, { clipboard: undefined });
@@ -78,7 +80,7 @@ describe('trang mở bằng http, trình duyệt không cho dùng clipboard', ()
 
     test('vẫn chép được bằng cách cũ', async () => {
         expect(await copyLink(true)).toBe(`${window.location.origin}/live/tok`);
-        expect(screen.getByRole('button', { name: 'Chép link của Nguyễn An' })).toHaveTextContent('Đã chép');
+        expect(screen.getByRole('button', { name: 'Chép link của Nguyễn An' })).toHaveTextContent('Đã sao chép');
     });
 
     test('cách cũ cũng không được: hướng dẫn tự chép, dùng được cả trên điện thoại', async () => {
@@ -115,7 +117,25 @@ test('sau cuộc họp: chỉ xem lại ai đã xem, không tạo hay thu hồi 
     await open({ readOnly: true });
     expect(screen.queryByRole('button', { name: 'Tạo link' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Thu hồi/ })).toBeNull();
-    expect(screen.getByText('Nguyễn An xem từ 08:05 23/12 đến 08:30 23/12')).toBeInTheDocument();
+    const cells = within(screen.getAllByRole('row')[1]).getAllByRole('cell').map((c) => c.textContent);
+    expect(cells).toEqual(['Nguyễn An, Trần Bình', 'Có tài khoản', 'Chủ trì08:00 23/12', 'Nguyễn An08:05 – 08:30 23/12', 'Hết hạn']);
+});
+
+test('xem qua nửa đêm: ghi đủ ngày ở cả hai đầu', async () => {
+    listLiveShares.mockResolvedValue({ success: true, data: [share({ viewers: [{ name: null, firstSeenAt: '2026-12-23T16:50:00Z', lastSeenAt: '2026-12-23T17:10:00Z' }] })] });
+    await open({ readOnly: true });
+    expect(screen.getByText('23:50 23/12 – 00:10 24/12')).toBeInTheDocument();
+    expect(screen.getByText('Không rõ tên')).toBeInTheDocument();
+});
+
+test('chủ trì thấy link mật khẩu của quản trị nghiệp vụ nhưng không thu hồi được', async () => {
+    listLiveShares.mockResolvedValue({ success: true, data: [share({ id: 's2', kind: 'password', recipients: ['Khách Bình'], createdByName: 'Quản trị' }), share()] });
+    await open({ canSharePassword: false });
+    const [, guest, own] = screen.getAllByRole('row');
+    expect(guest).toHaveTextContent('Khách BìnhKèm mật khẩuQuản trị');
+    expect(guest).toHaveTextContent('Đang hiệu lực');
+    expect(within(guest).queryByRole('button')).toBeNull();
+    expect(within(own).getByRole('button', { name: 'Thu hồi link của Nguyễn An' })).toBeInTheDocument();
 });
 
 test('sau cuộc họp mà chưa tạo link nào', async () => {
@@ -129,11 +149,11 @@ test('danh sách link: loại, người nhận, lần xem cuối; thu hồi ph�
         share({ id: 's2', kind: 'password', recipients: ['Khách Bình'], revokedAt: '2026-12-23T01:10:00Z' }),
     ] });
     await open();
-    const [first, second] = screen.getAllByRole('listitem');
+    const [, first, second] = screen.getAllByRole('row');
     expect(first).toHaveTextContent('Nguyễn An');
-    expect(first).toHaveTextContent('Nguyễn An xem từ 08:05 23/12 đến 08:30 23/12');
+    expect(first).toHaveTextContent('08:05 – 08:30 23/12');
     expect(second).toHaveTextContent('Khách Bình');
-    expect(second).toHaveTextContent('Đã thu hồi');
+    expect(second).toHaveTextContent('Đã thu hồi08:10 23/12');
     expect(within(second).queryByRole('button', { name: /Thu hồi/ })).toBeNull();
 
     await click('Thu hồi link của Nguyễn An', within(first));
@@ -141,6 +161,6 @@ test('danh sách link: loại, người nhận, lần xem cuối; thu hồi ph�
     listLiveShares.mockResolvedValue({ success: true, data: [share({ revokedAt: '2026-12-23T01:31:00Z' })] });
     await click('Thu hồi');
     expect(revokeLiveShare).toHaveBeenCalledWith('m1', 's1');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByRole('listitem')).toHaveTextContent('Đã thu hồi');
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Đã thu hồi');
 });

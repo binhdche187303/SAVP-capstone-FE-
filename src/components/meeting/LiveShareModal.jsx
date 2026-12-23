@@ -4,15 +4,17 @@ import { Loader2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '../common/ConfirmDialog';
 import CopyField from '../common/CopyField';
+import ResponsiveTable from '../common/ResponsiveTable';
 import UserSearchPicker from '../common/UserSearchPicker';
 import { createLiveShares, listLiveShares, revokeLiveShare } from '../../service/meetingLiveService';
 
 const MAX_PEOPLE = 20;
 const TZ = { timeZone: 'Asia/Ho_Chi_Minh' };
-const time = (iso) => {
-    const d = new Date(iso);
-    return `${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, ...TZ })} ${d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', ...TZ })}`;
-};
+const hm = (iso) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, ...TZ });
+const dm = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', ...TZ });
+const time = (iso) => `${hm(iso)} ${dm(iso)}`;
+/** "08:05 – 08:30 23/12"; qua nửa đêm thì ghi ngày ở cả hai đầu. */
+const range = (from, to) => `${dm(from) === dm(to) ? hm(from) : time(from)} – ${time(to)}`;
 const linkOf = (token) => `${window.location.origin}/live/${token}`;
 
 const COPY_LABEL = {
@@ -29,6 +31,51 @@ const CreatedShare = ({ share }) => {
             <p translate="no" className="text-xs font-semibold text-midnight-indigo break-words">{who}</p>
             <CopyField {...labels('link')} value={linkOf(share.token)} />
             {share.password && <CopyField {...labels('password')} value={share.password} />}
+        </div>
+    );
+};
+
+const Line = ({ children }) => <span translate="no" className="block text-xs text-slate-blue">{children}</span>;
+
+/** Mỗi link một dòng: mời ai, ai đã xem lúc nào. `canRevoke(share)`: có nút Thu hồi hay không. */
+const SharesTable = ({ shares, ended, canRevoke, onRevoke }) => {
+    const { t } = useTranslation();
+    return (
+        <div className="border border-platinum-tint rounded-xl overflow-hidden">
+            <ResponsiveTable forceStandard className="w-full text-sm">
+                <colgroup><col style={{ width: '26%' }} /><col style={{ width: '15%' }} /><col style={{ width: '19%' }} /><col style={{ width: '25%' }} /><col style={{ width: '15%' }} /></colgroup>
+                <thead className="bg-cloud-mist text-xs text-slate-blue">
+                    <tr>{['Người được mời', 'Loại link', 'Người tạo', 'Đã xem', 'Trạng thái'].map((h) => <th key={h} className="px-3 py-2 text-left font-semibold">{h}</th>)}</tr>
+                </thead>
+                <tbody className="divide-y divide-platinum-tint">
+                    {shares.map((s) => {
+                        const who = s.recipients.join(', ');
+                        return (
+                            <tr key={s.id}>
+                                <td className="px-3 py-2"><span translate="no" className="font-semibold text-midnight-indigo break-words">{who}</span></td>
+                                <td className="px-3 py-2">{s.kind === 'password' ? 'Kèm mật khẩu' : 'Có tài khoản'}</td>
+                                <td className="px-3 py-2"><span translate="no" className="block break-words">{s.createdByName || t('không rõ')}</span><Line>{time(s.createdAt)}</Line></td>
+                                <td className="px-3 py-2">
+                                    {s.viewers.length === 0 && <span className="text-slate-blue">Chưa ai xem</span>}
+                                    {s.viewers.map((v) => (
+                                        <div key={`${v.name}-${v.firstSeenAt}`} className="py-0.5">
+                                            <span translate="no" className="block font-semibold text-midnight-indigo break-words">{v.name || t('Không rõ tên')}</span>
+                                            <Line>{range(v.firstSeenAt, v.lastSeenAt)}</Line>
+                                        </div>
+                                    ))}
+                                </td>
+                                <td className="px-3 py-2">
+                                    {s.revokedAt && <><span className="block text-amber-700">Đã thu hồi</span><Line>{time(s.revokedAt)}</Line></>}
+                                    {!s.revokedAt && ended && <span className="text-slate-blue">Hết hạn</span>}
+                                    {!s.revokedAt && !ended && (canRevoke(s)
+                                        ? <button type="button" onClick={() => onRevoke(s)} aria-label={t('Thu hồi link của {{who}}', { who })} className="px-3 min-h-10 rounded-lg border border-red-200 bg-red-50 text-xs text-red-600 font-semibold hover:bg-red-100">Thu hồi</button>
+                                        : <span className="text-green-700">Đang hiệu lực</span>)}
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </ResponsiveTable>
         </div>
     );
 };
@@ -104,7 +151,7 @@ const LiveShareModal = ({ meetingId, canSharePassword, readOnly = false, onClose
 
     return createPortal(
         <div className="fixed inset-0 z-[9000] flex items-center justify-center p-4 bg-black/40">
-            <div role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] supports-[height:1dvh]:max-h-[90dvh] overflow-y-auto p-[16px] sm:p-[24px] space-y-3">
+            <div role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] supports-[height:1dvh]:max-h-[90dvh] overflow-y-auto p-[16px] sm:p-[24px] space-y-3">
                 <div className="flex items-center justify-between gap-2">
                     <h2 className="text-base font-bold text-midnight-indigo">{title}</h2>
                     <button type="button" onClick={onClose} aria-label="Đóng" className="shrink-0 min-w-10 min-h-10 inline-flex items-center justify-center rounded-lg hover:bg-cloud-mist"><X className="w-4 h-4" /></button>
@@ -161,29 +208,8 @@ const LiveShareModal = ({ meetingId, canSharePassword, readOnly = false, onClose
 
                 {shares?.length > 0 && (
                     <section className="space-y-2">
-                        <h3 className="text-xs font-bold text-midnight-indigo">Link đã tạo</h3>
-                        <ul className="divide-y divide-platinum-tint border border-platinum-tint rounded-xl">
-                            {shares.map((s) => {
-                                const who = s.recipients.join(', ');
-                                return (
-                                    <li key={s.id} className="px-3 py-2 flex items-center justify-between gap-3 text-xs">
-                                        <div className="min-w-0">
-                                            <p translate="no" className="font-semibold text-midnight-indigo break-words">{who}</p>
-                                            <p translate="no" className="text-slate-blue">
-                                                {t(s.kind === 'password' ? 'Link kèm mật khẩu, {{who}} tạo lúc {{time}}' : 'Link cho tài khoản, {{who}} tạo lúc {{time}}', { who: s.createdByName || t('không rõ'), time: time(s.createdAt) })}
-                                            </p>
-                                            {s.viewers.length === 0 && <p className="text-slate-blue">Chưa ai xem</p>}
-                                            {s.viewers.map((v) => (
-                                                <p key={`${v.name}-${v.firstSeenAt}`} translate="no" className="text-slate-blue">{t('{{who}} xem từ {{from}} đến {{to}}', { who: v.name || t('Không rõ tên'), from: time(v.firstSeenAt), to: time(v.lastSeenAt) })}</p>
-                                            ))}
-                                        </div>
-                                        {s.revokedAt
-                                            ? <span className="shrink-0 text-slate-blue">Đã thu hồi</span>
-                                            : !readOnly && <button type="button" onClick={() => setRevoking(s)} aria-label={t('Thu hồi link của {{who}}', { who })} className="shrink-0 px-3 min-h-10 rounded-lg border border-red-200 bg-red-50 text-red-600 font-semibold hover:bg-red-100">Thu hồi</button>}
-                                    </li>
-                                );
-                            })}
-                        </ul>
+                        {!readOnly && <h3 className="text-xs font-bold text-midnight-indigo">Link đã tạo</h3>}
+                        <SharesTable shares={shares} ended={readOnly} canRevoke={(s) => canSharePassword || s.kind === 'account'} onRevoke={setRevoking} />
                     </section>
                 )}
             </div>

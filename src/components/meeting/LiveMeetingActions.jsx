@@ -14,8 +14,11 @@ const disabledReason = ({ state, hasCamera, cancelled }) => {
     return '';
 };
 
-/** Nút Xem live / Chia sẻ link ở trang chi tiết cuộc họp. Máy chủ quyết định ai được thấy nút nào. */
-const LiveMeetingActions = ({ meetingId }) => {
+/**
+ * Nút Xem live / Chia sẻ link của cuộc họp. Máy chủ quyết định ai được thấy nút nào.
+ * `onLivePage`: đang ở chính trang live nên không cần nút Xem live.
+ */
+const LiveMeetingActions = ({ meetingId, onLivePage = false }) => {
     const { pathname } = useLocation();
     const [access, setAccess] = useState(null);
     const [sharing, setSharing] = useState(false);
@@ -36,7 +39,7 @@ const LiveMeetingActions = ({ meetingId }) => {
     const reason = disabledReason(access);
     return (
         <>
-            {reason ? (
+            {!onLivePage && (reason ? (
                 <span className="flex-1 sm:flex-none inline-flex flex-col items-center gap-0.5">
                     <button type="button" disabled className={`${BUTTON} w-full bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed`}>
                         <Radio className="w-4 h-4" aria-hidden="true" /> Xem live
@@ -47,7 +50,7 @@ const LiveMeetingActions = ({ meetingId }) => {
                 <Link to={`/${area}/meeting/${meetingId}/live`} className={`${BUTTON} self-start bg-action-blue text-white hover:opacity-90`}>
                     <Radio className="w-4 h-4" aria-hidden="true" /> Xem live
                 </Link>
-            )}
+            ))}
             {access.canShareAccount && access.state !== 'ended' && (
                 <button type="button" onClick={() => setSharing(true)} className={`${BUTTON} self-start border border-platinum-tint bg-white text-midnight-indigo hover:bg-cloud-mist`}>
                     <Share2 className="w-4 h-4" aria-hidden="true" /> Chia sẻ link

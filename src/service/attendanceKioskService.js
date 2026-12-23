@@ -14,8 +14,10 @@ export const scanKioskFace = (auth, photo, signal) => {
 // ---- Quản trị nghiệp vụ ----
 export const listKiosks = () => get('/attendance-kiosks', quiet);
 export const createKiosk = (body) => post('/attendance-kiosks', body, quiet);
-export const moveKiosk = (id, roomId) => patch(`/attendance-kiosks/${id}`, { roomId }, quiet);
+export const updateKiosk = (id, body) => patch(`/attendance-kiosks/${id}`, body, quiet);
 export const renewKiosk = (id) => post(`/attendance-kiosks/${id}/renew`, undefined, quiet);
 export const revokeKiosk = (id) => dele(`/attendance-kiosks/${id}`, quiet);
+/** Bỏ khỏi danh sách (thu hồi luôn nếu máy còn chạy); lịch sử điểm danh vẫn giữ. */
+export const removeKiosk = (id) => post(`/attendance-kiosks/${id}/remove`, undefined, quiet);
 export const listKioskScans = (id, date) => get(`/attendance-kiosks/${id}/scans?date=${date}`, quiet);
 export const kioskScanPhotoPath = (scanId) => `/attendance-kiosks/scans/${scanId}/photo`;
