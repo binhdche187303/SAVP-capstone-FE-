@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import UserJourney from './UserJourney';
 import { getUsers, getUserById } from '../../service/businessAdminServices';
+import { getUserJourney } from '../../service/campusService';
 
 jest.mock('../../service/businessAdminServices', () => ({ getUsers: jest.fn(), getUserById: jest.fn() }));
 jest.mock('../../service/campusService', () => ({
@@ -35,4 +36,19 @@ test('mở hành trình qua ?userId= chọn đúng người đó, không lấy n
     await waitFor(() => expect(getUserById).toHaveBeenCalledWith('u-target'));
     expect(await screen.findByDisplayValue('Nguyễn Văn Luân')).toBeInTheDocument();
     expect(getUsers).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'u-target' }));
+});
+
+test('lượt quét ở máy điểm danh: hiện tên máy và ảnh, không có nút xem video', async () => {
+    const time = new Date(Date.now() - 60000).toISOString();
+    getUserJourney.mockResolvedValue({ success: true, data: { events: [{ time, type: 'meeting', source: 'kiosk', direction: 'session', detail: 'x', roomName: 'Phòng họp A107', meetingId: 'm1', meetingTitle: 'Giao ban', sourceEventId: 's1', deviceName: 'Máy A107', eventCount: 1 }] } });
+    render(<MemoryRouter initialEntries={['/x?userId=u-target']}><UserJourney /></MemoryRouter>);
+    // Trang tải của chính mình trước rồi mới tới người trong link; mỗi lần tải lại thì các dòng gập lại.
+    await waitFor(() => {
+        const row = screen.getByRole('button', { name: /Máy điểm danh.*Phòng họp A107.*Giao ban.*Máy A107/ });
+        if (row.getAttribute('aria-expanded') === 'false') fireEvent.click(row);
+        expect(screen.getByText('Điểm danh bằng khuôn mặt tại máy')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Thiết bị', { selector: 'dt' }).nextSibling).toHaveTextContent('Máy A107');
+    expect(screen.queryByRole('button', { name: 'Xem video' })).toBeNull();
+    expect(screen.queryByText('Lúc rời')).toBeNull();
 });

@@ -247,7 +247,10 @@ const LiveMeetingView = ({ meetingId, viewerToken = null, onSessionLost, forbidd
                     <ul aria-label="Danh sách người dự" className="sm:grid sm:grid-cols-2 xl:block xl:max-h-80 xl:overflow-y-auto">
                         {people.map((p) => (
                             <li key={p.userId} className="px-[16px] py-[10px] text-sm xl:text-xs flex items-center justify-between gap-2 border-t border-platinum-tint/60">
-                                <span translate="no" className="min-w-0 break-words text-midnight-indigo">{p.fullName}</span>
+                                <span className="min-w-0">
+                                    <span translate="no" className="block break-words text-midnight-indigo">{p.fullName}</span>
+                                    {p.checkInTime && <span className="block text-xs text-slate-blue">{`Đến lúc ${hm(p.checkInTime)}`}</span>}
+                                </span>
                                 <span className={`shrink-0 ${PERSON[p.status].cls}`}>{PERSON[p.status].label}</span>
                             </li>
                         ))}

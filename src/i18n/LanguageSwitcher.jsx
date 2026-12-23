@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { LANGUAGES } from './index';
+import { LANGUAGES, loadDomTranslator } from './index';
 
 // Nút đổi ngôn ngữ kiểu "EN | VI" (như uel.edu.vn). dark: dùng trên nền tối (sidebar quản trị).
 const LanguageSwitcher = ({ dark = false, className = '' }) => {
@@ -14,6 +14,8 @@ const LanguageSwitcher = ({ dark = false, className = '' }) => {
                         type="button"
                         lang={lng}
                         aria-pressed={current === lng}
+                        // Tải từ điển ngay khi rê chuột/chạm vào EN để lúc bấm thì đã gần xong.
+                        onPointerEnter={lng === 'en' ? () => loadDomTranslator().catch(() => {}) : undefined}
                         onClick={() => i18n.changeLanguage(lng)}
                         className={`px-1 py-0.5 rounded transition-colors ${current === lng
                             ? (dark ? 'text-white underline underline-offset-4' : 'text-action-blue underline underline-offset-4')

@@ -385,6 +385,16 @@ const en = {
     "Buổi xem trực tiếp đã kết thúc.": "The live view has ended.",
     "Chỉ quản trị nghiệp vụ được tạo link kèm mật khẩu": "Only business admins can create links with a password",
     "Máy chủ chưa cấu hình link kèm mật khẩu": "Links with a password are not configured on the server",
+    "Bạn được mời xem trực tiếp cuộc họp": "You are invited to watch a meeting live",
+    "Đến lúc": "Arrived at",
+    "Camera hoặc máy điểm danh nhận diện được": "Recognised by a camera or a check-in kiosk",
+    "Chưa có lượt nhận diện nào": "Not recognised yet",
+    "So sánh giữa đăng ký tham gia và thực tế camera, máy điểm danh ghi nhận. Bấm vào nhân viên để xem chi tiết": "Registered attendees compared with what the cameras and check-in kiosks recorded. Click a person for details",
+    "Ước tính": "Estimated",
+    "Điểm danh bằng khuôn mặt tại máy": "Face check-in at the kiosk",
+    "Không có đủ lượt vào và ra để tính chính xác": "Not enough entries and exits for an exact figure",
+    "Chi tiết các mốc nhận diện": "Recognition details",
+    "Không có lượt nhận diện nào.": "No recognitions.",
     "Có tài khoản không tồn tại hoặc đã bị khóa trong danh sách": "The list contains an account that does not exist or is locked",
 };
 

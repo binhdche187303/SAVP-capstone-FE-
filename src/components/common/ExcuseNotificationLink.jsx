@@ -8,21 +8,27 @@ const MEETING_AREAS = ['/system-admin', '/business-admin', '/manager', '/teacher
 /**
  * Thông báo lý do vắng/trễ (gửi lý do / kết quả duyệt) → link thẳng tới mục "Tình trạng điểm danh"
  * của cuộc họp, nơi chủ trì/thư ký bấm Duyệt / Từ chối.
+ * Thông báo được mời xem trực tiếp → mở thẳng trang live.
  */
+const TARGETS = {
+    attendance_excuse_submitted: { label: 'Xem và duyệt lý do', path: '?focus=attendance' },
+    attendance_excuse_reviewed: { label: 'Xem chi tiết', path: '?focus=attendance' },
+    meeting_live_shared: { label: 'Xem live', path: '/live' },
+};
 const ExcuseNotificationLink = ({ item, onNavigate }) => {
     const { pathname } = useLocation();
-    const type = item?.notificationType || item?.type;
-    if (!['attendance_excuse_submitted', 'attendance_excuse_reviewed'].includes(type)) return null;
+    const target = TARGETS[item?.notificationType || item?.type];
+    if (!target) return null;
     if (item?.relatedEntityType !== 'meeting' || !item?.relatedEntityId) return null;
     const area = MEETING_AREAS.find((a) => pathname === a || pathname.startsWith(`${a}/`));
     if (!area) return null;
     return (
         <Link
-            to={`${area}/meeting/${item.relatedEntityId}?focus=attendance`}
+            to={`${area}/meeting/${item.relatedEntityId}${target.path}`}
             onClick={(e) => { e.stopPropagation(); onNavigate?.(); }}
             className="inline-flex items-center gap-1 w-fit text-xs font-semibold text-action-blue hover:underline"
         >
-            {type === 'attendance_excuse_submitted' ? 'Xem và duyệt lý do' : 'Xem chi tiết'}
+            {target.label}
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </Link>
     );

@@ -31,22 +31,26 @@ i18n.use(initReactI18next).init({
 
 // Dịch toàn trang (text + placeholder/title/aria-label) khi chọn EN. Từ điển lớn (en.auto.json) tải riêng,
 // chỉ khi cần, để trang tiếng Việt không phải tải thêm.
+// Giữ lại lượt tải (không chỉ kết quả): bấm EN lần nữa khi đang tải mà tạo bộ dịch thứ hai thì về VI chỉ tắt
+// được một bộ, trang kẹt tiếng Anh.
 let domTranslator = null;
-const loadDomTranslator = async () => {
-    if (domTranslator) return domTranslator;
-    const auto = (await import('./en.auto.json')).default;
-    domTranslator = createDomTranslator(createTranslator({
-        statics: { ...auto.statics, ...en },
-        templates: auto.templates,
-    }));
-    return domTranslator;
+let loading = null;
+export const loadDomTranslator = () => {
+    loading = loading || import('./en.auto.json').then(({ default: auto }) => {
+        domTranslator = createDomTranslator(createTranslator({
+            statics: { ...auto.statics, ...en },
+            templates: auto.templates,
+        }));
+        return domTranslator;
+    }).catch((e) => { loading = null; throw e; }); // mất mạng: lần bấm sau tải lại
+    return loading;
 };
 
 const applyLanguage = (lng) => {
     if (typeof document === 'undefined') return;
     document.documentElement.lang = lng;
     if (typeof MutationObserver === 'undefined') return;
-    if (lng === 'en') loadDomTranslator().then((d) => { if (i18n.language === 'en') d.start(); });
+    if (lng === 'en') loadDomTranslator().then((d) => { if (i18n.language === 'en') d.start(); }).catch(() => {});
     else domTranslator?.stop();
 };
 applyLanguage(i18n.language);

@@ -402,6 +402,7 @@ const UserJourney = () => {
         const dir = dirOf(event);
         const key = rowKey(event);
         const isOpen = expanded.has(key);
+        const isKiosk = event.source === 'kiosk';
         const duration = formatDuration(event.durationMs);
         const tone = type === 'gate' ? (dir === 'enter' ? 'enter' : 'leave') : type;
         const tagCls =
@@ -410,6 +411,7 @@ const UserJourney = () => {
             'bg-purple-100 text-royal-amethyst';
         const tagLabel =
             type === 'gate' ? (dir === 'enter' ? 'Vào cổng' : 'Ra cổng') :
+            isKiosk ? 'Máy điểm danh' :
             type === 'meeting' ? 'Phòng họp' : 'Khu vực';
         const partial = type === 'zone' && dir === 'appear' ? 'chỉ ghi nhận vào'
             : type === 'zone' && dir === 'disappear' ? 'chỉ ghi nhận rời' : null;
@@ -417,7 +419,8 @@ const UserJourney = () => {
             ? (dir === 'enter' ? 'Ghi nhận lượt xe vào cổng' : 'Ghi nhận lượt xe ra cổng')
             : type === 'zone'
                 ? (dir === 'stay' ? 'Có mặt tại khu vực' : dir === 'disappear' ? 'Ghi nhận rời khỏi khu vực' : 'Ghi nhận hiện diện tại khu vực')
-                : event.detail || 'Ghi nhận tham dự cuộc họp';
+                : isKiosk ? 'Điểm danh bằng khuôn mặt tại máy'
+                    : event.detail || 'Ghi nhận tham dự cuộc họp';
         const camera = event.deviceName || event.deviceCode;
         // Người (khu vực / phòng họp): ảnh toàn thân như HGVision; xe ở cổng giữ ảnh toàn cảnh.
         const photoType = type === 'gate' ? undefined : 'body';
@@ -465,11 +468,11 @@ const UserJourney = () => {
                 {isOpen && (
                     <dl className={`journey-row-details${photoType ? ' journey-row-details-body' : ''}`}>
                         <div><dt data-ui-text="label">Mô tả</dt><dd data-ui-text="body">{description}</dd></div>
-                        {camera && <div><dt data-ui-text="label">Camera</dt><dd data-ui-text="body">{event.deviceName || '—'}{event.deviceCode && event.deviceName ? ` (${event.deviceCode})` : ''}</dd></div>}
+                        {camera && <div><dt data-ui-text="label">{isKiosk ? 'Thiết bị' : 'Camera'}</dt><dd data-ui-text="body">{event.deviceName || '—'}{event.deviceCode && event.deviceName ? ` (${event.deviceCode})` : ''}</dd></div>}
                         {event.groupNames?.length > 0 && <div><dt data-ui-text="label">Nhóm camera</dt><dd data-ui-text="body">{event.groupNames.join(', ')}</dd></div>}
                         <div><dt data-ui-text="label">Thời điểm</dt><dd data-ui-text="body">{toVNFull(event.time)}{event.endTime ? ` → ${toVNFull(event.endTime)}` : ''}</dd></div>
                         {type === 'meeting' && event.eventCount > 0 && <div><dt data-ui-text="label">Số lần ghi nhận</dt><dd data-ui-text="body">{event.eventCount} lần trong buổi họp</dd></div>}
-                        {event.sourceEventId && (
+                        {event.sourceEventId && !isKiosk && (
                             <div>
                                 <dt data-ui-text="label">Xem lại</dt>
                                 <dd className="flex flex-wrap gap-2">

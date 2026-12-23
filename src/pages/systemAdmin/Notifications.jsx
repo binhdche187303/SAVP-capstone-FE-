@@ -65,7 +65,7 @@ const TYPE_CATEGORIES = [
             'room_early_vacancy', 'minutes_distribution', 'meeting_request_created', 'meeting_request_approved', 'meeting_request_rejected',
             'meeting_request_expired', 'meeting_request_approval_reminder', 'meeting_time_updated', 'meeting_room_updated',
             'meeting_participant_removed', 'meeting_time_warning', 'meeting_time_conflict_warning', 'transcript_ready',
-            'minutes_deleted_by_admin', 'meeting_room_removed', 'audio_track_upload_requested',
+            'minutes_deleted_by_admin', 'meeting_room_removed', 'meeting_live_shared', 'audio_track_upload_requested',
         ],
     },
     { key: 'visitor', label: 'Khách', types: ['visitor_pending_approval', 'visitor_registered', 'visitor_arrived', 'visitor_left', 'visitor_overstay', 'visitor_must_leave', 'visitor_zone_violation'] },

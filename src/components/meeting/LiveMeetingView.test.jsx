@@ -54,7 +54,7 @@ test('hiện cuộc họp, thời gian còn lại, số người và danh sách 
     expect(screen.getByText('Theo nhận diện khuôn mặt')).toBeInTheDocument();
     const list = within(screen.getByRole('list', { name: 'Danh sách người dự' }));
     expect(list.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-        expect.stringMatching(/Nguyễn An.*Đang có mặt/), expect.stringMatching(/Trần Bình.*Đã rời phòng/), expect.stringMatching(/Lê Chi.*Chưa đến/),
+        'Nguyễn AnĐến lúc 07:58Đang có mặt', 'Trần BìnhĐến lúc 08:01Đã rời phòng', 'Lê ChiChưa đến',
     ]);
 });
 

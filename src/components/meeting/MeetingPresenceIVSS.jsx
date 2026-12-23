@@ -282,7 +282,7 @@ const UserDetailModal = ({ user, meetingId, meetingStartTime, meetingEndTime, on
                             {/* Events table */}
                             <div className="space-y-2">
                                 <div className="flex justify-between items-center">
-                                    <h4 className="text-xs font-bold text-slate-blue uppercase tracking-wide">Chi tiết các mốc quét camera</h4>
+                                    <h4 className="text-xs font-bold text-slate-blue uppercase tracking-wide">Chi tiết các mốc nhận diện</h4>
                                     {logTotalPages > 1 && (
                                         <span data-ui-text="primary" className="text-[10px] text-slate-blue font-bold">Trang {logPage}/{logTotalPages}</span>
                                     )}
@@ -314,6 +314,7 @@ const UserDetailModal = ({ user, meetingId, meetingStartTime, meetingEndTime, on
                                                                     <span className={`w-1.5 h-1.5 rounded-full ${ev.direction === 'enter' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                                                                     {ev.direction === 'enter' ? 'Vào phòng' : 'Ra khỏi phòng'}
                                                                 </span>
+                                                                {ev.source === 'kiosk' && <span className="block mt-1 text-[11px] text-slate-blue"><span>Máy điểm danh</span>{ev.deviceName && <>: <span translate="no">{ev.deviceName}</span></>}</span>}
                                                             </td>
                                                             <td className="p-3 text-center">
                                                                 {ev.id ? (
@@ -352,7 +353,7 @@ const UserDetailModal = ({ user, meetingId, meetingStartTime, meetingEndTime, on
                                             ) : (
                                                 <tr>
                                                     <td colSpan="4" className="p-8 text-center text-slate-blue italic text-[11px] bg-slate-50/55">
-                                                        Không ghi nhận sự kiện quẹt camera nào.
+                                                        Không có lượt nhận diện nào.
                                                     </td>
                                                 </tr>
                                             )}
@@ -668,8 +669,8 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime }) =>
 
             {/* Summary cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <SharedStatCard icon={UserCheck} tone="green" label="Có mặt thực tế" value={<>{countPresent} <span className="text-xs font-medium">người</span></>} hint="Camera nhận diện được" />
-                <SharedStatCard icon={UserX} tone="slate" label="Đăng ký nhưng vắng" value={<>{countAbsent} <span className="text-xs font-medium">người</span></>} hint="Không xuất hiện trước camera" />
+                <SharedStatCard icon={UserCheck} tone="green" label="Có mặt thực tế" value={<>{countPresent} <span className="text-xs font-medium">người</span></>} hint="Camera hoặc máy điểm danh nhận diện được" />
+                <SharedStatCard icon={UserX} tone="slate" label="Đăng ký nhưng vắng" value={<>{countAbsent} <span className="text-xs font-medium">người</span></>} hint="Chưa có lượt nhận diện nào" />
                 <SharedStatCard icon={AlertTriangle} tone={unmatchedCount > 0 ? 'amber' : 'neutral'} label="Sự kiện chưa khớp" value={<>{unmatchedCount} <span className="text-xs font-medium">lần</span></>} hint="Người lạ hoặc ngoài lịch" />
             </div>
 
@@ -683,7 +684,7 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime }) =>
                             Danh sách đối soát hiện diện phòng họp
                         </h3>
                         <p data-ui-text="secondary" className="text-[11px] text-slate-blue mt-0.5">
-                            So sánh giữa đăng ký tham gia và thực tế camera ghi nhận — click nhân viên để xem chi tiết
+                            So sánh giữa đăng ký tham gia và thực tế camera, máy điểm danh ghi nhận. Bấm vào nhân viên để xem chi tiết
                         </p>
                     </div>
                     <ReportExportAction format="pdf" label="Tải báo cáo PDF" busy={pdfLoading}
@@ -782,6 +783,7 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime }) =>
                                             {/* Duration */}
                                             <td className="p-3.5 font-medium text-midnight-indigo whitespace-nowrap">
                                                 {formatDuration(user.durationMs)}
+                                                {isPresent && user.method === 'approx' && <span className="block text-[10px] font-normal text-slate-blue" title="Không có đủ lượt vào và ra để tính chính xác">Ước tính</span>}
                                             </td>
 
                                             {/* Ratio with progress bar */}
