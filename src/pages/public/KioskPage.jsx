@@ -18,7 +18,7 @@ const MAX_UPTIME_MS = 12 * 3600 * 1000;
 const DEVICE_KEY = 'attendanceKiosk.deviceKey';
 
 const FATAL = {
-    KIOSK_OTHER_DEVICE: 'Link này đã dùng cho máy khác. Hãy nhờ quản trị nghiệp vụ tạo lại link',
+    KIOSK_OTHER_DEVICE: 'Link này đã dùng cho máy khác. Hãy nhờ quản trị hệ thống tạo lại link',
     KIOSK_INVALID: 'Link máy điểm danh không hợp lệ hoặc đã bị thu hồi',
 };
 const HINT = {

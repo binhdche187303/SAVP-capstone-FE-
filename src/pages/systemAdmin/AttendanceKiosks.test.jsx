@@ -23,7 +23,7 @@ const NOW = '2026-12-24T03:00:00Z'; // 10:00
 const ok = (data, meta) => ({ success: true, data, meta });
 const kiosk = (over) => ({ id: 'k1', name: 'Máy số 1', roomId: 'r1', roomName: 'A101', paired: true, lastSeenAt: '2026-12-24T02:59:00Z', createdAt: '2026-12-20T01:00:00Z', revokedAt: null, note: null, ...over });
 const flush = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
-const show = async () => { render(<MemoryRouter initialEntries={['/business-admin/attendance-kiosks']}><AttendanceKiosks /></MemoryRouter>); await flush(); };
+const show = async () => { render(<MemoryRouter initialEntries={['/system-admin/attendance-kiosks']}><AttendanceKiosks /></MemoryRouter>); await flush(); };
 const click = async (name, box = screen) => { fireEvent.click(box.getByRole('button', { name })); await flush(); };
 
 beforeEach(() => {

@@ -202,7 +202,7 @@ const CONFIRM = {
     remove: { label: 'Xóa', text: 'Xóa {{who}} khỏi danh sách? Máy ngừng hoạt động ngay. Lịch sử điểm danh và ảnh đã quét vẫn được giữ.' },
 };
 
-/** Quản trị nghiệp vụ quản lý các màn hình điểm danh đặt tại phòng họp. */
+/** Quản trị hệ thống quản lý các màn hình điểm danh đặt tại phòng họp. */
 const AttendanceKiosks = () => {
     const { t } = useTranslation();
     const [kiosks, setKiosks] = useState(null);

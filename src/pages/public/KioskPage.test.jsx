@@ -170,7 +170,7 @@ test('người sau quét khi lời báo của người trước còn hiện: l�
 });
 
 test.each([
-    ['KIOSK_OTHER_DEVICE', 'Link này đã dùng cho máy khác. Hãy nhờ quản trị nghiệp vụ tạo lại link'],
+    ['KIOSK_OTHER_DEVICE', 'Link này đã dùng cho máy khác. Hãy nhờ quản trị hệ thống tạo lại link'],
     ['KIOSK_INVALID', 'Link máy điểm danh không hợp lệ hoặc đã bị thu hồi'],
 ])('%s giữa chừng → dừng hẳn, tắt webcam', async (code, text) => {
     await show();
@@ -229,7 +229,7 @@ test('tiếng Anh: hết chữ tiếng Việt, tên riêng giữ nguyên', async
         const missing = [
             'Đang mở camera nhận diện...', 'Đứng trước màn hình để điểm danh', 'Lại gần hơn một chút', 'Giữ yên, nhìn thẳng', 'Mời người tiếp theo', 'Đang nhận diện...', 'Không tải được bộ nhận diện khuôn mặt. Đang thử lại…',
             'Mất kết nối, đang thử lại', 'Máy chưa được gắn phòng', 'Hôm nay phòng không còn cuộc họp nào', 'Máy nhận điểm danh từ 30 phút trước giờ họp', 'Đang mở máy điểm danh...',
-            'Link này đã dùng cho máy khác. Hãy nhờ quản trị nghiệp vụ tạo lại link', 'Link máy điểm danh không hợp lệ hoặc đã bị thu hồi', 'Máy quét quá nhanh. Đợi một phút',
+            'Link này đã dùng cho máy khác. Hãy nhờ quản trị hệ thống tạo lại link', 'Link máy điểm danh không hợp lệ hoặc đã bị thu hồi', 'Máy quét quá nhanh. Đợi một phút',
             'Máy chủ nhận diện đang lỗi. Hãy báo chủ trì điểm danh giúp', 'Không thấy webcam. Kiểm tra dây cắm', 'Trình duyệt này không mở được camera. Hãy mở bằng Chrome và địa chỉ https',
             'Chưa cho phép dùng camera. Bấm biểu tượng cạnh địa chỉ trang rồi cho phép camera', 'Trình duyệt đang chặn lưu dữ liệu nên không dùng làm máy điểm danh được',
         ].filter((s) => VI.test(dict.translate(s) ?? s));

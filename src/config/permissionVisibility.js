@@ -5,6 +5,8 @@ import { MEETING_FEATURES_ENABLED, MEETING_BOOKING_ENABLED, MEETING_APPROVALS_EN
 // Only the catalog displayed by the permission editor is filtered. Existing grants
 // stay intact, including API permissions required by background integrations.
 const excludedScreens = new Set(['my-vehicles']);
+// Máy chủ chỉ cho SYSTEM_ADMIN giữ các quyền này (system-admin-only-permissions.constant.ts).
+const SYSTEM_ADMIN_ONLY = ['meeting.live.manage', 'attendance.kiosk.manage'];
 const list = value => value == null ? [] : Array.isArray(value) ? value : [value];
 const isHidden = code => {
     if (!MEETING_FEATURES_ENABLED && /^(meeting\.minutes\.|minutes\.|recording\.|transcript\.|meeting\.guest\.)/.test(code)) return true;
@@ -34,6 +36,7 @@ export const getVisiblePermissionCodes = roleCode => {
     });
     // Read dependencies remain available even when they have no menu of their own.
     [...codes].forEach(code => (PERMISSION_DEPENDENCIES[code] || []).forEach(dep => codes.add(dep)));
+    if (roleCode && roleCode !== 'SYSTEM_ADMIN') SYSTEM_ADMIN_ONLY.forEach(code => codes.delete(code));
     return codes;
 };
 

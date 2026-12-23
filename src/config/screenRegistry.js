@@ -109,8 +109,8 @@ export const SCREENS = [
     { key: 'my-visitors', label: 'Khách của tôi', paths: { manager: '/manager/my-visitors', employee: '/employee/my-visitors', teacher: '/teacher/my-visitors' }, permission: 'visitor.host.self' },
 
     // ---------- Cơ sở vật chất ----------
-    { key: 'live-meetings', label: 'Cuộc họp đang diễn ra', paths: { 'business-admin': '/business-admin/live-meetings' }, permission: 'meeting.live.manage' },
-    { key: 'attendance-kiosks', label: 'Máy điểm danh', paths: { 'business-admin': '/business-admin/attendance-kiosks' }, permission: 'attendance.kiosk.manage' },
+    { key: 'live-meetings', label: 'Cuộc họp đang diễn ra', paths: { 'system-admin': '/system-admin/live-meetings' }, permission: 'meeting.live.manage' },
+    { key: 'attendance-kiosks', label: 'Máy điểm danh', paths: { 'system-admin': '/system-admin/attendance-kiosks' }, permission: 'attendance.kiosk.manage' },
     { key: 'rooms', label: 'Quản lý phòng', paths: { 'business-admin': '/business-admin/rooms', 'system-admin': '/system-admin/rooms' }, permission: ['room.create', 'room.update', 'room.detail.read'],
         covers: ['room.create', 'room.update', 'room.delete', 'room.detail.read'] },
     { key: 'room-analytics', label: 'Hiệu suất phòng họp', paths: { 'business-admin': '/business-admin/room-analytics', 'system-admin': '/system-admin/room-analytics' }, permission: 'analytics.room.read',

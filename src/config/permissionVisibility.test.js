@@ -35,3 +35,10 @@ test('custom roles can use the active union catalog', () => {
     ];
     expect(filterVisiblePermissions(items, 'CUSTOM')).toEqual(items.slice(0, 2));
 });
+
+const SYSTEM_ADMIN_ONLY = ['meeting.live.manage', 'attendance.kiosk.manage'];
+test('live và máy điểm danh: chỉ hiện để cấp cho Quản trị hệ thống', () => {
+    SYSTEM_ADMIN_ONLY.forEach(code => expect(getVisiblePermissionCodes('SYSTEM_ADMIN').has(code)).toBe(true));
+    // "Chọn tất cả" ở vai trò tự tạo mà dính quyền này thì máy chủ từ chối lưu cả lượt.
+    ['BUSINESS_ADMIN', 'MANAGER', 'CUSTOM'].forEach(role => SYSTEM_ADMIN_ONLY.forEach(code => expect(getVisiblePermissionCodes(role).has(code)).toBe(false)));
+});

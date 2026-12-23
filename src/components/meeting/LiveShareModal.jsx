@@ -93,7 +93,7 @@ const LiveShareModal = ({ meetingId, canSharePassword, readOnly = false, onClose
     const [revoking, setRevoking] = useState(null);
 
     const messageOf = (e, fallback) => (e?.error?.code === 'LIVE_PARTNER_NOT_ALLOWED'
-        ? t('Tài khoản đối tác không xem được trang này: {{names}}. Hãy nhờ quản trị nghiệp vụ tạo link kèm mật khẩu', { names: e.error.details?.names?.join(', ') })
+        ? t('Tài khoản đối tác không xem được trang này: {{names}}. Hãy nhờ quản trị hệ thống tạo link kèm mật khẩu', { names: e.error.details?.names?.join(', ') })
         : e?.error?.message || fallback);
 
     const reload = useCallback(async () => {

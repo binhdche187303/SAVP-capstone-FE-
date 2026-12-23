@@ -128,7 +128,7 @@ test('xem qua nửa đêm: ghi đủ ngày ở cả hai đầu', async () => {
     expect(screen.getByText('Không rõ tên')).toBeInTheDocument();
 });
 
-test('chủ trì thấy link mật khẩu của quản trị nghiệp vụ nhưng không thu hồi được', async () => {
+test('chủ trì thấy link mật khẩu của quản trị hệ thống nhưng không thu hồi được', async () => {
     listLiveShares.mockResolvedValue({ success: true, data: [share({ id: 's2', kind: 'password', recipients: ['Khách Bình'], createdByName: 'Quản trị' }), share()] });
     await open({ canSharePassword: false });
     const [, guest, own] = screen.getAllByRole('row');

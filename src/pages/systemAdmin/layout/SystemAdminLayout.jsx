@@ -11,7 +11,8 @@ import {
     RiUserReceivedLine, RiContactsBookLine,
     RiCalendarScheduleLine, RiMailSendLine, RiHistoryLine, RiPieChartLine, RiTimeLine, RiGroupLine, RiBuilding2Line,
     RiLayout4Line, RiOrganizationChart, RiVideoChatLine, RiBriefcaseLine, RiCalendarCheckLine,
-    RiFingerprintLine, RiLineChartLine, RiUserFollowLine, RiTeamLine, RiAwardLine, RiGraduationCapLine
+    RiFingerprintLine, RiLineChartLine, RiUserFollowLine, RiTeamLine, RiAwardLine, RiGraduationCapLine,
+    RiBroadcastLine, RiBodyScanLine
 } from 'react-icons/ri';
 
 import { logout, getCurrentUser } from '../../../service/authService';
@@ -30,6 +31,16 @@ const STATIC_NAVIGATION_ITEMS = [
         to: '/system-admin',
         end: true,
         icon: RiHome4Line,
+    },
+    {
+        label: 'Cuộc họp đang diễn ra',
+        to: '/system-admin/live-meetings',
+        icon: RiBroadcastLine,
+    },
+    {
+        label: 'Máy điểm danh',
+        to: '/system-admin/attendance-kiosks',
+        icon: RiBodyScanLine,
     },
     {
         label: 'Hệ thống',

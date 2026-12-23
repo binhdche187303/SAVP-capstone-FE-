@@ -83,8 +83,8 @@ import MyMeetingHistoryDetail from '../pages/shared/MyMeetingHistoryDetail';
 import MyMeetingHistory from '../pages/shared/MyMeetingHistory';
 import MeetingDetailRoute from '../pages/employee/MeetingDetailRoute';
 import LiveMeetingPage from '../pages/shared/LiveMeetingPage';
-import ActiveLiveMeetings from '../pages/bussinessAdmin/ActiveLiveMeetings';
-import AttendanceKiosks from '../pages/bussinessAdmin/AttendanceKiosks';
+import ActiveLiveMeetings from '../pages/systemAdmin/ActiveLiveMeetings';
+import AttendanceKiosks from '../pages/systemAdmin/AttendanceKiosks';
 import EmployeeRecordings from '../pages/employee/Recordings';
 import InMeetingRoom from '../pages/shared/InMeetingRoom';
 import AttendancePenaltyReport from '../pages/shared/AttendancePenaltyReport';
@@ -246,6 +246,8 @@ export const router = [
             { path: 'attendance-points', element: <AttendancePenaltyReport /> },
             { path: 'meeting/:id', element: <MeetingDetailRoute /> },
             { path: 'meeting/:id/live', element: <LiveMeetingPage /> },
+            { path: 'live-meetings', element: <ActiveLiveMeetings /> },
+            { path: 'attendance-kiosks', element: <AttendanceKiosks /> },
             { path: 'class-attendance', element: <ClassAttendanceAnalytics /> },
             { path: 'attendance-config', element: <AttendanceViolationConfig /> },
             {
@@ -426,14 +428,6 @@ export const router = [
             {
                 path: 'notifications',
                 element: <Notifications />
-            },
-            {
-                path: 'live-meetings',
-                element: <ActiveLiveMeetings />
-            },
-            {
-                path: 'attendance-kiosks',
-                element: <AttendanceKiosks />
             },
             {
                 path: 'in-meeting/:id',

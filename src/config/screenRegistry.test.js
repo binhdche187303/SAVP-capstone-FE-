@@ -85,3 +85,19 @@ describe('filterStaticNavigation with registry', () => {
         expect(items[1].children.map(c => c.label)).toEqual(['Nhật ký']);
     });
 });
+
+describe('live và máy điểm danh chỉ ở khu Quản trị hệ thống', () => {
+    const layout = (file) => fs.readFileSync(path.join(__dirname, '..', 'pages', file), 'utf8');
+    it.each([['live-meetings', 'meeting.live.manage'], ['attendance-kiosks', 'attendance.kiosk.manage']])('%s', (page, permission) => {
+        const routes = routesByArea();
+        const areas = Object.keys(routes).filter(area => routes[area].has(page));
+        expect(areas).toEqual(['system-admin']);
+        expect(getScreenPermission(`/system-admin/${page}`)).toBe(permission);
+        expect(layout('systemAdmin/layout/SystemAdminLayout.jsx')).toContain(`'/system-admin/${page}'`);
+        expect(layout('bussinessAdmin/layout/BusinessAdminLayout.jsx')).not.toContain(page);
+    });
+    it('người được mời ở mọi khu vẫn mở được trang live của cuộc họp', () => {
+        const routes = routesByArea();
+        ['system-admin', 'business-admin', 'manager', 'employee', 'teacher'].forEach(area => expect(routes[area].has('meeting/:id/live')).toBe(true));
+    });
+});

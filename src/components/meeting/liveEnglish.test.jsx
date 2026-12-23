@@ -4,7 +4,7 @@ import i18n from '../../i18n';
 import en from '../../i18n/en';
 import auto from '../../i18n/en.auto.json';
 import { createDomTranslator, createTranslator } from '../../i18n/domTranslator';
-import ActiveLiveMeetings from '../../pages/bussinessAdmin/ActiveLiveMeetings';
+import ActiveLiveMeetings from '../../pages/systemAdmin/ActiveLiveMeetings';
 import { createLiveShares, getActiveLiveMeetings, getLiveCameras, getLiveSummary, listLiveShares } from '../../service/meetingLiveService';
 import LiveMeetingView from './LiveMeetingView';
 import LiveShareModal from './LiveShareModal';
@@ -66,7 +66,7 @@ test('hộp chia sẻ: lỗi có tài khoản đối tác cũng ra tiếng Anh',
     await show(<LiveShareModal meetingId="m1" canSharePassword onClose={() => {}} />);
     fireEvent.click(screen.getByPlaceholderText('Type a name, email or code'));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create link' })); });
-    expect(screen.getByRole('alert')).toHaveTextContent('Partner accounts cannot view this page: Trần Bình. Ask a business admin to create a link with a password');
+    expect(screen.getByRole('alert')).toHaveTextContent('Partner accounts cannot view this page: Trần Bình. Ask a system admin to create a link with a password');
 });
 
 test('trang xem: hết chữ tiếng Việt, tên cuộc họp, phòng, camera, người dự giữ nguyên', async () => {
@@ -102,7 +102,7 @@ test('mọi câu báo lỗi và chờ của phần live đều có bản dịch'
         'Trang sẽ tự thử lại.', 'Đang mở trang trực tiếp...', 'Đang tải camera...', 'Đang mở link...', 'Phòng họp này chưa có camera', 'Chưa đến giờ họp', 'Bắt đầu lúc 08:00', 'Bắt đầu lúc 08:00, 23/12/2026', 'Cập nhật lúc 08:00:01, đang kết nối lại',
         '08:00 đến 09:00, còn 42 phút', '08:00 đến 09:00, còn 2 giờ', '08:00 23/12 đến 09:00 25/12, còn 2 ngày 1 giờ', '08:00 23/12 đến 09:00 25/12, còn 2 ngày',
         'Không tải được danh sách link', 'Không tạo được link', 'Không thu hồi được link', 'Mỗi lần tối đa 20 người', 'Không tải được danh sách cuộc họp', 'Không chép tự động được. Chọn chữ trong ô rồi chép.',
-        'Chỉ quản trị nghiệp vụ được tạo link kèm mật khẩu', 'Máy chủ chưa cấu hình link kèm mật khẩu', 'Có tài khoản không tồn tại hoặc đã bị khóa trong danh sách', 'Cuộc họp chưa gắn phòng có camera',
+        'Chỉ quản trị hệ thống được tạo link kèm mật khẩu', 'Máy chủ chưa cấu hình link kèm mật khẩu', 'Có tài khoản không tồn tại hoặc đã bị khóa trong danh sách', 'Cuộc họp chưa gắn phòng có camera',
         'Buổi xem trực tiếp đã kết thúc.', 'Bạn chưa được cấp quyền xem camera.', 'Camera chưa có luồng trực tiếp.', 'Không kết nối được máy chủ camera.', 'Mất luồng video — đang thử lại…', 'Máy chủ camera không trả luồng video — đang thử lại…',
         'Trình duyệt này không phát được video trực tiếp. iPhone cần iOS 17.1 trở lên; máy khác hãy dùng Chrome, Edge hoặc Firefox.',
     ].filter((s) => VI.test(translate(s) ?? s));

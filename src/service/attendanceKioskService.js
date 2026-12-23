@@ -11,7 +11,7 @@ export const scanKioskFace = (auth, photo, signal) => {
     return post('/attendance-kiosk/scan', body, device(auth, signal));
 };
 
-// ---- Quản trị nghiệp vụ ----
+// ---- Quản trị hệ thống ----
 export const listKiosks = () => get('/attendance-kiosks', quiet);
 export const createKiosk = (body) => post('/attendance-kiosks', body, quiet);
 export const updateKiosk = (id, body) => patch(`/attendance-kiosks/${id}`, body, quiet);
