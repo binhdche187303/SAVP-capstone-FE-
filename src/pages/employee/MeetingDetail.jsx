@@ -1,3 +1,4 @@
+import { secretaryNamesOf } from '../../utils/meetingSecretary';
 import LoadingState from '../../components/common/LoadingState';
 import TableColumns from '../../components/common/TableColumns';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
@@ -246,7 +247,7 @@ const EmployeeMeetingDetail = () => {
             host: hostName,
             hostId,
             host_id: hostId,
-            secretaryName: dto.secretary?.fullName || null,
+            secretaryName: secretaryNamesOf(dto),
             secretaryId: dto.secretary?.id || null,
             organizerId,
             organizer_id: organizerId,
@@ -1272,7 +1273,7 @@ const EmployeeMeetingDetail = () => {
                                 <Users className="w-5 h-5 text-action-blue shrink-0" />
                                 <div className="truncate">
                                     <span data-ui-text="label" className="block text-[10px] uppercase font-bold text-slate-blue tracking-wider">Thư ký</span>
-                                    <span data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo block truncate">{meeting.secretaryName}</span>
+                                    <span data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo block whitespace-normal">{meeting.secretaryName}</span>
                                 </div>
                             </div>
                         )}

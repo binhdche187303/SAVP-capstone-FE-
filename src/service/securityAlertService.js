@@ -21,6 +21,14 @@ export const getSecurityAlertById = async (id) => {
 };
 
 /**
+ * Mọi lượt xe xuất hiện của một cảnh báo xe: [{ sourceEventId, occurredAt }] cũ → mới
+ * GET /security-alerts/:id/sightings
+ */
+export const getSecurityAlertSightings = async (id) => {
+    return await get(`/security-alerts/${id}/sightings`);
+};
+
+/**
  * Xác nhận cảnh báo an ninh (Acknowledge)
  * POST /security-alerts/:id/acknowledge
  */

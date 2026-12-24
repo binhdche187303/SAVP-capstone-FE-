@@ -123,22 +123,32 @@ const MeetingAttendanceBoard = ({ roomName, meetingId }) => {
         }
     }, [successMsg]);
 
+    const needsNote = editingRecord?.newStatus === 'left_early';
+    const needsArrival = !!editingRecord && !editingRecord.id && editingRecord.newStatus === 'late';
+    const editIncomplete = (needsNote && !editingRecord.note?.trim()) || (needsArrival && !editingRecord.arrival);
+    // Giờ đến nhập dạng HH:mm, ghép với ngày họp.
+    const arrivalIso = (time) => {
+        const d = new Date(meetingInfo.startTime);
+        d.setHours(...time.split(':').map(Number), 0, 0);
+        return d.toISOString();
+    };
+
     const handleSaveEdit = async (e) => {
         e.preventDefault();
         setIsSaving(true);
         try {
             let res;
-            if (editingRecord.attendanceStatus === 'not_checked_in' || !editingRecord.id) {
-                // If not checked in yet, we must create a manual check-in record
-                res = await manualAttendanceCheckIn(meetingId, { 
+            if (!editingRecord.id) {
+                // Chưa có bản ghi: gửi đúng trạng thái đã chọn. Không gửi giờ bấm nút làm giờ đến,
+                // vì thư ký thường ghi sau khi họp xong.
+                res = await manualAttendanceCheckIn(meetingId, {
                     userId: editingRecord.userId,
-                    checkInTime: new Date().toISOString()
+                    attendanceStatus: editingRecord.newStatus,
+                    ...(needsArrival ? { checkInTime: arrivalIso(editingRecord.arrival) } : {}),
+                    ...(needsNote ? { note: editingRecord.note.trim() } : {}),
                 });
             } else {
                 // If record exists, update the status using its record ID
-                if (editingRecord.newStatus === 'left_early' && !editingRecord.note?.trim()) {
-                    throw new Error('Vui lòng nhập ghi chú khi ghi nhận Về sớm.');
-                }
                 res = await updateAttendanceStatus(meetingId, editingRecord.id, { 
                     attendanceStatus: editingRecord.newStatus,
                     ...(editingRecord.note?.trim() ? { reason: editingRecord.note.trim() } : {}),
@@ -481,13 +491,13 @@ const MeetingAttendanceBoard = ({ roomName, meetingId }) => {
                                         <td className="px-5 py-3 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
-                                                    onClick={() => setEditingRecord({ ...item, newStatus: item.attendanceStatus })}
+                                                    onClick={() => setEditingRecord({ ...item, newStatus: item.id ? item.attendanceStatus : 'present' })}
                                                     className="p-1.5 text-slate-blue hover:text-action-blue hover:bg-blue-50 rounded-lg transition-colors"
                                                     title="Đổi trạng thái"
                                                 >
                                                     <Edit3 className="w-4 h-4" />
                                                 </button>
-                                                {item.attendanceStatus !== 'not_checked_in' && (
+                                                {item.id && (
                                                     <button
                                                         onClick={() => setInvalidateRecord(item)}
                                                         className="p-1.5 text-slate-blue hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
@@ -535,8 +545,9 @@ const MeetingAttendanceBoard = ({ roomName, meetingId }) => {
                                         Người tham dự: <span className="font-bold text-midnight-indigo">{editingRecord.fullName}</span>
                                     </p>
                                     <div>
-                                        <label className="block text-[10px] font-bold text-slate-blue uppercase mb-1.5">Trạng thái mới</label>
+                                        <label htmlFor="attendance-new-status" className="block text-[10px] font-bold text-slate-blue uppercase mb-1.5">Trạng thái mới</label>
                                         <select
+                                            id="attendance-new-status"
                                             value={editingRecord.newStatus}
                                             onChange={(e) => setEditingRecord({ ...editingRecord, newStatus: e.target.value })}
                                             className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue text-midnight-indigo font-medium"
@@ -548,10 +559,23 @@ const MeetingAttendanceBoard = ({ roomName, meetingId }) => {
                                             <option value="pending_review">Chờ duyệt</option>
                                         </select>
                                     </div>
-                                    {editingRecord.newStatus === 'left_early' && editingRecord.id && (
+                                    {needsArrival && (
                                         <div>
-                                            <label className="block text-[10px] font-bold text-slate-blue uppercase mb-1.5">Ghi chú <span className="text-rose-500">*</span></label>
+                                            <label htmlFor="attendance-arrival" className="block text-[10px] font-bold text-slate-blue uppercase mb-1.5">Giờ đến <span className="text-rose-500">*</span></label>
+                                            <input
+                                                id="attendance-arrival"
+                                                type="time"
+                                                value={editingRecord.arrival || ''}
+                                                onChange={(e) => setEditingRecord({ ...editingRecord, arrival: e.target.value })}
+                                                className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue text-midnight-indigo"
+                                            />
+                                        </div>
+                                    )}
+                                    {needsNote && (
+                                        <div>
+                                            <label htmlFor="attendance-note" className="block text-[10px] font-bold text-slate-blue uppercase mb-1.5">Ghi chú <span className="text-rose-500">*</span></label>
                                             <textarea
+                                                id="attendance-note"
                                                 rows={3}
                                                 value={editingRecord.note || ''}
                                                 onChange={(e) => setEditingRecord({ ...editingRecord, note: e.target.value })}
@@ -571,8 +595,8 @@ const MeetingAttendanceBoard = ({ roomName, meetingId }) => {
                                     </button>
                                     <button
                                         onClick={handleSaveEdit}
-                                        className="px-4 py-2 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
-                                        disabled={isSaving}
+                                        className="px-4 py-2 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                                        disabled={isSaving || editIncomplete}
                                     >
                                         {isSaving ? 'Đang lưu...' : <><Save className="w-3.5 h-3.5" /> Lưu trạng thái</>}
                                     </button>

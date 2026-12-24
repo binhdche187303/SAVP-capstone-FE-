@@ -1,3 +1,4 @@
+import { secretaryNamesOf } from '../../utils/meetingSecretary';
 import LoadingState from '../../components/common/LoadingState';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import { AlertTriangle, Calendar, Check, Clock, Download, Edit3, FileText, GripVertical, List, Loader2, MapPin, Pause, Play, Search, Sparkles, Trash2, Upload, Users, UserPlus, Video, X, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -201,7 +202,7 @@ const ManagerMeetingDetail = () => {
             host: hostName,
             hostId,
             host_id: hostId,
-            secretaryName: dto.secretary?.fullName || null,
+            secretaryName: secretaryNamesOf(dto),
             secretaryId: dto.secretary?.id || null,
             room: {
                 id: room.id,
@@ -1061,7 +1062,7 @@ const ManagerMeetingDetail = () => {
                                 <Users className="w-5 h-5 text-action-blue shrink-0" />
                                 <div className="truncate">
                                     <span className="block text-[10px] uppercase font-bold text-slate-blue tracking-wider">Thư ký</span>
-                                    <span className="text-xs font-semibold text-midnight-indigo block truncate">{meeting.secretaryName}</span>
+                                    <span className="text-xs font-semibold text-midnight-indigo block whitespace-normal">{meeting.secretaryName}</span>
                                 </div>
                             </div>
                         )}

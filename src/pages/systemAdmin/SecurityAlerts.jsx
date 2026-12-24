@@ -22,7 +22,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
 import {
-    getSecurityAlerts, acknowledgeSecurityAlert,
+    getSecurityAlerts, getSecurityAlertSightings, acknowledgeSecurityAlert,
     resolveSecurityAlert, bulkAcknowledgeSecurityAlerts
 } from '../../service/securityAlertService';
 import ExportReportModal from '../../components/common/ExportReportModal';
@@ -37,6 +37,7 @@ import ThumbnailImage from '../../components/common/ThumbnailImage';
 import { getAlertTypeLabel } from '../../constants/alertType';
 import { subscribeToSecurityAlerts } from '../../utils/socket';
 import fetchAllPages from '../../utils/fetchAllPages';
+import { alertSightings } from '../../utils/alertSightings';
 
 const FALLBACK_POLL_MS = 30000;
 const PAGE_SIZE = 10;
@@ -248,6 +249,20 @@ const SecurityAlerts = () => {
 
     // FE-AC: Occurrences detail modal
     const [occurrencesModal, setOccurrencesModal] = useState({ open: false, alert: null });
+    // Cảnh báo xe: tải đủ mọi lượt từ sự kiện camera (cảnh báo chỉ lưu kèm một số lượt gần nhất).
+    const [vehicleSightings, setVehicleSightings] = useState({ id: null, items: [], loading: false });
+    const occurrencesAlertId = occurrencesModal.open && VEHICLE_ALERT_TYPES.includes(occurrencesModal.alert?.alert_type) ? occurrencesModal.alert.id : null;
+    useEffect(() => {
+        if (!occurrencesAlertId) return undefined;
+        let active = true;
+        setVehicleSightings({ id: occurrencesAlertId, items: [], loading: true });
+        getSecurityAlertSightings(occurrencesAlertId)
+            .then((res) => res?.data || [])
+            .catch(() => [])
+            .then((items) => { if (active) setVehicleSightings({ id: occurrencesAlertId, items, loading: false }); });
+        return () => { active = false; };
+    }, [occurrencesAlertId]);
+    const shownSightings = alertSightings(occurrencesModal.alert, vehicleSightings.id === occurrencesAlertId ? vehicleSightings.items : []);
 
     // FE-AC: modal xem lịch sử xử lý (tiếp nhận/đóng) của alert đã resolved
     const [historyModal, setHistoryModal] = useState({ open: false, alert: null });
@@ -941,9 +956,7 @@ const SecurityAlerts = () => {
                             {(() => {
                                 // Tóm tắt các lượt — để người xử lý thấy đủ (VD: 2 người lạ khác nhau trong 1 cảnh báo).
                                 const a = resolveModal.alert;
-                                const occs = a?.payload_json?.occurrences?.length
-                                    ? a.payload_json.occurrences
-                                    : [{ sourceEventId: a?.source_event_id, occurredAt: a?.triggered_at }];
+                                const occs = alertSightings(a).items;
                                 const count = Math.max(a?.occurrence_count || 0, occs.length);
                                 const first = a?.triggered_at || occs[0]?.occurredAt;
                                 const last = a?.last_seen_at || occs[occs.length - 1]?.occurredAt;
@@ -1146,7 +1159,7 @@ const SecurityAlerts = () => {
                                 </h3>
                                 <p className="text-xs text-slate-blue mt-0.5">
                                     {getTypeDisplay(occurrencesModal.alert)}{getConversions(occurrencesModal.alert).length > 0 && ` (từ ${getAlertTypeLabel(occurrencesModal.alert?.alert_type)})`} — {zones.find(z => z.id === occurrencesModal.alert?.zone_id)?.zone_name || 'Hệ thống'}
-                                    {' · '}Tổng: {occurrencesModal.alert?.occurrence_count || occurrencesModal.alert?.occurrenceCount} lượt
+                                    {' · '}Tổng: {Math.max(occurrencesModal.alert?.occurrence_count || 0, shownSightings.items.length)} lượt
                                 </p>
                             </div>
                             <button
@@ -1154,7 +1167,7 @@ const SecurityAlerts = () => {
                                 className="text-slate-blue hover:text-red-500 transition-colors text-xl leading-none"
                             >✕</button>
                         </div>
-                        <PaginatedCollection items={occurrencesModal?.alert?.payload_json?.occurrences} itemLabel="lượt ghi nhận">
+                        <PaginatedCollection items={shownSightings.items} resetKey={occurrencesModal.alert?.id} itemLabel="lượt ghi nhận">
 {(camaiPageItems, camaiStartIndex) => (
 <div className="overflow-y-auto flex-1 p-4 space-y-3 bg-slate-50/30">
                             {getConversions(occurrencesModal.alert).length > 0 && (
@@ -1180,7 +1193,10 @@ const SecurityAlerts = () => {
 </PaginatedCollection>
                                 </div>
                             )}
-                            {(occurrencesModal.alert?.payload_json?.occurrences || []).length === 0 ? (
+                            {shownSightings.missing > 0 && !(occurrencesAlertId && vehicleSightings.loading) && (
+                                <p className="text-xs text-slate-blue">{`Còn ${shownSightings.missing} lượt chỉ được đếm, không còn lưu ảnh và giờ.`}</p>
+                            )}
+                            {camaiPageItems.length === 0 ? (
                                 <p className="text-center text-slate-blue py-8 text-sm">Không có dữ liệu occurrence.</p>
                             ) : (
                                 camaiPageItems.map((camaiRecord, camaiIndex) => ((occ, idx) => (
@@ -1191,7 +1207,7 @@ const SecurityAlerts = () => {
                                                     eventId={occ.sourceEventId}
                                                     className="w-full h-full object-cover rounded-lg aspect-square border-0"
                                                     onClick={() => {
-                                                        const occurrences = occurrencesModal.alert?.payload_json?.occurrences || [];
+                                                        const occurrences = shownSightings.items;
                                                         // [FIX] dedupe — mirror getAlertImages(), tránh lightbox next/prev
                                                         // lặp lại đúng 1 ảnh do BE ghi trùng entry cho người lạ (userId=null).
                                                         const occImages = [...new Set(occurrences.map(o => o.sourceEventId).filter(Boolean))];
@@ -1287,7 +1303,7 @@ const SecurityAlerts = () => {
                                         </div>
                                         <span className="text-xs text-slate-300 font-bold font-mono shrink-0 select-none">#{idx + 1}</span>
                                     </div>
-                                ))(camaiRecord, camaiStartIndex + camaiIndex, (occurrencesModal.alert.payload_json.occurrences)))
+                                ))(camaiRecord, camaiStartIndex + camaiIndex, shownSightings.items))
                             )}
                         </div>
 )}
