@@ -10,11 +10,15 @@ jest.mock('../../components/meeting/LiveShareModal', () => ({ meetingId, canShar
     <div role="dialog">{`${meetingId} ${canSharePassword} ${readOnly}`}</div>
 ));
 
-const open = async (access) => {
+const open = async (access, entries = ['/employee/meeting/m1/live']) => {
     getLiveAccess.mockResolvedValue({ success: true, data: { state: 'live', cancelled: false, hasCamera: true, canView: true, canShareAccount: true, canSharePassword: false, ...access } });
     render(
-        <MemoryRouter initialEntries={['/employee/meeting/m1/live']}>
-            <Routes><Route path="/employee/meeting/:id/live" element={<LiveMeetingPage />} /></Routes>
+        <MemoryRouter initialEntries={entries}>
+            <Routes>
+                <Route path="/employee/meeting/:id/live" element={<LiveMeetingPage />} />
+                <Route path="/employee/meeting/:id" element={<p>trang chi tiết</p>} />
+                <Route path="/system-admin/live-meetings" element={<p>danh sách đang họp</p>} />
+            </Routes>
         </MemoryRouter>,
     );
     await act(async () => {});
@@ -26,6 +30,19 @@ test('chủ trì chia sẻ link ngay trong trang live, trang live vẫn mở ph�
     fireEvent.click(screen.getByRole('button', { name: 'Chia sẻ link' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('m1 false false');
     expect(screen.getByTestId('live')).toBeInTheDocument();
+});
+
+test('Quay lại: về đúng trang đã bấm Xem live', async () => {
+    await open({}, ['/system-admin/live-meetings', { pathname: '/employee/meeting/m1/live', state: { from: '/system-admin/live-meetings' } }]);
+    expect(screen.queryByText('Chi tiết cuộc họp')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Quay lại' }));
+    expect(screen.getByText('danh sách đang họp')).toBeInTheDocument();
+});
+
+test('Quay lại khi mở thẳng địa chỉ: về chi tiết cuộc họp', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('link', { name: 'Quay lại' }));
+    expect(screen.getByText('trang chi tiết')).toBeInTheDocument();
 });
 
 test('người chỉ được mời xem không có nút chia sẻ', async () => {

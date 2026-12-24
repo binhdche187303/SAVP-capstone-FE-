@@ -10,9 +10,12 @@ import SimpleModal from '../common/SimpleModal';
 import DeviceStatusModal from './DeviceStatusModal';
 import { getCampusOverview, getPresenceByDepartment, getPresentPeopleByDepartment } from '../../service/campusService';
 import { displayDepartmentCode } from '../../utils/departmentCode';
+import { fmtCount } from '../../utils/campusKpi';
 
-// Bảng "Hiện diện hiện tại" (2.12) — dùng chung cho dashboard System Admin & Business Admin.
-// - Theo khu vực:  GET /campus-dashboard/overview (camera đếm đầu người, tòa nhà → tầng → khu).
+// Bảng lưu lượng / hiện diện (2.12) — dùng chung cho dashboard System Admin & Business Admin.
+// - Theo khu vực:  GET /campus-dashboard/overview (tòa nhà → tầng → khu). Vạch đếm chỉ cho biết LƯỢT
+//   ĐI QUA, không suy ra được số người đang ở trong khu; cột "Đang có mặt" chỉ hiện khi có khu dùng
+//   camera đếm người thật.
 // - Theo phòng ban: GET /campus-dashboard/presence-by-department (nhận diện tại cổng).
 // Hai nguồn khác nhau nên tổng không khớp nhau — mỗi chế độ ghi rõ nguồn ở dòng phụ đề.
 
@@ -66,16 +69,24 @@ const REFRESH_MS = 60000;
 
 const fmtTime = (v) => (v ? new Date(v).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }) : '');
 
-const sumBuilding = (b) =>
-    b.floors.reduce((s, f) => s + f.zones.reduce((zs, z) => zs + (z.occupancy?.status === 'ok' ? z.occupancy.count ?? 0 : 0), 0), 0);
+const zonesOf = (b) => b.floors.flatMap((f) => f.zones);
+const sumOf = (zones, pick) => zones.reduce((s, z) => s + (pick(z) ?? 0), 0);
+const sumFlow = (zones) => (zones.some((z) => z.lineFlow)
+    ? { inToday: sumOf(zones, (z) => z.lineFlow?.inToday), outToday: sumOf(zones, (z) => z.lineFlow?.outToday) } : null);
+const vehiclesIn = (z) => z.gateTraffic?.vehicleEntriesToday ?? 0;
+const vehiclesOut = (z) => z.gateTraffic?.vehicleExitsToday ?? 0;
+const isGate = (z) => z.zoneType === 'gate' || vehiclesIn(z) + vehiclesOut(z) > 0;
+const isCounted = (z) => z.occupancy?.status === 'ok';
 
 const MODES = [
     { key: 'zone', label: 'Theo khu vực' },
     { key: 'dept', label: 'Theo phòng ban' },
 ];
 
+const TITLES = { zone: 'Lưu lượng theo khu vực', dept: 'Hiện diện hiện tại' };
+
 const SUBTITLES = {
-    zone: 'Số người mới nhất mỗi khu có camera đếm (gồm cả khách) · nhóm theo tòa nhà → tầng',
+    zone: 'Tính từ 0 giờ hôm nay, gồm cả khách · một người đi qua nhiều camera được tính nhiều lượt',
     dept: 'Nhân sự đã quét mặt vào cổng hôm nay và chưa quét ra · không gồm khách',
 };
 
@@ -125,12 +136,17 @@ const DepartmentTable = ({ departments, onOpen }) => (
     </div>
 );
 
-const OccupancyCell =({ occupancy }) => {
-    if (occupancy?.status === 'ok') {
-        return <span style={{ fontWeight: 800, color: C.text }}>{occupancy.count ?? 0} người</span>;
-    }
-    return <span style={{ color: C.muted2, fontStyle: 'italic' }}>Không có dữ liệu</span>;
-};
+const OccupancyCell = ({ zone }) => (isCounted(zone)
+    ? <span style={{ fontWeight: 800, color: C.text }}>{`${fmtCount(zone.occupancy.count)} người`}</span>
+    : <span style={{ color: C.muted2 }}>—</span>);
+
+const InOut = ({ value, strong }) => (
+    <span style={{ fontWeight: strong ? 700 : 600, color: C.text, whiteSpace: 'nowrap' }}>{`${fmtCount(value[0])} / ${fmtCount(value[1])}`}</span>
+);
+
+const FlowCell = ({ flow, strong }) => (flow
+    ? <InOut value={[flow.inToday, flow.outToday]} strong={strong} />
+    : <span style={{ color: C.muted2, fontStyle: 'italic' }}>Chưa có số liệu</span>);
 
 const CameraCell = ({ cameraStatus, cameras, onOpen }) => {
     const st = cameraState(cameraStatus);
@@ -241,7 +257,10 @@ const ZonePresenceTable = () => {
     }, [load]);
 
     const allBuildings = data?.buildings ?? [];
-    const campusTotal = allBuildings.reduce((s, b) => s + sumBuilding(b), 0);
+    const allZones = allBuildings.flatMap(zonesOf);
+    const showOccupancy = allZones.some(isCounted);
+    const gateFlow = sumFlow(allZones.filter((z) => z.zoneType === 'gate'));
+    const columnCount = showOccupancy ? 7 : 6;
     const issueCount = allBuildings.reduce((s, b) => s + b.floors.reduce((fs, f) => fs + f.zones.filter(hasCameraIssue).length, 0), 0);
     const buildings = issuesOnly
         ? allBuildings
@@ -263,7 +282,7 @@ const ZonePresenceTable = () => {
             {/* Màn hẹp: tiêu đề và bộ điều khiển xếp dọc để tiêu đề không bị ép thành một cột. */}
             <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3" style={{ marginBottom: 14 }}>
                 <div className="min-w-0">
-                    <h3 style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Hiện diện hiện tại</h3>
+                    <h3 style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{TITLES[mode]}</h3>
                     <p style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>
                         {SUBTITLES[mode]}
                         {current?.generatedAt && <span style={{ color: C.muted2 }}> · cập nhật {fmtTime(current.generatedAt)}, tự làm mới mỗi phút</span>}
@@ -284,14 +303,14 @@ const ZonePresenceTable = () => {
                             </button>
                         ))}
                     </div>
-                    {current && (
+                    {current && (mode === 'dept' || gateFlow) && (
                         <span className="inline-flex items-center gap-1.5"
-                            title={mode === 'dept' ? 'Tổng nhân sự đang có mặt theo log cổng' : 'Tổng số người các khu có dữ liệu mới'}
+                            title={mode === 'dept' ? 'Tổng nhân sự đang có mặt theo log cổng' : 'Lượt người qua vạch đếm ở các khu cổng từ 0 giờ, không gồm xe'}
                             style={{ fontSize: 13, fontWeight: 700, color: C.accent, background: `${C.accent}12`, borderRadius: 999, padding: '4px 10px' }}>
                             <Users style={{ width: 14, height: 14 }} />
                             {mode === 'dept'
                                 ? `Nhân sự có mặt: ${deptData.totalPresent ?? 0} người`
-                                : `Toàn khuôn viên: ${campusTotal} người`}
+                                : `Qua cổng hôm nay: ${fmtCount(gateFlow.inToday)} vào / ${fmtCount(gateFlow.outToday)} ra`}
                         </span>
                     )}
                     <RefreshButton
@@ -342,13 +361,15 @@ const ZonePresenceTable = () => {
                     <PaginatedCollection items={buildings} itemLabel="tòa nhà">
 {(camaiPageItems, camaiStartIndex) => (
 <ResponsiveTable className="w-full" style={{ fontSize: 13, borderCollapse: 'collapse' }}>
-<TableColumns widths={[36, 13, 17, 24, 10]} />
+<TableColumns widths={showOccupancy ? [26, 12, 12, 17, 15, 9, 9] : [30, 13, 19, 17, 11, 10]} />
                         <thead>
                             <tr style={{ color: C.muted, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                 <th className="text-left font-semibold py-2 px-3">Khu vực</th>
                                 <th className="text-left font-semibold py-2 px-3">Loại</th>
-                                <th className="text-right font-semibold py-2 px-3">Đang có mặt</th>
-                                <th className="text-right font-semibold py-2 px-3">Vào / Ra hôm nay</th>
+                                {showOccupancy && <th className="text-right font-semibold py-2 px-3">Đang có mặt</th>}
+                                <th className="text-right font-semibold py-2 px-3" title="Lượt người qua vạch đếm của camera từ 0 giờ hôm nay">Người vào / ra</th>
+                                <th className="text-right font-semibold py-2 px-3" title="Lượt xe đọc được biển số tại cổng từ 0 giờ hôm nay">Xe vào / ra</th>
+                                <th className="text-right font-semibold py-2 px-3" title="Lần gần nhất hôm nay khu có số liệu">Số liệu lúc</th>
                                 <th className="text-right font-semibold py-2 px-3" title="Số camera đang hoạt động / tổng camera của khu vực">Camera</th>
                             </tr>
                         </thead>
@@ -356,6 +377,8 @@ const ZonePresenceTable = () => {
                             {camaiPageItems.map((camaiRecord, camaiIndex) => ((b) => {
                                 const bKey = b.building ?? '__none__';
                                 const isCollapsed = !!collapsed[bKey];
+                                const zones = zonesOf(b);
+                                const flow = sumFlow(zones);
                                 return [
                                     <tr key={`b-${bKey}`} onClick={() => toggle(bKey)} className="cursor-pointer"
                                         style={{ background: C.rowAlt, borderTop: `1px solid ${C.borderSub}` }}>
@@ -366,16 +389,20 @@ const ZonePresenceTable = () => {
                                                 {b.building || 'Chưa gán tòa nhà'}
                                             </span>
                                         </td>
-                                        <td className="py-2 px-3 text-right" style={{ fontWeight: 700, color: C.text }}>
-                                            <span className="inline-flex items-center gap-1">
-                                                <Users style={{ width: 13, height: 13, color: C.muted }} /> Tổng {sumBuilding(b)}
-                                            </span>
+                                        {showOccupancy && (
+                                            <td className="py-2 px-3 text-right" style={{ fontWeight: 700, color: C.text }}>
+                                                {zones.some(isCounted) ? `${fmtCount(sumOf(zones.filter(isCounted), (z) => z.occupancy.count))} người` : '—'}
+                                            </td>
+                                        )}
+                                        <td className="py-2 px-3 text-right"><FlowCell flow={flow} strong /></td>
+                                        <td className="py-2 px-3 text-right">
+                                            {zones.some(isGate) ? <InOut value={[sumOf(zones, vehiclesIn), sumOf(zones, vehiclesOut)]} strong /> : <span style={{ color: C.muted2 }}>—</span>}
                                         </td>
                                         <td colSpan={2} />
                                     </tr>,
                                     ...(isCollapsed ? [] : b.floors.flatMap((f) => [
                                         <tr key={`f-${bKey}-${f.floor ?? '__none__'}`}>
-                                            <td colSpan={5} className="pt-2 pb-1 px-3" style={{ paddingLeft: 32, fontSize: 11, fontWeight: 700, color: C.muted }}>
+                                            <td colSpan={columnCount} className="pt-2 pb-1 px-3" style={{ paddingLeft: 32, fontSize: 11, fontWeight: 700, color: C.muted }}>
                                                 {floorLabel(f.floor)}
                                             </td>
                                         </tr>,
@@ -385,10 +412,12 @@ const ZonePresenceTable = () => {
                                                     <div style={{ fontWeight: 600 }}>{z.zoneName}</div>
                                                 </td>
                                                 <td className="py-2 px-3" style={{ color: C.muted }}>{ZONE_TYPE_LABELS[z.zoneType] || z.zoneType || '—'}</td>
-                                                <td className="py-2 px-3 text-right"><OccupancyCell occupancy={z.occupancy} /></td>
-                                                <td className="py-2 px-3 text-right" style={{ color: C.muted }}>
-                                                    {z.gateTraffic?.entriesToday ?? 0} / {z.gateTraffic?.exitsToday ?? 0}
+                                                {showOccupancy && <td className="py-2 px-3 text-right"><OccupancyCell zone={z} /></td>}
+                                                <td className="py-2 px-3 text-right"><FlowCell flow={z.lineFlow} /></td>
+                                                <td className="py-2 px-3 text-right">
+                                                    {isGate(z) ? <InOut value={[vehiclesIn(z), vehiclesOut(z)]} /> : <span style={{ color: C.muted2 }}>—</span>}
                                                 </td>
+                                                <td className="py-2 px-3 text-right" style={{ color: C.muted }}>{fmtTime(z.lastDataAt) || '—'}</td>
                                                 <td className="py-2 px-3 text-right"><CameraCell cameraStatus={z.cameraStatus} cameras={z.cameras} onOpen={() => setCameraZone(z)} /></td>
                                             </tr>
                                         )),

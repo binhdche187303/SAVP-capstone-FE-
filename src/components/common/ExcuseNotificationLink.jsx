@@ -25,6 +25,7 @@ const ExcuseNotificationLink = ({ item, onNavigate }) => {
     return (
         <Link
             to={`${area}/meeting/${item.relatedEntityId}${target.path}`}
+            state={target.path === '/live' ? { from: pathname } : undefined}
             onClick={(e) => { e.stopPropagation(); onNavigate?.(); }}
             className="inline-flex items-center gap-1 w-fit text-xs font-semibold text-action-blue hover:underline"
         >

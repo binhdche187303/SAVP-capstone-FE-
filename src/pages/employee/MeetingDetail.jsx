@@ -214,7 +214,7 @@ const EmployeeMeetingDetail = () => {
      */
     const normalizeMeetingDetail = (dto) => {
         const meetingObj = dto.meeting || dto;
-        const hostName = dto.host?.fullName || dto.organizer?.fullName || dto.hostName || dto.host_name || 'Chưa rõ';
+        const hostName = dto.host?.fullName || dto.organizer?.fullName || dto.hostName || dto.host_name || 'Chưa cung cấp';
         const hostId = dto.host?.id || dto.hostId || dto.host_id || dto.organizer?.id;
         const organizerId = dto.organizerId || dto.organizer_id || dto.organizer?.id;
         const room = dto.room || {};
@@ -911,7 +911,7 @@ const EmployeeMeetingDetail = () => {
             date: timeChanged && fmtD(oldStart) !== fmtD(meeting.start_time || meeting.startTime) ? fmtD(oldStart) : null,
             time: timeChanged ? `${fmtT(oldStart)} - ${fmtT(oldEnd)}` : null,
             room: 'room' in n ? (o.room || 'Chưa có phòng') : null,
-            organizer: 'organizer' in n ? (o.organizer || 'Chưa rõ') : null,
+            organizer: 'organizer' in n ? (o.organizer || 'Chưa cung cấp') : null,
             title: 'title' in n ? o.title : null,
         };
     })();
@@ -935,6 +935,8 @@ const EmployeeMeetingDetail = () => {
             avatarUrl: meeting.hostAvatarUrl || meeting.host_avatar_url,
         });
     const hostName = hostUser?.fullName || hostUser?.full_name || meeting.hostName || meeting.host_name || 'Host';
+    // Chưa rõ chủ trì (lịch VPĐT để trống): không tính là một người trong danh sách.
+    const hasHost = hostName !== 'Chưa cung cấp';
     const rawStatus = meeting.status;
 
     const meetingStartTime = meeting.startTime || meeting.start_time;
@@ -1392,7 +1394,7 @@ const EmployeeMeetingDetail = () => {
                                     onClick={() => { setActiveParticipantTab('internal'); setInternalPage(1); }}
                                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${activeParticipantTab === 'internal' ? 'bg-white text-action-blue shadow-sm' : 'text-slate-blue hover:text-midnight-indigo'}`}
                                 >
-                                    Nội bộ ({1 + (meeting.participants?.filter(p => p !== hostParticipant && (p.fullName || p.full_name) !== hostName).length || 0)})
+                                    Nội bộ ({(hasHost ? 1 : 0) + (meeting.participants?.filter(p => p !== hostParticipant && (p.fullName || p.full_name) !== hostName).length || 0)})
                                 </button>
                                 <button
                                     onClick={() => { setActiveParticipantTab('external'); setExternalPage(1); }}
@@ -1406,7 +1408,7 @@ const EmployeeMeetingDetail = () => {
                                 {activeParticipantTab === 'internal' && (() => {
                                     const allInternal = [
                                         // Host first
-                                        { isHost: true, ...hostUser },
+                                        ...(hasHost ? [{ isHost: true, ...hostUser }] : []),
                                         // Then participants
                                         ...(meeting.participants?.filter(p => p !== hostParticipant && (p.fullName || p.full_name) !== hostName) || [])
                                     ];
@@ -1570,7 +1572,7 @@ const EmployeeMeetingDetail = () => {
                 {hideMeetingMedia && showAttendance && meeting.attendanceEnabled !== false && (
                     <div id="meeting-attendance" className="w-full space-y-3 mt-6 scroll-mt-4">
                         <h3 className="text-sm font-bold text-midnight-indigo">Tình trạng điểm danh</h3>
-                        <MeetingAttendanceBoard meetingId={meeting.id} />
+                        <MeetingAttendanceBoard meetingId={meeting.id} roomName={meeting.room?.room_name || meeting.room?.roomName} />
                     </div>
                 )}
                 {!hideMeetingMedia && <div id="meeting-attendance-tabs" className="w-full space-y-4 mt-6 scroll-mt-4">
@@ -1920,7 +1922,7 @@ const EmployeeMeetingDetail = () => {
                     ) : activeRightTab === 'attendance' ? (
                         meeting.attendanceEnabled === false
                             ? <div className="p-6 text-center text-sm text-slate-blue bg-slate-50 rounded-2xl border border-platinum-tint">Cuộc họp này không yêu cầu điểm danh.</div>
-                            : <MeetingAttendanceBoard meetingId={meeting.id} />
+                            : <MeetingAttendanceBoard meetingId={meeting.id} roomName={meeting.room?.room_name || meeting.room?.roomName} />
                     ) : activeRightTab === 'transcript' ? (
                         isCompleted ? (
                             <div className="space-y-6">

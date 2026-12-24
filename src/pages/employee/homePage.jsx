@@ -16,6 +16,9 @@ import EmployeeTodayOverview from './EmployeeTodayOverview';
 import { getPendingMeetingRequests } from '../../service/managerServices';
 import { getCurrentUser } from '../../service/authService';
 import { getMyAttendanceStats } from '../../service/employeeServices';
+import ReportExportAction from '../../components/common/ReportExportAction';
+import { downloadReport } from '../../utils/exportExcel';
+import { buildPersonalStatsReport } from '../../utils/attendanceExport';
 
 const PIE_COLORS = ['#22c55e', '#f59e0b', '#ef4444'];
 
@@ -164,8 +167,14 @@ const EmployeeHomePage = ({ view = 'overview' }) => {
             {/* Banner Greeting */}
             <motion.div variants={itemVariants}>
                 {activeTab === 'analytics' ? <div className="personal-stats-header">
-                    <h1 data-page-title className="text-midnight-indigo">Thống kê cá nhân</h1>
-                    <p data-page-description className="text-slate-blue">Theo dõi việc tham dự, đi muộn và vắng mặt trong các cuộc họp bắt buộc của bạn.</p>
+                    <div className="min-w-0 flex-[1_1_260px]">
+                        <h1 data-page-title className="text-midnight-indigo">Thống kê cá nhân</h1>
+                        <p data-page-description className="text-slate-blue">Theo dõi việc tham dự, đi muộn và vắng mặt trong các cuộc họp bắt buộc của bạn.</p>
+                    </div>
+                    <ReportExportAction forceStandard format="xlsx" label="Xuất Excel"
+                        disabled={!!analyticsRangeError || analyticsLoading || pointsReport.loading || !analyticsData || !pointsReport.data}
+                        onClick={() => downloadReport(buildPersonalStatsReport({ from: analyticsRange.from, to: analyticsRange.to, stats: analyticsData, points: pointsReport.data }))}
+                        filterSummary={[`Thời gian: ${analyticsRange.from.split('-').reverse().join('/')} đến ${analyticsRange.to.split('-').reverse().join('/')}`]} />
                 </div> : <DashboardBanner roleName="Employee" compact titleAs="h1" />}
             </motion.div>
 

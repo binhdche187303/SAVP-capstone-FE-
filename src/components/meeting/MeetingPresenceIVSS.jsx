@@ -9,9 +9,9 @@ import { createPortal } from 'react-dom';
 import {
     getMeetingPresence,
     getUserPresence,
-    getMeetingPresenceReport,
-    getMeetingAttendance
+    getMeetingPresenceReport
 } from '../../service/managerServices';
+import MeetingAttendanceExportButton, { loadMeetingAttendance } from './MeetingAttendanceExportButton';
 import ThumbnailImage from '../common/ThumbnailImage';
 import EventSnapshotModal from '../security/EventSnapshotModal';
 import { Users, Clock, AlertTriangle, Search, FileText, Activity, CheckCircle2, XCircle, ArrowUpDown, RefreshCw, X, ChevronLeft, ChevronRight, Eye, UserCheck, UserX, BarChart2, Loader2 } from 'lucide-react';
@@ -501,7 +501,7 @@ const UserProfileModal = ({ user, onClose }) => {
 
 // ─── Main Component ─────────────────────────────────────────────────────────
 
-const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime }) => {
+const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime, roomName }) => {
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -542,8 +542,7 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime }) =>
         // bao giờ được ghi bởi luồng điểm danh thủ công/camera — luôn giữ giá trị mặc định).
         // Tải riêng, lỗi ở đây không chặn phần hiện diện camera phía trên.
         try {
-            const attRes = await getMeetingAttendance(meetingId, { pageSize: 100 });
-            const items = attRes?.data?.items || [];
+            const { items } = await loadMeetingAttendance(meetingId);
             const map = {};
             items.forEach((it) => { map[it.userId] = it.attendanceStatus; });
             setAttendanceByUserId(map);
@@ -687,6 +686,8 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime }) =>
                             So sánh giữa đăng ký tham gia và thực tế camera, máy điểm danh ghi nhận. Bấm vào nhân viên để xem chi tiết
                         </p>
                     </div>
+                    <div className="flex flex-wrap gap-2">
+                    <MeetingAttendanceExportButton meetingId={meetingId} roomName={roomName} presence={presenceSummary?.participants || []} />
                     <ReportExportAction format="pdf" label="Tải báo cáo PDF" busy={pdfLoading}
                         onClick={handleDownloadPDF}
                         disabled={pdfLoading || participants.length === 0}
@@ -695,6 +696,7 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime }) =>
                         {pdfLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
                         Tải báo cáo PDF
                     </ReportExportAction>
+                    </div>
                 </div>
 
                 <div className="p-5 space-y-4">

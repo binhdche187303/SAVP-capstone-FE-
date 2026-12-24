@@ -33,13 +33,14 @@ i18n.use(initReactI18next).init({
 // chỉ khi cần, để trang tiếng Việt không phải tải thêm.
 // Giữ lại lượt tải (không chỉ kết quả): bấm EN lần nữa khi đang tải mà tạo bộ dịch thứ hai thì về VI chỉ tắt
 // được một bộ, trang kẹt tiếng Anh.
+export const templatesOf = (dict) => Object.entries(dict).filter(([vi]) => /\{\d+\}/.test(vi));
 let domTranslator = null;
 let loading = null;
 export const loadDomTranslator = () => {
     loading = loading || import('./en.auto.json').then(({ default: auto }) => {
         domTranslator = createDomTranslator(createTranslator({
             statics: { ...auto.statics, ...en },
-            templates: auto.templates,
+            templates: [...auto.templates, ...templatesOf(en)],
         }));
         return domTranslator;
     }).catch((e) => { loading = null; throw e; }); // mất mạng: lần bấm sau tải lại

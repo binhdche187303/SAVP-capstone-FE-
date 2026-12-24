@@ -70,6 +70,8 @@ test('tạo máy: chọn được phòng ở mọi trang danh sách, link hiện
     await click('Tạo link', box);
     expect(createKiosk).toHaveBeenCalledWith({ name: 'Máy 2', roomId: 'r2', note: 'Webcam C930e' });
     expect(screen.getByLabelText('Link của Máy 2')).toHaveValue(`${window.location.origin}/kiosk/chuoi-link`);
+    // Bản để gõ tay trên máy: không có https://.
+    expect(screen.getByText(`${window.location.host}/kiosk/chuoi-link`)).toBeInTheDocument();
     await click('Đóng', within(screen.getByRole('dialog')));
     expect(screen.queryByLabelText('Link của Máy 2')).toBeNull();
 });

@@ -35,6 +35,10 @@ export const currentUserName = () => {
     }
 };
 
+// Ô ngày giờ của Excel không có múi giờ, còn exceljs ghi Date theo UTC → cộng 7 giờ để file hiện giờ Việt Nam.
+const VN_OFFSET_MS = 7 * 3600 * 1000;
+const excelValue = (v) => (v instanceof Date ? new Date(v.getTime() + VN_OFFSET_MS) : v);
+
 export const fmtVN = (v) => {
     const d = toDate(v);
     return d ? d.toLocaleString('vi-VN', { hour12: false }) : '';
@@ -89,7 +93,7 @@ const addInfoSheet = (wb, { title, subtitle, info }) => {
         a.value = label;
         a.font = { bold: true };
         a.alignment = { vertical: 'top' };
-        b.value = value === undefined || value === null || value === '' ? '—' : value;
+        b.value = value === undefined || value === null || value === '' ? '—' : excelValue(value);
         b.alignment = { vertical: 'top', wrapText: true, horizontal: 'left' };
         if (opts.numFmt) b.numFmt = opts.numFmt;
         if (opts.fill) {
@@ -141,7 +145,7 @@ const downloadXlsx = async ({ fileName, title, subtitle, info = [], sheets }) =>
                 if (v instanceof Date) cell.numFmt = c.numFmt || DATE_TIME_FMT;
                 else if (c.numFmt) cell.numFmt = c.numFmt;
                 if (v === undefined || v === null) v = '';
-                cell.value = v;
+                cell.value = excelValue(v);
                 cell.border = ALL_BORDERS;
                 cell.alignment = { vertical: 'middle', horizontal: c.align || (typeof v === 'number' ? 'right' : 'left'), wrapText: !!c.wrap };
                 const st = sheet.cellStyle?.(row, c.key, v);

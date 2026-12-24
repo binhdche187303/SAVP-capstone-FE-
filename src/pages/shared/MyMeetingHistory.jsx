@@ -16,6 +16,9 @@ import { pageCls } from '../../components/common/uiClasses';
 import { useDebouncedValue } from '../../hooks/useInstantSearch';
 import { getMyMeetingHistory } from '../../service/employeeServices';
 import { CATEGORY_MAP } from './AttendancePenaltyReport';
+import ReportExportAction from '../../components/common/ReportExportAction';
+import { downloadReport } from '../../utils/exportExcel';
+import { buildMeetingHistoryReport, loadAllItems } from '../../utils/attendanceExport';
 
 const PAGE_SIZE = 10;
 // Cuộc họp đang diễn ra cũng hiện để theo dõi ra/vào của mình real time (không đợi kết thúc).
@@ -58,18 +61,21 @@ export default function MyMeetingHistory() {
     const invalidRange = !!(from && to && from > to);
     const pendingSearch = search !== query;
 
+    const filterParams = useCallback(() => ({
+        status: status ? [status] : ['in_progress', 'completed', 'cancelled'],
+        roomId: roomId || undefined,
+        q: query.trim() || undefined,
+        from: from ? `${from}T00:00:00+07:00` : undefined,
+        to: to ? `${to}T23:59:59.999+07:00` : undefined,
+    }), [status, roomId, query, from, to]);
+
     const load = useCallback(async () => {
         const requestVersion = ++version.current;
         if (invalidRange || pendingSearch) { setLoading(false); return false; }
         setLoading(true);
         setError('');
         try {
-            const result = await getMyMeetingHistory({ page, limit: PAGE_SIZE, status: status ? [status] : ['in_progress', 'completed', 'cancelled'],
-                roomId: roomId || undefined, includeRooms: true,
-                q: query.trim() || undefined,
-                from: from ? `${from}T00:00:00+07:00` : undefined,
-                to: to ? `${to}T23:59:59.999+07:00` : undefined,
-            }, { skipToast: true });
+            const result = await getMyMeetingHistory({ page, limit: PAGE_SIZE, ...filterParams(), includeRooms: true }, { skipToast: true });
             if (requestVersion !== version.current) return false;
             setRooms(result?.data?.rooms || []);
             setData(result?.data || { items: [], total: 0, totalPages: 0 });
@@ -80,16 +86,30 @@ export default function MyMeetingHistory() {
         } finally {
             if (requestVersion === version.current) setLoading(false);
         }
-    }, [page, query, from, to, invalidRange, pendingSearch, roomId, status]);
+    }, [page, filterParams, invalidRange, pendingSearch]);
     useEffect(() => { load(); return () => { version.current += 1; }; }, [load]);
     const change = (setter, value) => { setter(value); setPage(1); };
     const clear = () => { setSearch(''); setFrom(''); setTo(''); setRoomId(''); setStatus(''); setRangePreset('custom'); setPage(1); };
     const busy = loading || pendingSearch;
+    const day = value => value.split('-').reverse().join('/');
+    const filterSummary = [
+        from || to ? `Thời gian: ${from ? `từ ${day(from)}` : ''}${from && to ? ' ' : ''}${to ? `đến ${day(to)}` : ''}` : 'Tất cả thời gian',
+        roomId ? `Phòng: ${rooms.find(room => room.id === roomId)?.roomName || ''}` : 'Tất cả phòng',
+        status ? `Trạng thái: ${STATUS_BADGE[status].label}` : 'Tất cả trạng thái',
+        query.trim() ? `Tìm kiếm: ${query.trim()}` : '',
+    ].filter(Boolean);
+    const exportExcel = async () => {
+        const items = await loadAllItems(({ page: exportPage, limit }) => getMyMeetingHistory({ page: exportPage, limit, ...filterParams() }, { skipToast: true }));
+        await downloadReport(buildMeetingHistoryReport({ items, filters: filterSummary }));
+    };
 
     return <div className={pageCls} data-page-surface="wide">
         <div className="flex items-start justify-between gap-3">
             <PageHeading as="h1" badge="Cuộc họp" icon={<CalendarDays className="w-5 h-5" />}>Lịch sử cuộc họp</PageHeading>
-            <RefreshButton onClick={load} busy={busy} disabled={invalidRange} />
+            <div className="flex flex-shrink-0 items-center gap-2">
+                <ReportExportAction forceStandard format="xlsx" label="Xuất Excel" onClick={exportExcel} disabled={busy || invalidRange || !data.items.length} filterSummary={filterSummary} />
+                <RefreshButton onClick={load} busy={busy} disabled={invalidRange} />
+            </div>
         </div>
         <FilterBar forceStandard variant="card" className="my-meeting-history-filters">
             <FilterField label="Tìm kiếm"><div className="relative">

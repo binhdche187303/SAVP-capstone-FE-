@@ -9,6 +9,7 @@ import ExcuseNotificationLink from './ExcuseNotificationLink';
 
 import { subscribeToNotificationUpdates } from '../../utils/socket';
 import { emitNotificationBanner } from '../../utils/notificationBanner';
+import { onNotificationsRead } from '../../utils/notificationRead';
 import { getAlertTypeLabel } from '../../constants/alertType';
 import { hasPermission } from '../../utils/permissionUtils';
 import useKeepInViewport from '../../hooks/useKeepInViewport';
@@ -31,8 +32,9 @@ const SEVERITY_DOT = {
 /**
  * Gộp GET /notifications + GET /security-alerts (status=new) ở phía client — BE dứt khoát
  * không xây "unified notification feed" (xem Plan.md mục 2.B), nên FE tự gộp 2 API sẵn có.
- * Badge = security alerts mới + số thông báo chưa đọc thật từ BE (meta.unread, khớp tab Chưa đọc),
- * trừ các thông báo đã xem qua ở dropdown.
+ * Badge = số thông báo chưa đọc thật từ BE (meta.unread, khớp tab Chưa đọc), trừ các thông báo đã
+ * xem qua ở dropdown. Cảnh báo an ninh chỉ hiện trong danh sách, KHÔNG cộng vào badge: cảnh báo phải
+ * xử lý ở Trung tâm cảnh báo, "Đọc tất cả" không xóa được nên badge sẽ đứng mãi ở 99+.
  */
 const NotificationBell = ({
     basePath,
@@ -118,10 +120,6 @@ const NotificationBell = ({
                 }))
                 : [];
 
-            const alertsTotal = (alertsRes.status === 'fulfilled' && alertsRes.value?.success)
-                ? (alertsRes.value.meta?.total ?? alertItems.length)
-                : 0;
-
             const merged = [...notiItems, ...alertItems].sort(
                 (a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)
             );
@@ -140,7 +138,7 @@ const NotificationBell = ({
                 : notiItems.filter(item => !readIds.includes(item.id)).length;
 
             setFeedItems(merged);
-            setUnreadCount(alertsTotal + unreadNotisCount);
+            setUnreadCount(unreadNotisCount);
         } catch {
             setFeedItems([]);
         } finally {
@@ -150,6 +148,7 @@ const NotificationBell = ({
 
     useEffect(() => {
         fetchFeed();
+        return onNotificationsRead(fetchFeed);
     }, [fetchFeed]);
 
     // Realtime: BE đẩy 'notification.created' qua WS (NotificationsService.createNotification)

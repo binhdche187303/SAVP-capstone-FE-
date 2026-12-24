@@ -105,6 +105,10 @@ const LinkModal = ({ created, onClose }) => {
             <div className="space-y-3">
                 <p translate="no" className="text-sm font-semibold text-midnight-indigo break-words">{who}</p>
                 <CopyField label={t('Link của {{who}}', { who })} copyLabel={t('Chép link của {{who}}', { who })} value={`${window.location.origin}/kiosk/${created.token}`} />
+                <div className="space-y-1">
+                    <p className="text-xs text-slate-blue">Hoặc gõ địa chỉ này vào Chrome trên máy điểm danh:</p>
+                    <p translate="no" className="rounded-xl bg-cloud-mist px-3 py-2 text-lg font-mono font-bold text-midnight-indigo break-all">{`${window.location.host}/kiosk/${created.token}`}</p>
+                </div>
                 <p className="text-xs font-semibold text-amber-700">Link chỉ hiện một lần. Chép lại trước khi đóng.</p>
                 <p className="text-xs text-slate-blue">Mở link này bằng Chrome trên máy đặt ở phòng họp. Link chỉ chạy trên máy đầu tiên mở nó, nên đừng mở thử ở máy khác.</p>
             </div>

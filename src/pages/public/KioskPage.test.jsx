@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import i18n from '../../i18n';
 import en from '../../i18n/en';
@@ -113,6 +113,56 @@ test('lịch tự nhảy: hết giờ thì tắt webcam, tới cuộc sau thì b
     await flush(15000);
     expect(getUserMedia).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('heading', { name: 'Họp khoa' })).toBeInTheDocument();
+});
+
+describe('toàn màn hình', () => {
+    let element;
+    const change = (el) => act(async () => { element = el; document.dispatchEvent(new Event('fullscreenchange')); });
+    beforeEach(() => {
+        element = null;
+        Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => element });
+        document.documentElement.requestFullscreen = jest.fn(() => Promise.resolve());
+    });
+    afterEach(() => {
+        delete document.fullscreenEnabled;
+        delete document.fullscreenElement;
+        delete document.documentElement.requestFullscreen;
+    });
+
+    test('bấm nút để mở toàn màn hình; đang toàn màn hình thì ẩn nút, thoát ra thì nút hiện lại', async () => {
+        await show();
+        fireEvent.click(screen.getByRole('button', { name: 'Toàn màn hình' }));
+        expect(document.documentElement.requestFullscreen).toHaveBeenCalledWith({ navigationUI: 'hide' });
+        await change(document.documentElement);
+        expect(screen.queryByRole('button', { name: 'Toàn màn hình' })).toBeNull();
+        await change(null);
+        expect(screen.getByRole('button', { name: 'Toàn màn hình' })).toBeInTheDocument();
+    });
+
+    test('trình duyệt không cho toàn màn hình thì không hiện nút', async () => {
+        Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: false });
+        await show();
+        expect(screen.queryByRole('button', { name: 'Toàn màn hình' })).toBeNull();
+    });
+
+    test('bật quá 12 giờ: chỉ tự tải lại khi không ở toàn màn hình (tải lại sẽ làm mất toàn màn hình)', async () => {
+        const reload = jest.fn();
+        const { location } = window;
+        delete window.location;
+        window.location = { ...location, reload };
+        try {
+            getKioskState.mockResolvedValue(state({ openMeetingIds: [], meetings: [] }));
+            await show();
+            await change(document.documentElement);
+            jest.setSystemTime(new Date(new Date(NOW).getTime() + 13 * 3600 * 1000));
+            await flush(15000);
+            expect(reload).not.toHaveBeenCalled();
+            await change(null);
+            await flush(15000);
+            expect(reload).toHaveBeenCalled();
+        } finally { window.location = location; }
+    });
 });
 
 test('hôm nay không có họp', async () => {

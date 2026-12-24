@@ -64,7 +64,7 @@ export const getBusinessAdminSummary = async () => {
  * CDB-001 / UC-126: Hiện diện hiện tại theo tòa nhà → tầng → khu
  * GET /campus-dashboard/overview (SYSTEM_ADMIN, BUSINESS_ADMIN, MANAGER — campus_dashboard.overview.read)
  * @param {object} params - { building?, floor? }
- * @returns {Promise<object>} { success, data: { generatedAt, buildings: [{ building, floors: [{ floor, zones: [{ zoneId, zoneCode, zoneName, zoneType, occupancy: {status, count}, gateTraffic: {entriesToday, exitsToday}, cameraStatus: {online, offline, disabled, maintenance, overall} }] }] }] } }
+ * @returns {Promise<object>} { success, data: { generatedAt, buildings: [{ building, floors: [{ floor, zones: [{ zoneId, zoneCode, zoneName, zoneType, occupancy: {status, count}, lineFlow: {inToday, outToday} | null, gateTraffic: {entriesToday, exitsToday, vehicleEntriesToday, vehicleExitsToday}, lastDataAt, cameraStatus: {online, offline, disabled, maintenance, overall} }] }] }] } }
  */
 export const getCampusOverview = async (params = {}, options = {}) => {
     const query = buildQuery(params);

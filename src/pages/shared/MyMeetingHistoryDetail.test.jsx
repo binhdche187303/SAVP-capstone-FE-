@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import MyMeetingHistoryDetail from './MyMeetingHistoryDetail';
 import { get } from '../../utils/request';
+import { downloadReport } from '../../utils/exportExcel';
+jest.mock('../../utils/exportExcel', () => ({ ...jest.requireActual('../../utils/exportExcel'), downloadReport: jest.fn() }));
 jest.mock('../../utils/request', () => ({ get: jest.fn() }));
 const person = { userId: 'self', fullName: 'Nguyễn An', category: 'present', points: 0, accessEvents: [] };
 const meeting = { title: 'Cuộc họp cá nhân', startTime: '2026-12-01T07:00:00Z', endTime: '2026-12-01T09:00:00Z', attendanceEnabled: true };
@@ -65,4 +67,19 @@ test('người tham dự thường chỉ thấy ghi nhận của mình, kể c�
     expect(await screen.findByRole('heading', { name: 'Ghi nhận của bạn' })).toBeInTheDocument();
     expect(screen.getByText('Ghi nhận', { selector: 'span' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Họ tên, email hoặc mã nhân viên...')).not.toBeInTheDocument();
+});
+
+const exportNow = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất file' }));
+};
+
+test('xuất Excel những người đang hiện trên màn hình', async () => {
+    get.mockResolvedValue({ data: { meeting, items: [person, { ...person, userId: 'b', fullName: 'Trần Bình' }], canViewAll: true } });
+    render(<MemoryRouter initialEntries={['/teacher/meeting-history/m1']}><Routes><Route path="/teacher/meeting-history/:id" element={<MyMeetingHistoryDetail />} /></Routes></MemoryRouter>);
+    fireEvent.change(await screen.findByPlaceholderText('Họ tên, email hoặc mã nhân viên...'), { target: { value: 'Bình' } });
+    exportNow();
+    await screen.findByText('Trần Bình');
+    expect(downloadReport).toHaveBeenCalledTimes(1);
+    expect(downloadReport.mock.calls[0][0].sheets[0].rows.map(r => r.name)).toEqual(['Trần Bình']);
 });

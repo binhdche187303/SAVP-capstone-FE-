@@ -12,6 +12,8 @@ import { Activity, AlertTriangle, ArrowLeft, Calendar, Clock, Search, Users, Map
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getMeetings, getDepartments } from '../../service/businessAdminServices';
 import MeetingPresenceIVSS from '../../components/meeting/MeetingPresenceIVSS';
+import AttendanceListExportButton from '../../components/meeting/AttendanceListExportButton';
+import { filterValues } from '../../utils/filterSelection';
 import useRefreshState from '../../hooks/useRefreshState';
 import fetchAllPages from '../../utils/fetchAllPages';
 
@@ -173,6 +175,10 @@ const MeetingAttendanceAdmin = () => {
         setPage(1);
     };
 
+    const selectedDeptNames = filterValues(selectedDeptId)
+        .map(id => { const d = departments.find(item => item.id === id); return d?.name || d?.departmentName; })
+        .filter(Boolean).join(', ');
+
     if (selectedMeeting) {
         return (
             <div data-page-surface="wide" className="p-6 space-y-5">
@@ -217,6 +223,7 @@ const MeetingAttendanceAdmin = () => {
                     meetingId={selectedMeeting.id}
                     meetingStartTime={selectedMeeting.startTime || selectedMeeting.start_time}
                     meetingEndTime={selectedMeeting.endTime || selectedMeeting.end_time}
+                    roomName={selectedMeeting.room?.name || selectedMeeting.roomName}
                 />
             </div>
         );
@@ -230,11 +237,10 @@ const MeetingAttendanceAdmin = () => {
                     <PageHeading as="h1" badge="Chuyên cần" icon={<Activity className="w-5 h-5 text-action-blue" />} className="text-xl font-bold text-midnight-indigo flex items-center gap-2">
                         Chuyên cần phòng ban
                     </PageHeading>
-                    <p data-page-description className="text-xs text-slate-blue mt-0.5">Xem thời lượng tham dự thực tế của nhân viên theo từng cuộc họp</p>
                 </div>
             </div>
 
-            <StatisticGrid columns={2} role="group" aria-label="Trạng thái cuộc họp" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <StatisticGrid columns={3} role="group" aria-label="Trạng thái cuộc họp" className="meeting-attendance-status">
                 {STATUS_TABS.map(tab => (
                     <StatisticCard key={tab.value} label={tab.label} value={statusCounts[tab.value]}
                         icon={tab.value === 'completed' ? CheckCircle2 : Activity}
@@ -243,7 +249,6 @@ const MeetingAttendanceAdmin = () => {
                         onClick={() => { setStatusFilter(tab.value); setPage(1); }} />
                 ))}
             </StatisticGrid>
-            <p data-ui-text="secondary" className="text-xs text-slate-blue">Chế độ giám sát — chỉ xem, không chỉnh sửa.</p>
 
             {/* Filters */}
             <FilterBar as="form" variant="card" onSubmit={event => event.preventDefault()} className="meeting-attendance-filters bg-white rounded-2xl border border-platinum-tint p-4 shadow-sm">
@@ -310,15 +315,19 @@ const MeetingAttendanceAdmin = () => {
 
             {/* Meeting list */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 overflow-hidden">
-                <div className="p-4 sm:p-5 border-b border-platinum-tint bg-cloud-mist/10 flex items-center justify-between gap-3">
-                    <h3 className="min-w-0 text-sm font-bold text-midnight-indigo uppercase tracking-wide">
+                <div className="p-4 sm:p-5 border-b border-platinum-tint bg-cloud-mist/10 flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="w-full sm:w-auto min-w-0 text-sm font-bold text-midnight-indigo uppercase tracking-wide">
                         Danh sách cuộc họp {statusTab.label.toLowerCase()}
                     </h3>
+                    <div className="flex flex-shrink-0 items-center gap-2">
+                    <AttendanceListExportButton from={fromDate} to={toDate} search={search} departmentId={selectedDeptId}
+                        departmentLabel={selectedDeptNames || 'Tất cả phòng ban'} />
                     <RefreshButton
                         onClick={() => { setPage(1); setCountRefresh(value => value + 1); if (page === 1) fetchMeetings(); }}
                         title="Làm mới"
                         busy={loading}
                     />
+                    </div>
                 </div>
 
                 {initialLoading ? (

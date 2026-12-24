@@ -1,14 +1,18 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import NotificationBell from './NotificationBell';
 import { getNotifications } from '../../service/sysAdminServices';
 import { subscribeToNotificationUpdates } from '../../utils/socket';
 import { emitNotificationBanner } from '../../utils/notificationBanner';
+import { getSecurityAlerts } from '../../service/securityAlertService';
+import { emitNotificationsRead } from '../../utils/notificationRead';
+import { hasPermission } from '../../utils/permissionUtils';
 
 jest.mock('../../service/sysAdminServices', () => ({ getNotifications: jest.fn() }));
 jest.mock('../../service/securityAlertService', () => ({ getSecurityAlerts: jest.fn(async () => ({ success: true, data: [], meta: { total: 0 } })) }));
 jest.mock('../../utils/socket', () => ({ subscribeToNotificationUpdates: jest.fn() }));
 jest.mock('../../utils/notificationBanner', () => ({ emitNotificationBanner: jest.fn() }));
+jest.mock('../../utils/permissionUtils', () => ({ ...jest.requireActual('../../utils/permissionUtils'), hasPermission: jest.fn(() => false) }));
 jest.mock('./NoShowInlineAction', () => () => null);
 
 let pushRealtime;
@@ -40,4 +44,21 @@ test('thông báo realtime mức thấp (xe lạ) không tăng số, không bậ
     act(() => pushRealtime({ id: 'n3', subject: 'Cảnh báo: camera mất kết nối', content: 'y', priority: 'high', createdAt: new Date().toISOString() }));
     expect(await screen.findByText('4')).toBeInTheDocument();
     expect(emitNotificationBanner).toHaveBeenCalledTimes(1);
+});
+
+test('cảnh báo an ninh tồn đọng không cộng vào số trên chuông (nếu không "Đọc tất cả" xong vẫn 99+)', async () => {
+    hasPermission.mockReturnValue(true);
+    getSecurityAlerts.mockResolvedValue({ success: true, data: [{ id: 'a1', alert_type: 'unknown_vehicle', created_at: '2026-12-24T03:00:00Z', severity: 'medium' }], meta: { total: 68774 } });
+    view();
+    expect(await screen.findByText('3')).toBeInTheDocument();
+    expect(getSecurityAlerts).toHaveBeenCalled();
+    expect(screen.queryByText('99+')).toBeNull();
+});
+
+test('bấm đọc ở trang thông báo → chuông tự lấy lại số, không cần tải lại trang', async () => {
+    view();
+    await screen.findByText('3');
+    getNotifications.mockResolvedValue({ success: true, data: [], meta: { total: 500, unread: 0 } });
+    act(() => emitNotificationsRead());
+    await waitFor(() => expect(screen.queryByText('3')).toBeNull());
 });

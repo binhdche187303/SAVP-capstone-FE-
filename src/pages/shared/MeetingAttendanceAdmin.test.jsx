@@ -38,6 +38,16 @@ test('mặc định mở cuộc họp đang diễn ra; có tab sắp diễn ra; 
     expect(cards.getByRole('button', { name: 'Sắp diễn ra 2' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('ba thẻ trạng thái nằm một hàng, không còn hai dòng mô tả', async () => {
+    renderPage();
+    const group = screen.getByRole('group', { name: 'Trạng thái cuộc họp' });
+    await within(group).findByRole('button', { name: 'Đang diễn ra 25' });
+    expect(group).toHaveAttribute('data-stat-columns', '3');
+    expect(group.parentElement).toHaveClass('meeting-attendance-status');
+    expect(screen.queryByText(/Xem thời lượng tham dự thực tế/)).toBeNull();
+    expect(screen.queryByText(/Chế độ giám sát/)).toBeNull();
+});
+
 test('both totals follow the same date range as the list', async () => {
     renderPage();
     await screen.findByText('Hiển thị 1–10 / 25 cuộc họp');

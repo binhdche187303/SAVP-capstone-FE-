@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ScanFace, WifiOff } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Maximize, ScanFace, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import LoadingState from '../../components/common/LoadingState';
@@ -121,6 +121,18 @@ const useScreenOn = () => {
     }, []);
 };
 
+/** Màn quảng cáo không có phím F11: phải có nút ngay trên trang. Trình duyệt chỉ cho mở khi có người bấm. */
+const useFullscreen = () => {
+    const [on, setOn] = useState(Boolean(document.fullscreenElement));
+    useEffect(() => {
+        const sync = () => setOn(Boolean(document.fullscreenElement));
+        document.addEventListener('fullscreenchange', sync);
+        return () => document.removeEventListener('fullscreenchange', sync);
+    }, []);
+    const open = () => document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* trình duyệt từ chối: nút vẫn còn để bấm lại */ });
+    return { canOpen: Boolean(document.fullscreenEnabled) && !on, open };
+};
+
 const Clock = ({ offset }) => {
     const [, tick] = useState(0);
     useEffect(() => {
@@ -180,6 +192,7 @@ const KioskPage = () => {
     const videoRef = useRef(null);
     const startedAt = useRef(Date.now());
     const resultText = useResultText();
+    const fullscreen = useFullscreen();
     useScreenOn();
 
     // Chuỗi link nằm trong địa chỉ trang: không gửi kèm khi tải thư viện từ máy chủ khác.
@@ -203,7 +216,8 @@ const KioskPage = () => {
             setData(res.data);
             setOffset(new Date(res.data.now).getTime() - Date.now());
             setOffline(false);
-            if (res.data.openMeetingIds.length === 0 && Date.now() - startedAt.current > MAX_UPTIME_MS) window.location.reload();
+            // Tải lại làm mất toàn màn hình mà lúc đó không có ai đứng đấy bấm mở lại.
+            if (!document.fullscreenElement && res.data.openMeetingIds.length === 0 && Date.now() - startedAt.current > MAX_UPTIME_MS) window.location.reload();
         } catch (e) { failed(e); }
     }, [auth, failed]);
 
@@ -257,10 +271,15 @@ const KioskPage = () => {
         <main className="min-h-screen bg-cloud-mist p-[16px] landscape:lg:p-[24px]">
             {/* Màn đứng rộng từ 1000px: Chrome đang bật "Trang web cho máy tính" nên applyKioskViewport không có tác dụng. */}
             <div className="max-w-[720px] landscape:lg:max-w-7xl portrait:min-[1000px]:[zoom:1.45] mx-auto flex flex-col gap-[16px]">
-                <header className="flex items-center justify-between gap-[12px]">
+                <header className="flex flex-wrap items-center justify-between gap-[12px]">
                     <h1 className="min-w-0 text-2xl font-black text-midnight-indigo break-words">{data.roomName ? <span translate="no">{data.roomName}</span> : 'Máy chưa được gắn phòng'}</h1>
                     <div className="shrink-0 flex items-center gap-[12px]">
                         <Clock offset={offset} />
+                        {fullscreen.canOpen && (
+                            <button type="button" onClick={fullscreen.open} aria-label="Toàn màn hình" className="inline-flex items-center justify-center gap-2 min-w-12 min-h-12 px-[12px] rounded-xl bg-action-blue text-white font-bold">
+                                <Maximize className="w-6 h-6" aria-hidden="true" /> <span className="hidden sm:inline">Toàn màn hình</span>
+                            </button>
+                        )}
                         <LanguageSwitcher className="[&_button]:min-w-10 [&_button]:min-h-10" />
                     </div>
                 </header>

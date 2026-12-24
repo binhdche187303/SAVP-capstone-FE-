@@ -8,6 +8,7 @@ import { Activity, AlertTriangle, ArrowLeft, Calendar, Clock, Search, Users, Map
 import { useState, useEffect, useCallback } from 'react';
 import { getMeetings } from '../../service/businessAdminServices';
 import MeetingPresenceIVSS from '../../components/meeting/MeetingPresenceIVSS';
+import AttendanceListExportButton from '../../components/meeting/AttendanceListExportButton';
 import useRefreshState from '../../hooks/useRefreshState';
 
 // "09:00 – 11:00 · 09/12/2026" khi cùng ngày; khác ngày giữ đủ ngày giờ hai đầu.
@@ -141,6 +142,7 @@ const MeetingAttendance = () => {
                     meetingId={selectedMeeting.id}
                     meetingStartTime={selectedMeeting.startTime || selectedMeeting.start_time}
                     meetingEndTime={selectedMeeting.endTime || selectedMeeting.end_time}
+                    roomName={selectedMeeting.room?.name || selectedMeeting.roomName}
                 />
             </div>
         );
@@ -154,7 +156,6 @@ const MeetingAttendance = () => {
                     <PageHeading as="h1" badge="Chuyên cần" icon={<Activity className="w-5 h-5 text-action-blue" />} className="text-xl font-bold text-midnight-indigo flex items-center gap-2">
                         Chuyên cần phòng ban
                     </PageHeading>
-                    <p data-page-description className="text-xs text-slate-blue mt-0.5">Xem thời lượng tham dự thực tế của nhân viên theo từng cuộc họp</p>
                 </div>
             </div>
 
@@ -208,15 +209,18 @@ const MeetingAttendance = () => {
 
             {/* Meeting list */}
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 overflow-hidden">
-                <div className="p-4 sm:p-5 border-b border-platinum-tint bg-cloud-mist/10 flex items-center justify-between gap-3">
-                    <h3 className="min-w-0 text-sm font-bold text-midnight-indigo uppercase tracking-wide">
+                <div className="p-4 sm:p-5 border-b border-platinum-tint bg-cloud-mist/10 flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="w-full sm:w-auto min-w-0 text-sm font-bold text-midnight-indigo uppercase tracking-wide">
                         Danh sách cuộc họp đã kết thúc
                     </h3>
+                    <div className="flex flex-shrink-0 items-center gap-2">
+                    <AttendanceListExportButton from={fromDate} to={toDate} search={search} />
                     <RefreshButton
                         onClick={() => { setPage(1); fetchMeetings(); }}
                         title="Làm mới"
                         busy={loading}
                     />
+                    </div>
                 </div>
 
                 {initialLoading ? (

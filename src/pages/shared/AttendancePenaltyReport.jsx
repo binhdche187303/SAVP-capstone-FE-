@@ -25,22 +25,9 @@ import {
     getPenaltyMeetingDetail,
 } from '../../service/managerServices';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
+import { CATEGORY_MAP, EXCUSE_MAP, excuseText } from '../../constants/attendanceLabels';
 
-export const CATEGORY_MAP = {
-    not_recorded: { label: 'Chưa ghi nhận', cls: 'bg-slate-50 text-slate-600' },
-    present:    { label: 'Có mặt',       cls: 'bg-emerald-50 text-emerald-700' },
-    late:       { label: 'Đi trễ',       cls: 'bg-amber-50 text-amber-700' },
-    left_early: { label: 'Về sớm',       cls: 'bg-orange-50 text-orange-700' },
-    absent:     { label: 'Vắng mặt',     cls: 'bg-rose-50 text-rose-700' },
-    excused:    { label: 'Có lý do',     cls: 'bg-sky-50 text-sky-700' },
-    // Cuộc họp chưa kết thúc (trong ngày): chưa chốt vắng / chưa trừ điểm.
-    not_arrived: { label: 'Chưa đến',    cls: 'bg-slate-100 text-slate-700' },
-    upcoming:   { label: 'Chưa diễn ra', cls: 'bg-indigo-50 text-indigo-700' },
-    // Chỉ dùng cho "tình trạng của tôi" trong lịch sử cá nhân.
-    not_tracked: { label: 'Không điểm danh', cls: 'bg-slate-50 text-slate-500' },
-    not_participant: { label: 'Không có trong danh sách', cls: 'bg-slate-50 text-slate-500' },
-    cancelled:  { label: 'Đã hủy',       cls: 'bg-slate-50 text-slate-500' },
-};
+export { CATEGORY_MAP };
 
 // Trạng thái cuộc họp trong ngày — để theo dõi ra vào real time trước khi kết thúc.
 const PHASE_MAP = {
@@ -52,12 +39,6 @@ const PhaseBadge = ({ phase }) => (PHASE_MAP[phase] ? (
     <span data-ui-text="badge" className={`inline-block ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${PHASE_MAP[phase].cls}`}>{PHASE_MAP[phase].label}</span>
 ) : null);
 const LIVE_POINTS_HINT = 'Điểm được chốt khi cuộc họp kết thúc';
-
-const EXCUSE_MAP = {
-    pending:  'Lý do chờ duyệt',
-    approved: 'Lý do đã duyệt',
-    rejected: 'Lý do bị từ chối',
-};
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -71,7 +52,6 @@ const fmtDate = (s) => (s ? new Date(s).toLocaleDateString('vi-VN') : '');
 const fmtTime = (s) => (s ? new Date(s).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
 const fmtDateTime = (s) => (s ? `${fmtTime(s)} ${fmtDate(s)}` : '');
 const categoryText = (i) => `${CATEGORY_MAP[i.category]?.label || i.category}${i.category === 'late' && i.lateMinutes ? ` (${i.lateMinutes}p)` : ''}`;
-const excuseText = (i) => (i.excuseStatus ? `${EXCUSE_MAP[i.excuseStatus]}${i.excuseReason ? `: ${i.excuseReason}` : ''}${i.excuseStatus === 'rejected' && i.excuseReviewNote ? ` (Từ chối: ${i.excuseReviewNote})` : ''}` : '');
 const writeBook = (rows, sheetName, fileName) => {
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), sheetName);

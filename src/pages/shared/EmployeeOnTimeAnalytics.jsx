@@ -23,6 +23,10 @@ import { isSchoolLeader } from '../../utils/calendarRoleLabel';
 import SharedStatCard from '../../components/common/StatCard';
 import useRefreshState from '../../hooks/useRefreshState';
 import fetchAllPages from '../../utils/fetchAllPages';
+import ReportExportAction from '../../components/common/ReportExportAction';
+import { filterValues } from '../../utils/filterSelection';
+import { downloadReport } from '../../utils/exportExcel';
+import { buildOnTimeReport, loadAllItems } from '../../utils/attendanceExport';
 
 const COLORS = ['#22c55e', '#f59e0b', '#ef4444', '#64748b'];
 
@@ -329,6 +333,19 @@ const EmployeeOnTimeAnalytics = () => {
     ] : [];
 
     const managerDeptName = departments.find(d => d.id === managerDeptId)?.departmentName || '';
+    const scopeLabel = isManager
+        ? (managerDeptName || 'Phòng ban của bạn')
+        : (filterValues(departmentId).map(id => departments.find(d => d.id === id)?.departmentName).filter(Boolean).join(', ') || 'Tất cả phòng ban');
+
+    const exportExcel = async () => {
+        const people = await loadAllItems(({ page, limit }) => getAttendanceUserStats({
+            ...((managerDeptId || departmentId) && { departmentId: managerDeptId || departmentId }),
+            preset: preset === 'year' ? 'custom' : preset,
+            ...(preset === 'year' ? reportPresetRange('year') : preset === 'custom' ? { from, to } : {}),
+            page, limit,
+        }), { pageSize: 50 });
+        await downloadReport(buildOnTimeReport({ from, to, departmentLabel: scopeLabel, summary: data, departments: isManager ? undefined : (data.lateByDepartment || []), people }));
+    };
 
     // ────────────────────────────────────────────────────────────────────────
     return (
@@ -345,6 +362,10 @@ const EmployeeOnTimeAnalytics = () => {
                             ? `Số liệu thống kê đi muộn, vắng mặt của phòng ban bạn quản lý${managerDeptName ? `: ${managerDeptName}` : ''}`
                             : 'Xem số liệu thống kê đi muộn, vắng mặt theo phòng ban và tra cứu lịch sử chi tiết của nhân viên.'}
                     </p>
+                </div>
+                <div className="self-start md:self-auto flex-shrink-0">
+                    <ReportExportAction forceStandard format="xlsx" label="Xuất Excel" onClick={exportExcel} disabled={!data || loading || !!rangeError}
+                        filterSummary={[`Thời gian: ${from.split('-').reverse().join('/')} đến ${to.split('-').reverse().join('/')}`, `Phòng ban: ${scopeLabel}`]} />
                 </div>
             </div>
 

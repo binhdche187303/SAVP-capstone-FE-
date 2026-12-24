@@ -47,7 +47,7 @@ const LiveMeetingActions = ({ meetingId, onLivePage = false }) => {
                     <span className="text-[11px] text-slate-blue">{reason}</span>
                 </span>
             ) : (
-                <Link to={`/${area}/meeting/${meetingId}/live`} className={`${BUTTON} self-start bg-action-blue text-white hover:opacity-90`}>
+                <Link to={`/${area}/meeting/${meetingId}/live`} state={{ from: pathname }} className={`${BUTTON} self-start bg-action-blue text-white hover:opacity-90`}>
                     <Radio className="w-4 h-4" aria-hidden="true" /> Xem live
                 </Link>
             ))}

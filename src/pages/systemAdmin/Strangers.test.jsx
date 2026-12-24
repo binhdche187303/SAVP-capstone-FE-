@@ -23,7 +23,7 @@ const items = [mk(1, '2026-11-18T04:55:00Z'), mk(2, '2026-11-18T04:10:00Z'), mk(
 beforeEach(() => {
     jest.clearAllMocks();
     getDevices.mockResolvedValue({ success: true, data: [] });
-    getStrangerAlerts.mockImplementation(async ({ limit }) => ({ success: true, data: limit === 1 ? [] : items, meta: { total: limit === 1 ? 0 : items.length } }));
+    getStrangerAlerts.mockImplementation(async ({ status }) => ({ success: true, data: status === 'pending' ? items : [], meta: { total: status === 'pending' ? items.length : 7, statusTotals: { pending: items.length, dismissed: 7 } } }));
     getStrangerSightings.mockResolvedValue({ data: [{ eventId: 'e3', time: '2026-11-18T03:59:00Z' }, { eventId: 'e3b', time: '2026-11-18T03:50:00Z' }] });
     dismissStrangerEvents.mockResolvedValue({ success: true });
 });
@@ -31,6 +31,15 @@ beforeEach(() => {
 test('groupByHour gom theo khung giờ VN, giữ thứ tự mới nhất trước', () => {
     const groups = groupByHour(items);
     expect(groups.map((g) => [g.label, g.items.length])).toEqual([['11:00 – 11:59 · 18/11', 2], ['10:00 – 10:59 · 18/11', 1]]);
+});
+
+test('mở trang chỉ gọi danh sách 1 lần mà vẫn có số của cả hai tab', async () => {
+    render(<MemoryRouter initialEntries={['/system-admin/strangers']}><Strangers /></MemoryRouter>);
+    await screen.findByRole('region', { name: /11:00 – 11:59/ });
+    expect(getStrangerAlerts).toHaveBeenCalledTimes(1);
+    const stats = screen.getByRole('group', { name: 'Thống kê trạng thái người lạ' });
+    expect(stats).toHaveTextContent('3');
+    expect(stats).toHaveTextContent('7');
 });
 
 test('không hiện mã snapshot; chọn nhiều người lạ và đóng hàng loạt với 1 lý do', async () => {

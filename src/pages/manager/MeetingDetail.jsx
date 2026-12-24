@@ -176,7 +176,7 @@ const ManagerMeetingDetail = () => {
      */
     const normalizeMeetingDetail = (dto) => {
         const meetingObj = dto.meeting || dto;
-        const hostName = dto.host?.fullName || dto.organizer?.fullName || dto.hostName || dto.host_name || 'Chưa rõ';
+        const hostName = dto.host?.fullName || dto.organizer?.fullName || dto.hostName || dto.host_name || 'Chưa cung cấp';
         const hostId = dto.host?.id || dto.hostId || dto.host_id || dto.organizer?.id;
         const room = dto.room || {};
         const participants = (dto.participants || []).map(p => ({
@@ -821,6 +821,8 @@ const ManagerMeetingDetail = () => {
             avatarUrl: meeting.hostAvatarUrl || meeting.host_avatar_url,
         });
     const hostName = hostUser?.fullName || hostUser?.full_name || meeting.hostName || meeting.host_name || 'Host';
+    // Chưa rõ chủ trì (lịch VPĐT để trống): không tính là một người trong danh sách.
+    const hasHost = hostName !== 'Chưa cung cấp';
     const rawStatus = meeting.status;
 
     let isBefore15Min = false;
@@ -1201,7 +1203,7 @@ const ManagerMeetingDetail = () => {
                                     onClick={() => setActiveParticipantTab('internal')}
                                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${activeParticipantTab === 'internal' ? 'bg-white text-action-blue shadow-sm' : 'text-slate-blue hover:text-midnight-indigo'}`}
                                 >
-                                    Nội bộ ({1 + (meeting.participants?.filter(p => p !== hostParticipant && (p.fullName || p.full_name) !== hostName).length || 0)})
+                                    Nội bộ ({(hasHost ? 1 : 0) + (meeting.participants?.filter(p => p !== hostParticipant && (p.fullName || p.full_name) !== hostName).length || 0)})
                                 </button>
                                 <button
                                     onClick={() => setActiveParticipantTab('external')}
@@ -1214,7 +1216,7 @@ const ManagerMeetingDetail = () => {
                             <div className="flex flex-col h-full">
                                 {activeParticipantTab === 'internal' && (
                                     <div className="grid grid-cols-1 gap-4 flex-1">
-                                        {participantsPage === 1 && (
+                                        {participantsPage === 1 && hasHost && (
                                             <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 flex items-center gap-3">
                                                 <UserAvatar
                                                     user={hostUser}
@@ -1502,12 +1504,13 @@ const ManagerMeetingDetail = () => {
                         {activeAttendanceTab === 'attendance' ? (
                             meeting.attendanceEnabled === false
                                 ? <div className="p-6 text-center text-sm text-slate-blue bg-slate-50 rounded-2xl border border-platinum-tint">Cuộc họp này không yêu cầu điểm danh.</div>
-                                : <MeetingAttendanceBoard meetingId={meeting.id} />
+                                : <MeetingAttendanceBoard meetingId={meeting.id} roomName={meeting.room?.room_name || meeting.room?.roomName} />
                         ) : activeAttendanceTab === 'ivss' ? (
                             <MeetingPresenceIVSS 
                                 meetingId={meeting.id} 
                                 meetingStartTime={meeting.startTime} 
                                 meetingEndTime={meeting.endTime} 
+                                roomName={meeting.room?.room_name || meeting.room?.roomName}
                             />
                         ) : (
                             <MeetingAccessLogTab meetingId={meeting.id} />

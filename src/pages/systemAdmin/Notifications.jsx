@@ -16,6 +16,7 @@ import {
     markNotificationRead,
     markAllNotificationsRead
 } from '../../service/sysAdminServices';
+import { emitNotificationsRead } from '../../utils/notificationRead';
 import NoShowInlineAction from '../../components/common/NoShowInlineAction';
 import { sanitizeHtml } from '../../utils/richText';
 
@@ -285,6 +286,7 @@ const NotificationPagedList = ({ filters, reloadKey, onChanged, pageSizeDefault 
     const handleMarkRead = async (noti) => {
         try {
             await markNotificationRead(noti.id);
+            emitNotificationsRead();
         } catch {
             // BE lỗi — vẫn cập nhật UI để không chặn thao tác
         }
@@ -331,6 +333,7 @@ const NotificationGroupRow = ({ group, filters, reloadKey, onChanged }) => {
     const markGroupRead = async () => {
         try {
             await markNotificationGroupRead(group.type, group.day);
+            emitNotificationsRead();
         } finally {
             onChanged?.();
         }
@@ -463,6 +466,7 @@ const Notifications = () => {
     const handleMarkAllAsRead = async () => {
         try {
             const res = await markAllNotificationsRead();
+            emitNotificationsRead();
             if (res?.success !== false) setSuccessMessage('Đã đánh dấu đọc toàn bộ thông báo.');
         } catch {
             // giữ nguyên, tải lại để hiện trạng thái thật

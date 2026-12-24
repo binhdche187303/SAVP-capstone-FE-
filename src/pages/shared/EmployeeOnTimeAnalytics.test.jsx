@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { downloadReport } from '../../utils/exportExcel';
 import EmployeeOnTimeAnalytics from './EmployeeOnTimeAnalytics';
 import { getAttendanceAnalytics, getAttendanceUserStats, getDepartments, getUsers } from '../../service/sysAdminServices';
 
@@ -8,6 +9,7 @@ jest.mock('../../service/sysAdminServices', () => ({
     getDepartments: jest.fn(), getUsers: jest.fn(),
 }));
 jest.mock('../../components/common/FilterBar', () => ({ __esModule: true, default: ({ children }) => <div>{children}</div> }));
+jest.mock('../../utils/exportExcel', () => ({ ...jest.requireActual('../../utils/exportExcel'), downloadReport: jest.fn() }));
 jest.mock('recharts', () => ({ ...jest.requireActual('recharts'), ResponsiveContainer: () => null }));
 
 beforeEach(() => {
@@ -84,4 +86,34 @@ test('employee lookup is scoped to staff in the displayed department and anchore
     expect(list).toHaveStyle({ top: '100%' });
     fireEvent.change(input, { target: { value: '' } });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+});
+
+const exportNow = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất file' }));
+};
+
+test('xuất Excel: trưởng đơn vị lấy đủ mọi nhân sự đơn vị mình trong đúng khoảng thời gian', async () => {
+    getAttendanceUserStats.mockImplementation(async ({ page, limit }) => ({ success: true, data: {
+        items: Array.from({ length: Math.min(limit, 60 - (page - 1) * limit) }, (_, i) => ({ userId: `u${(page - 1) * limit + i}`, fullName: `Người ${(page - 1) * limit + i}`, lateRate: 0 })), total: 60 } }));
+    render(<MemoryRouter initialEntries={['/manager/attendance-analytics']}><EmployeeOnTimeAnalytics /></MemoryRouter>);
+    await screen.findByText('Người 0');
+    exportNow();
+    await waitFor(() => expect(downloadReport).toHaveBeenCalledTimes(1));
+    expect(getAttendanceUserStats).toHaveBeenCalledWith(expect.objectContaining({ departmentId: 'department-1', preset: 'month', page: 2, limit: 50 }));
+    const cfg = downloadReport.mock.calls[0][0];
+    expect(cfg.sheets.map(s => s.name)).toEqual(['Theo nhân sự']);
+    expect(cfg.sheets[0].rows).toHaveLength(60);
+    expect(cfg.fileName).toMatch(/^ty-le-dung-gio_\d{4}-\d{2}-01_\d{4}-\d{2}-\d{2}$/);
+});
+
+test('xuất Excel: quản trị có thêm bảng phòng ban', async () => {
+    localStorage.setItem('user', JSON.stringify({ roles: ['BUSINESS_ADMIN'] }));
+    getAttendanceAnalytics.mockResolvedValue({ success: true, data: { onTimeRate: 90, lateByDepartment: [{ departmentId: 'd1', departmentName: 'Phòng Công nghệ', totalRequiredParticipants: 10, lateCount: 1, lateRate: 10 }] } });
+    getAttendanceUserStats.mockResolvedValue({ success: true, data: { items: [{ userId: 'u1', fullName: 'Nguyễn An' }], total: 1 } });
+    render(<MemoryRouter initialEntries={['/business-admin/attendance-analytics']}><EmployeeOnTimeAnalytics /></MemoryRouter>);
+    await screen.findByText('Phòng Công nghệ');
+    exportNow();
+    await waitFor(() => expect(downloadReport).toHaveBeenCalledTimes(1));
+    expect(downloadReport.mock.calls[0][0].sheets.map(s => [s.name, s.rows.length])).toEqual([['Theo phòng ban', 1], ['Theo nhân sự', 1]]);
 });

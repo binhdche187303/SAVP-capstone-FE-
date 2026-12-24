@@ -7,6 +7,9 @@ import RefreshButton from '../../components/common/RefreshButton';
 import LoadingState from '../../components/common/LoadingState';
 import FilterBar, { FilterField } from '../../components/common/FilterBar';
 import { ParticipantRows } from './AttendancePenaltyReport';
+import ReportExportAction from '../../components/common/ReportExportAction';
+import { downloadReport } from '../../utils/exportExcel';
+import { buildMeetingHistoryDetailReport } from '../../utils/attendanceExport';
 import { matchesSearch } from '../../hooks/useInstantSearch';
 import { pageCls } from '../../components/common/uiClasses';
 
@@ -33,11 +36,17 @@ export default function MyMeetingHistoryDetail() {
         } finally { if (current === version.current) setLoading(false); }
     }, [id]);
     useEffect(() => { setSearch(''); load(); return () => { version.current += 1; }; }, [load]);
+    const people = (data?.items || []).filter(item => !data.canViewAll || matchesSearch({ fullName: item.fullName, email: item.email, employeeCode: item.employeeCode }, search));
     return <div className={pageCls} data-page-surface="wide">
         <Link to={`${basePath}/meeting-history`} className="inline-flex items-center gap-2 text-sm font-semibold text-action-blue"><ArrowLeft className="w-4 h-4" />Lịch sử cuộc họp</Link>
         <div className="flex items-start justify-between gap-3">
             <PageHeading as="h1" icon={<CalendarDays className="w-5 h-5" />}>Chi tiết lịch sử cuộc họp</PageHeading>
-            <RefreshButton busy={loading} onClick={load} />
+            <div className="flex flex-shrink-0 items-center gap-2">
+                <ReportExportAction forceStandard format="xlsx" label="Xuất Excel" disabled={loading || !people.length}
+                    onClick={() => downloadReport(buildMeetingHistoryDetailReport({ meeting: data.meeting, items: people }))}
+                    filterSummary={[search.trim() ? `Tìm kiếm: ${search.trim()}` : 'Tình trạng điểm danh và các lượt ra vào.']} />
+                <RefreshButton busy={loading} onClick={load} />
+            </div>
         </div>
         {loading ? <LoadingState /> : error ? <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p> : data && <>
             <section className="rounded-2xl border border-platinum-tint bg-white p-5 space-y-4">
@@ -52,7 +61,6 @@ export default function MyMeetingHistoryDetail() {
             </FilterBar>}
             {/* Giống chi tiết báo cáo điểm chuyên cần: vào lần đầu, ra lần cuối, tình trạng, lý do, điểm + lịch sử ra/vào (ảnh, camera). */}
             {(() => {
-                const people = data.items.filter(item => !data.canViewAll || matchesSearch({ fullName: item.fullName, email: item.email, employeeCode: item.employeeCode }, search));
                 if (!data.canViewAll && people.length) return <section className="space-y-3">
                     <h3 className="text-sm font-bold text-midnight-indigo">Ghi nhận của bạn</h3>
                     <p className="text-xs text-slate-blue">Tình trạng điểm danh và các lượt camera nhận diện bạn quanh phòng họp (camera trong phòng và hành lang gần phòng), từ 30 phút trước giờ bắt đầu đến 15 phút sau giờ kết thúc.</p>

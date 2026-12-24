@@ -17,15 +17,8 @@ import {
 } from '../../service/managerServices';
 import { getSocket, subscribeToMeeting } from '../../utils/socket';
 import SharedStatCard from '../../components/common/StatCard';
-
-const CHECK_IN_METHOD_MAP = {
-    door_camera: 'Nhận diện khuôn mặt',
-    room_camera: 'Camera trong phòng',
-    kiosk:       'Máy điểm danh',
-    manual:      'Điểm danh thủ công',
-    qr:          'Quét mã QR',
-    system:      'Hệ thống',
-};
+import MeetingAttendanceExportButton from './MeetingAttendanceExportButton';
+import { CHECK_IN_METHOD_MAP } from '../../constants/attendanceLabels';
 
 const ATTENDANCE_SOURCE_MAP = {
     manual:            'Thủ công',
@@ -44,7 +37,7 @@ const getMyUserId = () => {
     try { return JSON.parse(localStorage.getItem('user') || '{}').id || null; } catch { return null; }
 };
 
-const MeetingAttendanceBoard = ({ meetingId }) => {
+const MeetingAttendanceBoard = ({ roomName, meetingId }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [errorCode, setErrorCode] = useState(null);
@@ -351,7 +344,7 @@ const MeetingAttendanceBoard = ({ meetingId }) => {
                         <Users className="w-4.5 h-4.5 text-action-blue" />
                         Chi tiết điểm danh
                     </h3>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <select
                             value={statusFilter}
                             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
@@ -362,6 +355,7 @@ const MeetingAttendanceBoard = ({ meetingId }) => {
                             <option value="absent">Vắng mặt</option>
                             <option value="not_checked_in">Chưa điểm danh</option>
                         </select>
+                        <MeetingAttendanceExportButton meetingId={meetingId} roomName={roomName} />
                     </div>
                 </div>
 

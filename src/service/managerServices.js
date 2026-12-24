@@ -386,6 +386,11 @@ export const getPenaltySummary = async (params = {}) => {
     return await get(`/attendance/penalty-report${buildQuery(params)}`);
 };
 
+/** Mỗi dòng một người của một cuộc họp trong kỳ — dùng để xuất Excel danh sách điểm danh. */
+export const getPenaltyRecords = async (params = {}) => {
+    return await get(`/attendance/penalty-report/records${buildQuery(params)}`);
+};
+
 // Báo cáo theo cuộc họp (UEL 4.3)
 export const getPenaltyMeetingSummary = async (params = {}) => {
     return await get(`/attendance/penalty-report/meetings${buildQuery(params)}`);

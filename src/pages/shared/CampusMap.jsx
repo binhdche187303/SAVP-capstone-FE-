@@ -8,6 +8,7 @@ import 'leaflet/dist/leaflet.css';
 import { getCampusMap } from '../../service/campusService';
 import { getAlertTypeLabel } from '../../constants/alertType';
 import FloorPlanView from '../../components/campus/FloorPlanView';
+import { zoneFlowText } from '../../utils/campusKpi';
 
 // GIS: bản đồ khuôn viên — vị trí zone (GPS) + camera gắn zone + cảnh báo an ninh gần đây.
 // Vị trí camera = vị trí zone (iot_devices không có toạ độ riêng). Nền OSM cần internet.
@@ -95,8 +96,7 @@ const ZonePopup = ({ zone, alertsLink }) => (
         </div>
         <div className="flex items-center gap-1 text-xs mb-2">
             <Users className="w-3.5 h-3.5 text-gray-500" />
-            Hiện diện: <b>{zone.occupancy.count ?? '—'}</b>
-            {zone.occupancy.status !== 'ok' && <span className="text-gray-400">(không có dữ liệu mới)</span>}
+            <span>{zoneFlowText(zone)}</span>
         </div>
         <div className="text-xs font-semibold text-gray-700 mb-1">Thiết bị ({zone.cameras.length})</div>
         {zone.cameras.length === 0 ? (

@@ -139,13 +139,11 @@ const Strangers = () => {
         const base = { from, to, ...(deviceId ? { deviceId } : {}) };
         const other = tab === 'pending' ? 'dismissed' : 'pending';
         try {
-            const [res, otherRes] = await Promise.all([
-                getStrangerAlerts({ ...base, status: tab, page, limit: PAGE_SIZE }),
-                getStrangerAlerts({ ...base, status: other, page: 1, limit: 1 }).catch(() => null),
-            ]);
+            // BE trả luôn tổng của cả hai tab (meta.statusTotals) nên chỉ cần 1 lần gọi.
+            const res = await getStrangerAlerts({ ...base, status: tab, page, limit: PAGE_SIZE });
             if (res?.success) { setItems(res.data || []); setTotal(res.meta?.total ?? (res.data || []).length); setSelected({}); }
             else setError(res?.message || 'Không tải được danh sách người lạ.');
-            setOtherTotal(otherRes?.success ? (otherRes.meta?.total ?? 0) : null);
+            setOtherTotal(res?.meta?.statusTotals?.[other] ?? null);
         } catch (e) {
             setError(errMsg(e, 'Không tải được danh sách người lạ.'));
         } finally { setLoading(false); }

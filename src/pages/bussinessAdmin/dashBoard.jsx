@@ -31,6 +31,7 @@ import { getZones } from '../../service/zoneServices';
 import { getSecurityAlerts } from '../../service/securityAlertService';
 import { getVehicleControlList } from '../../service/anprService';
 import { getBusinessAdminSummary } from '../../service/campusService';
+import { alertsSub, campusKpi, gateVehicleSub, vehicleControlSub } from '../../utils/campusKpi';
 import DashboardBanner from '../../components/common/DashboardBanner';
 import ZonePresenceTable from '../../components/campus/ZonePresenceTable';
 import { getAlertTypeLabel, getAlertSubject, getAlertPlace, formatAlertTime } from '../../constants/alertType';
@@ -341,8 +342,8 @@ const DashBoard = () => {
     // ── Campus / Security data ────────────────────────────────────────────────
     const [campusLoading, setCampusLoading] = useState(true);
     const [kpi, setKpi] = useState({
-        gateEventsToday: 0, alertsNew: 0, zonesActive: 0, zonesTotal: 0,
-        devicesOnline: 0, devicesTotal: 0, devicesOffline: 0, vehicleHitsToday: 0,
+        ...campusKpi(null), alertsNew: 0,
+        devicesOnline: 0, devicesTotal: 0, devicesOffline: 0,
     });
     const [severityData,    setSeverityData]    = useState([]);
     const [trafficData,     setTrafficData]     = useState([]);
@@ -414,13 +415,9 @@ const DashBoard = () => {
         const offline = devList.filter(d => ['offline', 'disabled', 'maintenance'].includes(d.status)).length;
 
         // Summary
-        let gateToday = 0, zonesActive = 0, zonesTotal = 0, vehicleHits = 0;
+        const campus = campusKpi(summaryRes.status === 'fulfilled' && summaryRes.value?.success ? summaryRes.value.data : null);
         if (summaryRes.status === 'fulfilled' && summaryRes.value?.success) {
             const s = summaryRes.value.data;
-            gateToday   = (s.gateTrafficToday?.entriesToday || 0) + (s.gateTrafficToday?.exitsToday || 0);
-            zonesActive = s.zoneOccupancy?.zonesWithDataCount || 0;
-            zonesTotal  = s.zoneOccupancy?.totalZoneCount    || 0;
-            vehicleHits = s.vehicleControlHitsToday || 0;
             const sev   = s.securityAlertsBySeverity;
             if (sev) {
                 setSeverityData(Object.entries(sev).filter(([, v]) => v > 0).map(([key, value]) => ({
@@ -438,7 +435,7 @@ const DashBoard = () => {
             setRecentAlerts([]);
         }
 
-        setKpi({ gateEventsToday: gateToday, alertsNew, zonesActive, zonesTotal, devicesOnline: online, devicesTotal: devList.length, devicesOffline: offline, vehicleHitsToday: vehicleHits });
+        setKpi({ ...campus, alertsNew, devicesOnline: online, devicesTotal: devList.length, devicesOffline: offline });
 
         // Traffic
         if (trafficRes.status === 'fulfilled' && trafficRes.value?.success) {
@@ -668,17 +665,17 @@ const DashBoard = () => {
                 <>
                     {/* KPI row */}
                     <StatisticGrid columns={6} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                        <KpiTile delay={0}   icon={LogIn}       label="Lượt ra/vào hôm nay"  value={campusLoading ? '—' : kpi.gateEventsToday}  sub="Qua tất cả cổng"  iconColor={D.cyan} />
-                        <KpiTile delay={50}  icon={ShieldAlert} label="Cảnh báo chưa xử lý"   value={campusLoading ? '—' : kpi.alertsNew}         sub={kpi.alertsNew > 0 ? 'Cần xử lý ngay' : 'Ổn định'} iconColor={kpi.alertsNew > 0 ? D.red : D.green} subColor={kpi.alertsNew > 0 ? '#DC2626' : '#059669'} />
-                        <KpiTile delay={100} icon={MapPin}      label="Khu vực giám sát"       value={campusLoading ? '—' : `${kpi.zonesActive}/${kpi.zonesTotal}`} sub="Zone có dữ liệu hôm nay" iconColor={D.purple} progress={campusLoading ? undefined : zonePct} />
+                        <KpiTile delay={0}   icon={LogIn}       label="Lượt xe qua cổng hôm nay"  value={campusLoading ? '—' : kpi.gateVehicles}  sub={campusLoading ? '' : gateVehicleSub(kpi)}  iconColor={D.cyan} />
+                        <KpiTile delay={50}  icon={ShieldAlert} label="Cảnh báo chưa xử lý"   value={campusLoading ? '—' : kpi.alertsNew}         sub={campusLoading ? '' : alertsSub(kpi)} iconColor={kpi.alertsNew > 0 ? D.red : D.green} subColor={kpi.alertsNew > 0 ? '#DC2626' : '#059669'} />
+                        <KpiTile delay={100} icon={MapPin}      label="Khu vực giám sát"       value={campusLoading ? '—' : `${kpi.zonesActive}/${kpi.zonesTotal}`} sub="Khu vực có dữ liệu hôm nay" iconColor={D.purple} progress={campusLoading ? undefined : zonePct} />
                         <KpiTile delay={150} icon={Wifi}        label="Thiết bị Online"         value={campusLoading ? '—' : kpi.devicesOnline}    sub={campusLoading ? '' : `/ ${kpi.devicesTotal} thiết bị`} iconColor={D.green} progress={campusLoading ? undefined : onlinePct} />
                         <KpiTile delay={200} icon={Building2}   label="Phòng đang sử dụng"      value={meetLoading ? '—' : stats.activeRooms}      sub="Đang có cuộc họp diễn ra" iconColor={D.blue} />
-                        <KpiTile delay={250} icon={Car}         label="Xe khớp kiểm soát"       value={campusLoading ? '—' : kpi.vehicleHitsToday} sub={kpi.vehicleHitsToday > 0 ? 'Danh sách chặn / theo dõi' : 'Không có khớp'} iconColor={kpi.vehicleHitsToday > 0 ? D.amber : D.muted2} subColor={kpi.vehicleHitsToday > 0 ? '#B45309' : D.muted} />
+                        <KpiTile delay={250} icon={Car}         label="Xe kiểm soát hôm nay"    value={campusLoading ? '—' : kpi.controlCars} sub={campusLoading ? '' : vehicleControlSub(kpi)} iconColor={kpi.controlBlocked > 0 ? D.red : kpi.controlCars > 0 ? D.amber : D.muted2} subColor={kpi.controlCars > 0 ? '#B45309' : D.muted} />
                     </StatisticGrid>
 
                     {/* Row: Severity donut + Traffic area */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                        <ChartCard accent={D.red} delay={0} title="Cảnh báo theo mức độ nghiêm trọng" sub="Phân bổ cảnh báo an ninh chưa xử lý"
+                        <ChartCard accent={D.red} delay={0} title="Cảnh báo theo mức độ nghiêm trọng" sub="Cảnh báo an ninh phát sinh hôm nay"
                             renderChart={(visible) => {
                                 if (!visible || campusLoading) return <PulseSkeleton />;
                                 if (!severityData.length) return <EmptyState message="Không có cảnh báo nào" />;
@@ -1037,9 +1034,9 @@ const DashBoard = () => {
                 <>
                     {/* Security KPI tiles */}
                     <StatisticGrid columns={4} className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <KpiTile delay={0}   icon={ShieldAlert} label="Cảnh báo mới"                   value={campusLoading ? '—' : kpi.alertsNew}         sub={kpi.alertsNew > 0 ? 'Chưa xử lý' : 'Ổn định'} iconColor={kpi.alertsNew > 0 ? D.red : D.green} subColor={kpi.alertsNew > 0 ? '#DC2626' : '#059669'} />
-                        <KpiTile delay={60}  icon={Car}         label="Xe trong danh sách chặn"          value={campusLoading ? '—' : kpi.vehicleHitsToday}  sub="Khớp hôm nay" iconColor={D.amber} />
-                        <KpiTile delay={120} icon={LogIn}       label="Tổng lượt ra/vào hôm nay"         value={campusLoading ? '—' : kpi.gateEventsToday}   sub="Qua tất cả cổng" iconColor={D.cyan} />
+                        <KpiTile delay={0}   icon={ShieldAlert} label="Cảnh báo chưa xử lý"            value={campusLoading ? '—' : kpi.alertsNew}         sub={campusLoading ? '' : alertsSub(kpi)} iconColor={kpi.alertsNew > 0 ? D.red : D.green} subColor={kpi.alertsNew > 0 ? '#DC2626' : '#059669'} />
+                        <KpiTile delay={60}  icon={Car}         label="Xe kiểm soát hôm nay"            value={campusLoading ? '—' : kpi.controlCars}  sub={campusLoading ? '' : vehicleControlSub(kpi)} iconColor={D.amber} />
+                        <KpiTile delay={120} icon={LogIn}       label="Lượt xe qua cổng hôm nay"         value={campusLoading ? '—' : kpi.gateVehicles}   sub={campusLoading ? '' : gateVehicleSub(kpi)} iconColor={D.cyan} />
                         <KpiTile delay={180} icon={Wifi}        label="Thiết bị Online"                  value={campusLoading ? '—' : kpi.devicesOnline}     sub={`Offline: ${kpi.devicesOffline}`} iconColor={D.green} progress={campusLoading ? undefined : onlinePct} />
                     </StatisticGrid>
 

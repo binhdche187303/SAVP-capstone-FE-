@@ -2,7 +2,10 @@
     gap: 6px;
 }
 
-.system-gate-traffic-kpi .camai-stat-label {
-    white-space: nowrap;
-    overflow-wrap: normal;
+/* Điện thoại: thẻ hẹp nên tên thẻ phải được xuống dòng. */
+@media (min-width: 640px) {
+    .system-gate-traffic-kpi .camai-stat-label {
+        white-space: nowrap;
+        overflow-wrap: normal;
+    }
 }

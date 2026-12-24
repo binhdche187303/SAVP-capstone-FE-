@@ -6,6 +6,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getDevices, getFloorPlanImage, getFloorPlans } from '../../service/sysAdminServices';
 import fetchAllPages from '../../utils/fetchAllPages';
+import { zoneFlowText } from '../../utils/campusKpi';
 
 // Bản đồ khuôn viên — chế độ "Mặt bằng tầng": ảnh bản vẽ thật của tầng (tải ở Sơ đồ lắp đặt camera)
 // làm nền Leaflet CRS.Simple (phóng to/kéo được) + camera tại vị trí đã đặt (metadata_json.layout,
@@ -167,7 +168,8 @@ const FloorPlanView = ({ zones, building, alertsLink, layoutLink, height = 560 }
                                     </div>
                                     {ref && (
                                         <div className="text-xs mt-1">
-                                            Khu vực: <b>{ref.zone.zoneName}</b> · Hiện diện: <b>{ref.zone.occupancy.count ?? '—'}</b><br />
+                                            Khu vực: <b>{ref.zone.zoneName}</b><br />
+                                            <span>{zoneFlowText(ref.zone)}</span><br />
                                             Cảnh báo đang mở: <b>{open}</b>
                                             {alertsLink && ref.zone.alerts.total > 0 && (
                                                 <> · <Link to={`${alertsLink}?zone_id=${ref.zone.zoneId}`} className="text-blue-600 hover:underline">Xem</Link></>

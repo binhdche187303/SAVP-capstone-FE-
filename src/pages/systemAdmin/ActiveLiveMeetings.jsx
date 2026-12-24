@@ -57,12 +57,12 @@ const ActiveLiveMeetings = () => {
                                     <td className="px-4 py-3"><Link to={`/system-admin/meeting/${m.meetingId}`} translate="no" className="font-semibold text-midnight-indigo hover:underline">{m.title}</Link></td>
                                     <td className="px-4 py-3">{m.roomName ? <span translate="no">{m.roomName}</span> : 'Chưa gắn phòng'}</td>
                                     <td className="px-4 py-3">{`${hm(m.startTime)} đến ${hm(m.endTime)}`}</td>
-                                    <td className="px-4 py-3">{m.hostName ? <span translate="no">{m.hostName}</span> : 'Chưa rõ'}</td>
+                                    <td className="px-4 py-3">{m.hostName ? <span translate="no">{m.hostName}</span> : 'Chưa cung cấp'}</td>
                                     <td className="px-4 py-3">{`${m.arrived}/${m.total}`}</td>
                                     <td className="px-4 py-3">
                                         {m.hasCamera ? (
                                             <div className="flex flex-wrap gap-2">
-                                                <Link to={`/system-admin/meeting/${m.meetingId}/live`} className={`${ACTION} bg-action-blue text-white`}><Radio className="w-3.5 h-3.5" aria-hidden="true" /> Xem live</Link>
+                                                <Link to={`/system-admin/meeting/${m.meetingId}/live`} state={{ from: '/system-admin/live-meetings' }} className={`${ACTION} bg-action-blue text-white`}><Radio className="w-3.5 h-3.5" aria-hidden="true" /> Xem live</Link>
                                                 <button type="button" onClick={() => setSharingId(m.meetingId)} className={`${ACTION} border border-platinum-tint text-midnight-indigo hover:bg-cloud-mist`}><Share2 className="w-3.5 h-3.5" aria-hidden="true" /> Chia sẻ link</button>
                                             </div>
                                         ) : <span className="text-xs text-slate-blue">Chưa gắn phòng có camera</span>}
