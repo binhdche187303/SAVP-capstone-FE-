@@ -1,5 +1,5 @@
 import LoadingState from '../../components/common/LoadingState';
-import { filterValues } from '../../utils/filterSelection';
+import { camerasInZones, filterValue, filterValues } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import CalendarRangePresets, { calendarRange } from '../../components/common/CalendarRangePresets';
 import './ANPRManagement.css';
@@ -109,7 +109,20 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     const [filterCamera, setFilterCamera] = useState('');
     const [filterZone, setFilterZone] = useState('');
     const [filterVehicleType, setFilterVehicleType] = useState('');
-    const [cameraOptions, setCameraOptions] = useState([]);
+    const [cameraNames, setCameraNames] = useState([]);
+    const [cameraZones, setCameraZones] = useState(); // { tên camera: [id khu vực] }
+    const applyCameras = (res) => {
+        const names = res?.data ?? res;
+        if (!Array.isArray(names)) return;
+        setCameraNames(names);
+        setCameraZones(res?.meta?.zoneIds);
+    };
+    const cameraOptions = camerasInZones(cameraNames, cameraZones, filterZone);
+    // Đổi khu vực → bỏ camera đã chọn mà không thuộc khu vực mới.
+    const changeZone = (zones) => {
+        setFilterZone(zones);
+        setFilterCamera(filterValue(camerasInZones(filterValues(filterCamera), cameraZones, zones)));
+    };
     const [zoneOptions, setZoneOptions] = useState([]);
 
     useEffect(() => {
@@ -124,16 +137,13 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
             .then(([camerasRes, zonesRes]) => {
                 if (cancelled) return;
 
-                const cameraPayload = camerasRes?.data ?? camerasRes;
                 const zonePayload = zonesRes?.data ?? zonesRes;
-
-                const cameraNames = Array.isArray(cameraPayload) ? cameraPayload : [];
 
                 const zones = Array.isArray(zonePayload)
                     ? zonePayload
                     : (zonePayload?.items || []);
 
-                setCameraOptions(cameraNames.map((name) => ({ id: name, deviceName: name })));
+                applyCameras(camerasRes);
 
                 setZoneOptions(
                     zones.filter((zone) => {
@@ -242,12 +252,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     const refreshHistory = async () => {
         await Promise.all([
             fetchHistory(),
-            getVehicleHistoryCameras().then((res) => {
-                const names = res?.data ?? res;
-                if (Array.isArray(names)) {
-                    setCameraOptions(names.map((name) => ({ id: name, deviceName: name })));
-                }
-            }).catch((error) => console.error('[ANPR] Không tải được camera cổng:', error)),
+            getVehicleHistoryCameras().then(applyCameras).catch((error) => console.error('[ANPR] Không tải được camera cổng:', error)),
         ]);
     };
 
@@ -483,15 +488,12 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                                 className="px-3 py-2.5 rounded-xl border border-platinum-tint text-sm font-semibold text-midnight-indigo bg-white outline-none"
                             >
                                 <option value="">Tất cả camera</option>
-                                {cameraOptions.map((camera) => {
-                                    const name = camera.deviceName || camera.device_name;
-                                    return <option key={camera.id || name} value={name}>{name}</option>;
-                                })}
+                                {cameraOptions.map((name) => <option key={name} value={name}>{name}</option>)}
                             </FilterMultiSelect></FilterField>
 
                             <FilterField label="Khu vực"><FilterMultiSelect counts={historyFacets?.zoneId}
                                 value={filterZone}
-                                onChange={(e) => setFilterZone(e.target.value)}
+                                onChange={(e) => changeZone(e.target.value)}
                                 className="px-3 py-2.5 rounded-xl border border-platinum-tint text-sm font-semibold text-midnight-indigo bg-white outline-none"
                             >
                                 <option value="">Tất cả khu vực</option>

@@ -3,6 +3,8 @@ export const changeReportFilters = (definition, value, patch) => {
     const next = { ...value, ...patch };
     // Đổi đơn vị → bỏ cán bộ đã chọn nếu không thuộc đơn vị mới (danh sách cán bộ lọc theo đơn vị).
     if ('departmentId' in patch && !('staffId' in patch) && next.staffId) next.staffId = '';
+    // Đổi tòa nhà → bỏ phòng đã chọn (danh sách phòng lọc theo tòa nhà).
+    if ('building' in patch && !('roomId' in patch) && next.roomId) next.roomId = '';
     if (definition.type === 'student-attendance') {
         if ('semesterId' in patch) { next.subjectId = ''; next.classSectionId = ''; }
         else if ('subjectId' in patch) next.classSectionId = '';
@@ -15,6 +17,9 @@ export const reportFilterChoices = (definition, filter, lookups, value) => {
     let items = lookups[filter.lookup] || [];
     if (filter.lookup === 'staff' && value?.departmentId) {
         items = items.filter(item => matchesFilter(value.departmentId, item.departmentId));
+    }
+    if (filter.lookup === 'rooms' && value?.building) {
+        items = items.filter(item => item.building === undefined || matchesFilter(value.building, item.building));
     }
     if (definition.type === 'student-attendance') {
         const sections = lookups.classSections || [];

@@ -12,6 +12,7 @@ import CameraMapModal from '../../components/anpr/CameraMapModal';
 import UserSearchPicker from '../../components/common/UserSearchPicker';
 import EventPlaybackModal from '../../components/anpr/EventPlaybackModal';
 import RecentSearchModal from '../../components/zones/RecentSearchModal';
+import { camerasInZones } from '../../utils/filterSelection';
 import { getHgCameras } from '../../service/hgvisionService';
 import { Activity, AlertTriangle, BarChart3, Building2, ChevronRight, Camera, CheckCircle, Edit2, Eye, History, Info, LogIn, LogOut, Map, MapPin, Monitor, Plus, Search, Server, Shield, ShieldCheck, ShieldQuestion, Trash2, Users, Video, X, Loader2 } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -118,6 +119,7 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
     const [recentFilter, setRecentFilter] = useState(null); // kết quả "Tìm gần đây" đang áp
     const [recentEvent, setRecentEvent] = useState(null);
     const [cameraList, setCameraList] = useState(null);
+    const [cameraZones, setCameraZones] = useState(); // { tên camera: [id khu vực] }
     const [hgCameras, setHgCameras] = useState(null);
     const [mapCamera, setMapCamera] = useState(null);
     const [playbackItem, setPlaybackItem] = useState(null);
@@ -129,7 +131,7 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
     }, [isSnapshotOpen, hgCameras]);
     useEffect(() => {
         if (!recentEvent || cameraList) return;
-        getZoneAccessCameras().then((res) => setCameraList(res?.data || [])).catch(() => setCameraList([]));
+        getZoneAccessCameras().then((res) => { setCameraZones(res?.meta?.zoneIds); setCameraList(res?.data || []); }).catch(() => setCameraList([]));
     }, [recentEvent, cameraList]);
 
     // reset page when zone or date changes
@@ -427,6 +429,7 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
                 isOpen={!!recentEvent}
                 event={recentEvent}
                 cameras={cameraList || []}
+                zoneCameras={camerasInZones(cameraList || [], cameraZones, zoneId)}
                 onClose={() => setRecentEvent(null)}
                 onApply={(f) => { setRecentFilter(f); setRecentEvent(null); }}
             />

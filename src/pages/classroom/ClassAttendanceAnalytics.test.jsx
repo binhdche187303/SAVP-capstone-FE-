@@ -91,3 +91,24 @@ test('không chèn lớp mẫu khi API đồng bộ không có dữ liệu', asy
     expect(screen.queryByRole('navigation', { name: 'Phân trang' })).not.toBeInTheDocument();
     expect(screen.queryByText('Trí tuệ nhân tạo')).not.toBeInTheDocument();
 });
+
+test('môn học và lớp đi theo học kỳ đã chọn, lựa chọn của kỳ khác bị bỏ', async () => {
+    fetchClassAttendanceClasses.mockResolvedValue([
+        { id: 'a', subjectCode: 'AI', subject: 'Trí tuệ nhân tạo', administrativeClasses: ['Lớp A'], semester: '2026-1' },
+        { id: 'b', subjectCode: 'DB', subject: 'Cơ sở dữ liệu', administrativeClasses: ['Lớp B'], semester: '2026-2' },
+    ]);
+    render(<MemoryRouter initialEntries={['/business-admin/class-attendance']}><ClassAttendanceAnalytics /></MemoryRouter>);
+    await screen.findByText('Trí tuệ nhân tạo', { exact: true });
+    const values = label => {
+        fireEvent.click(screen.getByLabelText(label));
+        const found = within(screen.getByRole('listbox')).getAllByRole('option').map(item => item.value);
+        fireEvent.keyDown(document, { key: 'Escape' });
+        return found;
+    };
+    expect(values('Môn học')).toEqual(['AI', 'DB']);
+    changeFilter(screen.getByLabelText('Môn học'), { target: { value: 'AI' } });
+    changeFilter(screen.getByLabelText('Học kỳ'), { target: { value: '2026-2' } });
+    await waitFor(() => expect(fetchTeacherClassAttendanceReport).toHaveBeenLastCalledWith(expect.objectContaining({ semester: '2026-2', subjectCode: 'all' })));
+    expect(values('Môn học')).toEqual(['DB']);
+    expect(values('Lớp sinh viên')).toEqual(['Lớp B']);
+});

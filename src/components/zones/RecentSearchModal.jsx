@@ -20,9 +20,10 @@ const chip = (on) => `h-8 px-3 rounded-lg text-xs font-semibold border transitio
 
 /**
  * "Tìm kiếm gần đây" (mirror HGVision): lấy các lượt nhận diện quanh thời điểm của một sự kiện.
+ * zoneCameras: camera của khu vực đang xem (mục Tùy chỉnh chỉ liệt kê các camera này); bỏ trống = mọi camera.
  * onApply({ fromTime, toTime, fromDate, toDate, status, cameras, label }) — cameras null = toàn bộ camera.
  */
-const RecentSearchModal = ({ isOpen, event, cameras = [], onClose, onApply }) => {
+const RecentSearchModal = ({ isOpen, event, cameras = [], zoneCameras = cameras, onClose, onApply }) => {
     const [pad, setPad] = useState(5);
     const [kinds, setKinds] = useState(['matched', 'stranger']);
     const [scope, setScope] = useState('current'); // current | all | custom
@@ -30,6 +31,7 @@ const RecentSearchModal = ({ isOpen, event, cameras = [], onClose, onApply }) =>
 
     // "Camera hiện tại" chỉ khi tên camera có trong bảng kênh (tên fallback từ thiết bị không lọc được).
     const current = event?.cameraName && cameras.includes(event.cameraName) ? event.cameraName : null;
+    const choices = current && !zoneCameras.includes(current) ? [current, ...zoneCameras] : zoneCameras;
     // Reset khi MỞ; danh sách camera tải xong sau đó chỉ chọn sẵn "Camera hiện tại" nếu người dùng
     // chưa đổi gì — không xoá lựa chọn đã làm.
     const touched = useRef(false);
@@ -123,9 +125,9 @@ const RecentSearchModal = ({ isOpen, event, cameras = [], onClose, onApply }) =>
                         </div>
                         {scope === 'custom' && (
                             <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-platinum-tint p-2 grid grid-cols-2 gap-1">
-                                {cameras.length === 0 ? (
+                                {choices.length === 0 ? (
                                     <p className="col-span-2 text-xs text-slate-400 p-2">Chưa có danh sách camera.</p>
-                                ) : cameras.map((c) => (
+                                ) : choices.map((c) => (
                                     <label key={c} className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-cloud-mist text-xs text-midnight-indigo cursor-pointer">
                                         <input type="checkbox" checked={picked.includes(c)} onChange={touch(() => togglePick(c))} />
                                         <span className="truncate" title={c}>{c}</span>

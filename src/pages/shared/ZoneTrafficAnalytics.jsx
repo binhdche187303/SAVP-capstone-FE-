@@ -1,6 +1,6 @@
 import LoadingState from '../../components/common/LoadingState';
 import PageHeading from '../../components/common/PageHeading';
-import { matchesFilter, filterValues } from '../../utils/filterSelection';
+import { matchesFilter, filterValue, filterValues } from '../../utils/filterSelection';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import './ZoneTrafficAnalytics.css';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
@@ -133,10 +133,25 @@ const ZoneTrafficAnalytics = () => {
         [zoneCatalog, building]
     );
 
+    // Nhóm camera thuộc tòa nhà/tầng đang chọn; nhóm chưa rõ khu vực thì vẫn hiện.
+    const groupsAt = useCallback((atBuilding, atFloor) => {
+        const zoneById = new Map(zoneCatalog.map((z) => [z.id, z]));
+        return groups.filter((g) => {
+            const zonesOfGroup = (g.zone_ids || []).map((id) => zoneById.get(id)).filter(Boolean);
+            return !zonesOfGroup.length || zonesOfGroup.some((z) => matchesFilter(atBuilding, z.building) && matchesFilter(atFloor, z.floor));
+        });
+    }, [groups, zoneCatalog]);
+    const groupOptions = useMemo(() => groupsAt(building, floor), [groupsAt, building, floor]);
+
+    const changePlace = (nextBuilding, nextFloor) => {
+        setBuilding(nextBuilding);
+        setFloor(nextFloor);
+        const allowed = groupsAt(nextBuilding, nextFloor).map((g) => g.id);
+        setGroupId(filterValue(filterValues(groupId).filter((id) => allowed.includes(id))));
+    };
     const handleBuildingChange = (value) => {
-        setBuilding(value);
         const floorsOfBuilding = zoneCatalog.filter((z) => matchesFilter(value, z.building)).map((z) => z.floor);
-        if (floor && !filterValues(floor).every(item => floorsOfBuilding.includes(item))) setFloor('');
+        changePlace(value, filterValues(floor).every(item => floorsOfBuilding.includes(item)) ? floor : '');
     };
 
     const handlePreset = (value) => {
@@ -174,8 +189,8 @@ const ZoneTrafficAnalytics = () => {
             const res = await getZoneTraffic({
                 from: fromDate.toISOString(),
                 to: toDate.toISOString(),
-                building: building.trim(),
-                floor: floor.trim(),
+                building,
+                floor,
                 groupId,
                 bucket: isShortPreset(preset) ? 'minute' : '',
             });
@@ -302,6 +317,11 @@ const ZoneTrafficAnalytics = () => {
         { key: 'peak-hour', label: 'Giờ cao điểm', value: peakHour || '—', hint: 'Toàn khuôn viên', icon: Activity, tone: 'slate', loading },
     ];
 
+    // Bộ lọc đang chọn (có thể nhiều mục) viết thành chữ cho tệp xuất.
+    const buildingText = filterValues(building).join(', ');
+    const floorText = filterValues(floor).map(floorLabel).join(', ');
+    const groupText = groups.filter((g) => filterValues(groupId).includes(g.id)).map((g) => g.group_name).join(', ');
+
     const handleExport = async (format, extra = {}) => {
         if (!zones.length) {
             toast.error('Chưa có dữ liệu để xuất.');
@@ -309,7 +329,6 @@ const ZoneTrafficAnalytics = () => {
         }
         setBusyFormat(format);
         try {
-            const groupName = groups.find((g) => g.id === groupId)?.group_name || '';
             const end = short ? new Date() : new Date(`${to}T23:59:59`);
             const begin = short ? new Date(end.getTime() - SHORT_PRESETS[preset] * 60000) : new Date(`${from}T00:00:00`);
             const exportedAt = new Date();
@@ -356,7 +375,7 @@ const ZoneTrafficAnalytics = () => {
                         zone: zoneName[p.zoneId] || p.zoneId,
                         building: z.building || '',
                         floor: z.floor || '',
-                        group: groupName || 'Tất cả camera',
+                        group: groupText || 'Tất cả camera',
                         total: Number(p.totalCount) || 0,
                         peak: p.peakOccupancy,
                     };
@@ -375,9 +394,9 @@ const ZoneTrafficAnalytics = () => {
                     { section: 'Phạm vi báo cáo' },
                     ['Khoảng thời gian', `${fmtVN(begin)}  →  ${fmtVN(end)}`],
                     ['Độ chi tiết dữ liệu', short ? 'Theo phút (xem diễn biến ngắn hạn)' : 'Theo giờ'],
-                    ['Tòa nhà', building || 'Tất cả tòa nhà'],
-                    ['Tầng', floor ? floorLabel(floor) : 'Tất cả tầng'],
-                    ['Nhóm camera', groupName || 'Tất cả camera'],
+                    ['Tòa nhà', buildingText || 'Tất cả tòa nhà'],
+                    ['Tầng', floorText || 'Tất cả tầng'],
+                    ['Nhóm camera', groupText || 'Tất cả camera'],
                     { section: 'Kết quả tổng hợp' },
                     ['Số khu vực có dữ liệu', zones.length],
                     ['Khu đông nhất', busiest ? `${busiest.zoneName} (${fmtCount(busiest.totalCount)} lượt; đỉnh ${busiest.peakOccupancy} lượt/phút lúc ${fmtVN(busiest.peakAt)})` : ''],
@@ -464,7 +483,7 @@ const ZoneTrafficAnalytics = () => {
                     </p>
                 </div>
                 <ReportActions>
-                    <ExportMenu compact askMode initialRange={short ? undefined : { from, to }} filterSummary={[short ? `${SHORT_PRESETS[preset]} phút gần nhất` : `Từ ${from} đến ${to}`, building ? `Tòa nhà: ${building}` : 'Tất cả tòa nhà', floor ? `Tầng: ${floor}` : 'Tất cả tầng', groupId ? `Nhóm camera: ${groups.find(group => group.id === groupId)?.group_name || groupId}` : 'Tất cả nhóm camera']} onExport={handleExport} busyFormat={busyFormat} disabled={loading || !zones.length} disabledReason={loading ? 'Đang tải dữ liệu. Vui lòng chờ.' : undefined} />
+                    <ExportMenu compact askMode initialRange={short ? undefined : { from, to }} filterSummary={[short ? `${SHORT_PRESETS[preset]} phút gần nhất` : `Từ ${from} đến ${to}`, buildingText ? `Tòa nhà: ${buildingText}` : 'Tất cả tòa nhà', floorText ? `Tầng: ${floorText}` : 'Tất cả tầng', groupText ? `Nhóm camera: ${groupText}` : 'Tất cả nhóm camera']} onExport={handleExport} busyFormat={busyFormat} disabled={loading || !zones.length} disabledReason={loading ? 'Đang tải dữ liệu. Vui lòng chờ.' : undefined} />
                     <RefreshButton
                         type="button"
                         onClick={() => fetchData(false)}
@@ -516,7 +535,7 @@ const ZoneTrafficAnalytics = () => {
                 </div>
                 <div className="camai-filter-field space-y-1">
                     <label className="block text-[10px] font-bold text-slate-blue uppercase">Tầng</label>
-                    <FilterMultiSelect value={floor} onChange={(e) => setFloor(e.target.value)} className={inputCls}>
+                    <FilterMultiSelect value={floor} onChange={(e) => changePlace(building, e.target.value)} className={inputCls}>
                         <option value="">Tất cả tầng</option>
                         {floorOptions.map((f) => <option key={f} value={f}>{floorLabel(f)}</option>)}
                     </FilterMultiSelect>
@@ -525,7 +544,7 @@ const ZoneTrafficAnalytics = () => {
                     <label className="block text-[10px] font-bold text-slate-blue uppercase">Nhóm camera</label>
                     <FilterMultiSelect value={groupId} onChange={(e) => setGroupId(e.target.value)} className={inputCls}>
                         <option value="">Tất cả camera</option>
-                        {groups.map((g) => <option key={g.id} value={g.id}>{g.group_name}</option>)}
+                        {groupOptions.map((g) => <option key={g.id} value={g.id}>{g.group_name}</option>)}
                     </FilterMultiSelect>
                 </div>
 

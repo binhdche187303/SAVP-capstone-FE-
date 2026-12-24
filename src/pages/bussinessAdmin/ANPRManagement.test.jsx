@@ -120,3 +120,48 @@ test('tab biển lạ cũng tự làm mới lặng lẽ, không chồng lượt'
         expect(screen.getByRole('button', { name: /Làm mới/ })).toBeEnabled();
     } finally { jest.useRealTimers(); }
 });
+
+const openFilter = (label) => { fireEvent.click(screen.getByLabelText(label)); return screen.getByRole('listbox'); };
+const closeFilter = () => fireEvent.keyDown(document, { key: 'Escape' });
+const mockGateCameras = (meta) => {
+    getVehicleHistoryCameras.mockResolvedValue({ success: true, data: ['Gate1-3', 'Gate2-1', 'Gate2-2'], ...(meta ? { meta } : {}) });
+    getZones.mockResolvedValue({ success: true, meta: { totalPages: 1 }, data: [
+        { id: 'z1', zone_name: 'Cổng 1', zone_type: 'gate', status: 'active' }, { id: 'z2', zone_name: 'Cổng 2', zone_type: 'gate', status: 'active' },
+    ] });
+};
+const cameraNames = () => within(screen.getByRole('listbox')).getAllByRole('option').map(item => item.value);
+
+test('chọn khu vực thì ô Camera chỉ còn camera của khu vực đó, bỏ camera đã chọn ở khu vực khác', async () => {
+    mockGateCameras({ zoneIds: { 'Gate1-3': ['z1'], 'Gate2-1': ['z2'], 'Gate2-2': ['z2'] } });
+    render(<MemoryRouter initialEntries={['/system-admin/anpr']}><ANPRManagement /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByLabelText('Camera')).toBeInTheDocument());
+    await act(async () => {});
+    openFilter('Camera');
+    expect(cameraNames()).toEqual(['Gate1-3', 'Gate2-1', 'Gate2-2']);
+    fireEvent.click(screen.getByRole('option', { name: /Gate1-3/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Gate2-1/ }));
+    closeFilter();
+    openFilter('Khu vực');
+    fireEvent.click(screen.getByRole('option', { name: /Cổng 2/ }));
+    closeFilter();
+    await waitFor(() => expect(getAdminVehicleHistory).toHaveBeenLastCalledWith(expect.objectContaining({ zoneId: 'z2', cameraName: 'Gate2-1' })));
+    openFilter('Camera');
+    expect(cameraNames()).toEqual(['Gate2-1', 'Gate2-2']);
+    closeFilter();
+    openFilter('Khu vực');
+    fireEvent.click(screen.getByText('Bỏ chọn'));
+    closeFilter();
+    openFilter('Camera');
+    expect(cameraNames()).toEqual(['Gate1-3', 'Gate2-1', 'Gate2-2']);
+});
+
+test('máy chủ chưa trả khu vực của camera thì vẫn liệt kê đủ camera', async () => {
+    mockGateCameras();
+    render(<MemoryRouter initialEntries={['/system-admin/anpr']}><ANPRManagement /></MemoryRouter>);
+    await act(async () => {});
+    openFilter('Khu vực');
+    fireEvent.click(screen.getByRole('option', { name: /Cổng 2/ }));
+    closeFilter();
+    openFilter('Camera');
+    expect(cameraNames()).toEqual(['Gate1-3', 'Gate2-1', 'Gate2-2']);
+});

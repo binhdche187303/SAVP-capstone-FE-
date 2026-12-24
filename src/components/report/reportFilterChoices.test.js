@@ -27,3 +27,15 @@ test('does not apply academic dependencies to other report types', () => {
     expect(reportFilterChoices(other, { lookup: 'subjects' }, lookups, { semesterId: 'semester-2' })).toHaveLength(2);
     expect(changeReportFilters(other, { subjectId: 'keep' }, { semesterId: 'new' }).subjectId).toBe('keep');
 });
+test('phòng đi theo tòa nhà đã chọn, đổi tòa nhà thì bỏ phòng đã chọn', () => {
+    const rooms = { type: 'room-utilization' };
+    const data = { rooms: [{ id: 'r1', name: 'A102', building: 'A' }, { id: 'r2', name: 'B201', building: 'B' }, { id: 'r3', name: 'Phòng lẻ', building: null }] };
+    const values = selected => reportFilterChoices(rooms, { lookup: 'rooms' }, data, selected).map(item => item.value);
+    expect(values({})).toEqual(['r1', 'r2', 'r3']);
+    expect(values({ building: 'A' })).toEqual(['r1']);
+    expect(values({ building: ['A', 'B'] })).toEqual(['r1', 'r2']);
+    expect(changeReportFilters(rooms, { building: 'A', roomId: 'r1' }, { building: 'B' })).toEqual({ building: 'B', roomId: '' });
+    expect(changeReportFilters(rooms, { building: 'A', roomId: '' }, { roomId: 'r1' })).toEqual({ building: 'A', roomId: 'r1' });
+    const old = { rooms: [{ id: 'r1', name: 'A102' }] };
+    expect(reportFilterChoices(rooms, { lookup: 'rooms' }, old, { building: 'A' })).toHaveLength(1);
+});

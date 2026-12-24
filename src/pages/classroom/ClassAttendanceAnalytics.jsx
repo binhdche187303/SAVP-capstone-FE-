@@ -339,22 +339,28 @@ const ClassAttendanceAnalytics = ({ mode = 'admin' }) => {
 
     const subjectOptions = useMemo(() => {
         const options = new Map();
-        teacherClassrooms.forEach(item => {
+        teacherClassrooms.filter(item => matchesFilter(selectedSemester, item.semester)).forEach(item => {
             const code = item.subjectCode || item.code;
             if (!options.has(code)) options.set(code, { code, name: item.subject });
         });
         return [...options.values()];
-    }, [teacherClassrooms]);
+    }, [selectedSemester, teacherClassrooms]);
 
     const administrativeClassOptions = useMemo(() => {
         const classes = teacherClassrooms
-            .filter(item => matchesFilter(selectedSubjectCode, item.subjectCode || item.code))
+            .filter(item => matchesFilter(selectedSubjectCode, item.subjectCode || item.code) && matchesFilter(selectedSemester, item.semester))
             .flatMap(item => item.administrativeClasses || [])
             .filter(Boolean);
         return [...new Set(classes)].sort((a, b) => a.localeCompare(b, 'vi'));
-    }, [selectedSubjectCode, teacherClassrooms]);
+    }, [selectedSemester, selectedSubjectCode, teacherClassrooms]);
 
     const semesters = useMemo(() => Array.from(new Set(teacherClassrooms.map(item => item.semester).filter(Boolean))), [teacherClassrooms]);
+
+    useEffect(() => {
+        if (!filterValues(selectedSubjectCode).every(value => subjectOptions.some(option => option.code === value))) {
+            setSelectedSubjectCode('all');
+        }
+    }, [subjectOptions, selectedSubjectCode]);
 
     useEffect(() => {
         if (selectedAdministrativeClass !== 'all' && !filterValues(selectedAdministrativeClass).every(value => administrativeClassOptions.includes(value))) {
