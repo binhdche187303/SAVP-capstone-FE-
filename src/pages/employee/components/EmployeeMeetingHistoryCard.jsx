@@ -3,6 +3,7 @@ import {
     AlertTriangle, CheckCircle2, ChevronRight, Clock, History, MapPin, User, XCircle,
 } from 'lucide-react';
 import useAreaBase from './useAreaBase';
+import { meetingPlace } from '../../../utils/meetingPlace';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 
@@ -151,7 +152,7 @@ const EmployeeMeetingHistoryCard = ({
                             const id = item.meetingId || item.id;
                             const start = item.startTime || item.start_time || item.scheduledStartTime;
                             const end = item.endTime || item.end_time;
-                            const roomName = item.room?.roomName || item.room?.name || item.roomName || 'Phòng trực tuyến';
+                            const roomName = meetingPlace(item);
                             const organizer = item.organizerName || item.host?.fullName || '';
                             const badge = resolveAttendanceBadge(item);
                             const BadgeIcon = badge.Icon;

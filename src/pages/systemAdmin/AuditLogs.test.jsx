@@ -97,3 +97,16 @@ test.each([
     expect(await screen.findByText('Lý do')).toBeVisible();
     expect(screen.getByText(reason)).toBeVisible();
 });
+
+test('cột IP: việc hệ thống tự chạy ghi rõ, việc của người dùng thiếu IP vẫn là chưa cung cấp', async () => {
+    getAuditLogs.mockResolvedValue({
+        ...result(2),
+        data: [
+            { id: '1', actionType: 'data_retention.purge', createdAt: '2026-12-24T01:00:00Z', severity: 'info' },
+            { id: '2', actionType: 'biometric.download', actorUserId: 'u1', actorName: 'Nguyễn A', createdAt: '2026-12-24T01:00:00Z', severity: 'info' },
+        ],
+    });
+    renderPage();
+    expect(await screen.findByText('Hệ thống tự động')).toBeInTheDocument();
+    expect(screen.getAllByText('Chưa cung cấp')).toHaveLength(1);
+});

@@ -10,6 +10,7 @@ import { getMyPenaltyReport, getUserPresence } from '../../service/managerServic
 import { MEETING_APPROVALS_ENABLED, MEETING_BOOKING_ENABLED, MEETING_FEATURES_ENABLED } from '../../config/featureFlags';
 import { useFaceStatus } from '../../components/biometric/FaceMenuItem';
 import { calendarRange } from '../../components/common/CalendarRangePresets';
+import { coversDay } from '../../utils/meetingDays';
 import { buildJourneyRows, typeOf } from '../shared/journeyRows';
 import EmployeeUpcomingMeetingsCard, { phaseOf, untilText } from './components/EmployeeUpcomingMeetingsCard';
 import EmployeeMeetingHistoryCard from './components/EmployeeMeetingHistoryCard';
@@ -17,6 +18,7 @@ import EmployeeAttendanceCard from './components/EmployeeAttendanceCard';
 import EmployeeCampusJourneyCard from './components/EmployeeCampusJourneyCard';
 import './EmployeeHome.css';
 import useAreaBase from './components/useAreaBase';
+import { meetingPlace } from '../../utils/meetingPlace';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const hhmm = (d) => new Date(d).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
@@ -34,7 +36,7 @@ const getStoredUser = () => {
 const mapMeeting = (m) => ({
     id: m.meetingId || m.id || m._id,
     title: m.title || m.meetingTitle || 'Không có tiêu đề',
-    room: m.room?.roomName || m.room?.name || 'Phòng trực tuyến',
+    room: meetingPlace(m),
     host: m.host?.fullName || m.host?.full_name || m.hostName || m.host_name || '',
     startTime: m.startTime || m.start_time,
     endTime: m.endTime || m.end_time,
@@ -184,7 +186,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
     const todayKey = dayKey(now);
 
     const todayMeetings = useMemo(
-        () => meetings.filter((m) => dayKey(m.startTime) === todayKey),
+        () => meetings.filter((m) => coversDay(m, todayKey)),
         [meetings, todayKey],
     );
 
@@ -237,9 +239,10 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
 
     const weekHelper = useMemo(() => {
         if (loading) return 'Đang tải lịch 7 ngày…';
-        if (nextMeeting) return `Gần nhất: ${untilText(nextMeeting.startTime, now).toLowerCase()}`;
-        return 'Không có cuộc họp sắp tới';
-    }, [loading, nextMeeting, now]);
+        const nextToStart = upcomingMeetings.find((m) => phaseOf(m, now) === 'upcoming');
+        if (nextToStart) return `Gần nhất: ${untilText(nextToStart.startTime, now).toLowerCase()}`;
+        return upcomingMeetings.length ? 'Chỉ còn cuộc họp đang diễn ra' : 'Không có cuộc họp sắp tới';
+    }, [loading, upcomingMeetings, now]);
 
     const attendanceHelper = useMemo(() => {
         if (loading) return 'Đang tải chuyên cần…';

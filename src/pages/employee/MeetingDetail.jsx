@@ -35,6 +35,7 @@ import MeetingAttendanceBoard from '../../components/meeting/MeetingAttendanceBo
 import MeetingPrepPanel from '../../components/meeting/MeetingPrepPanel';
 import { hasPermission } from '../../utils/permissionUtils';
 import { MEETING_FEATURES_ENABLED } from '../../config/featureFlags';
+import { meetingPlace } from '../../utils/meetingPlace';
 
 // BE MeetingStatus enum (meeting.entity.ts) có đủ 6 giá trị — trước đây thiếu draft/pending_approval
 // khiến 2 trạng thái này rơi vào nhánh else và bị hiển thị nhầm thành "Đã hủy".
@@ -252,6 +253,7 @@ const EmployeeMeetingDetail = () => {
             organizerId,
             organizer_id: organizerId,
             // Room
+            externalLocation: meetingObj.externalLocation ?? dto.externalLocation ?? null,
             room: {
                 id: room.id,
                 roomName: room.roomName || room.room_name,
@@ -1253,7 +1255,7 @@ const EmployeeMeetingDetail = () => {
                             <div className="truncate">
                                 <span data-ui-text="label" className="block text-[10px] uppercase font-bold text-slate-blue tracking-wider">Phòng họp / Cơ sở</span>
                                 <span data-ui-text="primary" className="text-xs font-semibold text-midnight-indigo block truncate">
-                                    {meeting.room?.room_name || meeting.room?.roomName || 'Chưa cung cấp'} {meeting.room?.site_name || meeting.room?.siteName ? `(${meeting.room?.site_name || meeting.room?.siteName})` : ''}
+                                    {meetingPlace(meeting)} {meeting.room?.site_name || meeting.room?.siteName ? `(${meeting.room?.site_name || meeting.room?.siteName})` : ''}
                                 </span>
                                 {schedChange?.room && <OldVal v={schedChange.room} />}
                             </div>

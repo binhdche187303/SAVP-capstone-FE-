@@ -131,3 +131,32 @@ test('classroom settings load failure blocks saving stale cached values', async 
     fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình', exact: true }));
     expect(updateClassAttendanceSettings).not.toHaveBeenCalled();
 });
+
+test('kênh trỏ tới khu vực đã xóa: báo rõ tên cũ và bắt chọn lại, không hiện mã', async () => {
+    const OLD = '9a3aaedf-9bcd-4092-998a-69fdd159a0d0';
+    const GONE = 'd34abd0e-ced5-4b64-b1cc-8cdaace14f49';
+    const UNKNOWN = '11111111-2222-3333-4444-555555555555';
+    getChannelMaps.mockResolvedValue({
+        success: true,
+        data: [{
+            key: 'ivss.channel_presence_zone_map', kind: 'map',
+            value: { 3: OLD, 5: GONE, 6: 'z-live', 7: UNKNOWN },
+            missing: { [OLD]: 'Hành lang cũ', [GONE]: null },
+        }],
+    });
+    getZones.mockResolvedValue({ success: true, data: [{ id: 'z-live', zone_name: 'Tòa A - Tầng 2' }] });
+    render(<MemoryRouter initialEntries={['/system-admin/settings']}><SystemSettings /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cấu hình Camera & Cảm biến' }));
+
+    expect(await screen.findByText('Khu vực đã xóa (tên cũ: Hành lang cũ), cần chọn lại')).toBeInTheDocument();
+    expect(screen.getByText('Khu vực đã xóa, cần chọn lại')).toBeInTheDocument();
+    expect(screen.getByText('Tòa A - Tầng 2')).toBeInTheDocument();
+    expect(screen.getByText('Chưa tải được tên khu vực')).toBeInTheDocument();
+    [OLD, GONE, UNKNOWN].forEach((id) => expect(document.body.textContent).not.toContain(id));
+
+    // Mở sửa: ô khu vực để trống cho người dùng chọn, không giữ ngầm khu vực đã xóa.
+    fireEvent.click(screen.getAllByTitle('Sửa')[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu thay đổi' }));
+    expect((await screen.findAllByText('Vui lòng chọn Khu vực.')).length).toBeGreaterThan(0);
+    expect(updateChannelMap).not.toHaveBeenCalled();
+});

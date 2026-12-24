@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import EmployeeTodayOverview from './EmployeeTodayOverview';
 import { getMyAttendanceStats, getMyMeetingHistory, getMySchedule } from '../../service/employeeServices';
@@ -194,4 +194,28 @@ test('handles empty states and partial API failures gracefully without crashing'
     expect(screen.getByText('Chưa có lịch sử tham gia cuộc họp')).toBeInTheDocument();
     expect(screen.getByText('Hôm nay chưa ghi nhận di chuyển nào')).toBeInTheDocument();
     expect(screen.getByText('Chưa có dữ liệu điểm danh tháng này')).toBeInTheDocument();
+});
+
+test('cuộc họp nhiều ngày đang diễn ra được tính vào hôm nay và ghi rõ ngày kết thúc', async () => {
+    const short = (key) => `${key.slice(8, 10)}/${key.slice(5, 7)}`;
+    getMySchedule.mockResolvedValue({
+        success: true,
+        data: {
+            items: [
+                { meetingId: 'dai', title: 'Tập huấn nhiều ngày', startTime: `${yesterdayKey}T08:00:00+07:00`, endTime: `${tomorrowKey}T17:00:00+07:00`, status: 'in_progress', userRole: 'attendee', calendarType: 'UNIT', room: { roomName: 'Hội trường A' } },
+                { meetingId: 'mai', title: 'Họp ngày mai', startTime: `${tomorrowKey}T09:00:00+07:00`, endTime: `${tomorrowKey}T10:30:00+07:00`, status: 'scheduled', userRole: 'attendee', calendarType: 'UNIT', room: { roomName: 'Phòng A.102' } },
+            ],
+        },
+    });
+    render(<MemoryRouter><EmployeeTodayOverview /></MemoryRouter>);
+
+    expect(await screen.findByText('1 cuộc họp đang diễn ra')).toBeInTheDocument();
+    const schedule = within(screen.getByRole('region', { name: 'Lịch họp và cuộc họp sắp tới' }));
+    expect(schedule.getByRole('tab', { name: 'Hôm nay (1)' })).toBeInTheDocument();
+    // Thẻ nổi bật và dòng trong danh sách đều ghi ngày ở hai đầu; nhóm "Hôm nay", không phải ngày hôm qua.
+    expect(schedule.getAllByText(`08:00 ${short(yesterdayKey)} – 17:00 ${short(tomorrowKey)}`)).toHaveLength(2);
+    expect(schedule.getByText('Hôm nay')).toBeInTheDocument();
+    // Cuộc họp đang chạy không phải là cuộc họp "gần nhất sắp tới".
+    expect(screen.queryByText(/bắt đầu ngay/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Gần nhất: còn /)).toBeInTheDocument();
 });

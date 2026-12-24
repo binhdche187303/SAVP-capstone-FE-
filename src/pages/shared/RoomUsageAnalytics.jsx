@@ -20,6 +20,7 @@ import { getRoomAnalytics, getNoShowStats, getRoomUtilizationRate, getRooms } fr
 import { get } from '../../utils/request';
 import ExportReportModal, { reportPresetRange } from '../../components/common/ExportReportModal';
 import fetchAllPages from '../../utils/fetchAllPages';
+import { meetingDateTimeRange, meetingTimeRange } from '../../utils/meetingDays';
 
 const PIE_COLORS = { normal: '#22c55e', noshow: '#ef4444' };
 
@@ -651,13 +652,17 @@ const RoomUsageAnalytics = () => {
                                                                 <td className="px-4 py-3 font-semibold">{m.title}</td>
                                                                 <td className="px-4 py-3 text-slate-blue">{m.organizerName}</td>
                                                                 <td className="px-4 py-3 text-slate-blue whitespace-nowrap">
-                                                                    {fmtTime(m.reservedStartTime)} – {fmtTime(m.reservedEndTime)}
+                                                                    {meetingDateTimeRange(m.reservedStartTime, m.reservedEndTime)}
                                                                 </td>
                                                                 <td className="px-4 py-3 whitespace-nowrap">
                                                                     {m.actualStartTime ? (
                                                                         <span className="text-slate-blue">
-                                                                            {fmtTime(m.actualStartTime)} – {m.actualEndTime ? fmtTime(m.actualEndTime) : 'Chưa kết thúc'}
+                                                                            {m.actualEndTime ? meetingTimeRange(m.actualStartTime, m.actualEndTime) : <>{fmtTime(m.actualStartTime)} – Chưa kết thúc</>}
                                                                         </span>
+                                                                    ) : m.status === 'in_progress' ? (
+                                                                        <span className="text-emerald-700 font-medium bg-emerald-50 px-1.5 py-0.5 rounded">Đang diễn ra</span>
+                                                                    ) : new Date(m.reservedEndTime) > new Date() ? (
+                                                                        <span className="text-slate-blue">Chưa diễn ra</span>
                                                                     ) : (
                                                                         <span className="text-red-500 font-medium bg-red-50 px-1.5 py-0.5 rounded">Không diễn ra</span>
                                                                     )}

@@ -26,6 +26,7 @@ import {
 } from '../../service/managerServices';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
 import { CATEGORY_MAP, EXCUSE_MAP, excuseText } from '../../constants/attendanceLabels';
+import { meetingTimeRange, spansDays } from '../../utils/meetingDays';
 
 export { CATEGORY_MAP };
 
@@ -352,7 +353,7 @@ const AttendancePenaltyReport = () => {
             'Cuộc họp': r.title,
             'Ngày họp': fmtDate(r.startTime),
             'Bắt đầu': fmtTime(r.startTime),
-            'Kết thúc': fmtTime(r.endTime),
+            'Kết thúc': r.endTime && spansDays(r) ? fmtDateTime(r.endTime) : fmtTime(r.endTime),
             'Phòng': r.roomName || '',
             'Chủ trì': r.hostName || '',
             'Số được mời': r.invited,
@@ -666,7 +667,7 @@ const AttendancePenaltyReport = () => {
                                             </td>
                                             <td className="px-3 py-3 whitespace-nowrap text-sm text-midnight-indigo">
                                                 {fmtDate(r.startTime)}
-                                                <span data-ui-text="secondary" className="block text-xs text-slate-blue">{fmtTime(r.startTime)}{r.endTime ? ` – ${fmtTime(r.endTime)}` : ''}</span>
+                                                <span data-ui-text="secondary" className="block text-xs text-slate-blue">{r.startTime ? meetingTimeRange(r.startTime, r.endTime) : ''}</span>
                                             </td>
                                             <td className="px-3 py-3 text-center text-sm font-semibold tabular-nums text-midnight-indigo">{r.invited}</td>
                                             <td className="px-3 py-3 text-center text-sm font-semibold tabular-nums text-midnight-indigo">{r.present}</td>

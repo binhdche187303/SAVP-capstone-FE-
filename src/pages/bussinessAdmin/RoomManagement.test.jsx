@@ -2,9 +2,9 @@ import { changeFilter } from '../../testUtils/filterSelection';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import RoomManagement from './RoomManagement';
-import { getRooms, getRoomFilterOptions, createRoom } from '../../service/businessAdminServices';
+import { getRooms, getRoomDetail, getRoomFilterOptions, createRoom } from '../../service/businessAdminServices';
 
-jest.mock('../../service/businessAdminServices', () => ({ getRooms: jest.fn(), getRoomFilterOptions: jest.fn(), createRoom: jest.fn() }));
+jest.mock('../../service/businessAdminServices', () => ({ getRooms: jest.fn(), getRoomDetail: jest.fn(), getRoomFilterOptions: jest.fn(), createRoom: jest.fn() }));
 
 const rooms = [
     { id: 'a1', roomType: 'meeting_room', roomName: 'Phòng A1', roomCode: 'RM-A1', siteName: 'Tòa nhà A', areaName: 'Tầng 1', capacity: 8, currentStatus: 'available' },
@@ -100,4 +100,24 @@ test('merges board_room into meeting_room and omits board_room and open_space op
     expect(modalSelect).toHaveValue('meeting_room');
     const optionTexts = [...modalSelect.querySelectorAll('option')].map(o => o.textContent);
     expect(optionTexts).toEqual(['Phòng họp', 'Phòng đào tạo']);
+});
+
+test('chi tiết phòng hiện đủ lịch VPĐT (không có mã đặt phòng) và ghi cả hai ngày khi họp nhiều ngày', async () => {
+    const room = rooms[0];
+    getRoomFilterOptions.mockResolvedValue({ success: true, data: rooms });
+    getRooms.mockResolvedValue({ success: true, data: [room], meta: { total: 1, totalPages: 1 } });
+    getRoomDetail.mockResolvedValue({ success: true, data: { ...room, roomId: room.id, administrativeStatus: 'available',
+        occupancyStatus: { currentBooking: { bookingId: null, meetingId: 'm0', title: 'Tập huấn', hostName: 'Nguyễn Văn A', reservedStartTime: '2026-12-23T08:00:00+07:00', reservedEndTime: '2026-12-25T17:00:00+07:00' } },
+        upcomingBookings: ['m1', 'm2'].map((meetingId, i) => ({ bookingId: null, meetingId, title: `Họp ${i + 1}`, hostName: null, reservedStartTime: `2026-12-2${6 + i}T08:00:00+07:00`, reservedEndTime: `2026-12-2${6 + i}T09:30:00+07:00` })),
+    } });
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    render(<MemoryRouter initialEntries={['/business-admin/rooms']}><RoomManagement /></MemoryRouter>);
+    const row = (await screen.findByText('Phòng A1')).closest('tr');
+    fireEvent.click(row.querySelector('[title="Xem chi tiết"], [aria-label="Xem chi tiết"]') || row);
+
+    expect(await screen.findByText(/Chủ trì: Nguyễn Văn A · 08:00 23\/12 – 17:00 25\/12/)).toBeInTheDocument();
+    expect(screen.getByText('08:00 – 09:30 · 26/12/2026')).toBeInTheDocument();
+    expect(screen.getByText('08:00 – 09:30 · 27/12/2026')).toBeInTheDocument();
+    expect(errors.mock.calls.filter(([msg]) => /same key|unique "key"/.test(String(msg)))).toEqual([]);
+    errors.mockRestore();
 });

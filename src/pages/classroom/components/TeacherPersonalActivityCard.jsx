@@ -7,6 +7,7 @@ import {
 import { getMySchedule, getMyMeetingHistory } from '../../../service/employeeServices';
 import { getMyUserJourney } from '../../../service/campusService';
 import { buildJourneyRows, dirOf, typeOf } from '../../shared/journeyRows';
+import { meetingPlace } from '../../../utils/meetingPlace';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const hhmm = (d) => new Date(d).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
@@ -178,7 +179,7 @@ const TeacherPersonalActivityCard = () => {
                             {upcoming.map((item) => {
                                 const id = item.id || item.meetingId;
                                 const t = timeOf(item);
-                                const room = item.room?.roomName || item.room?.name || 'Phòng trực tuyến';
+                                const room = meetingPlace(item);
                                 return (
                                     <Link
                                         key={id}
@@ -217,7 +218,7 @@ const TeacherPersonalActivityCard = () => {
                             {history.map((item) => {
                                 const id = item.id || item.meetingId;
                                 const t = timeOf(item);
-                                const room = item.room?.roomName || item.room?.name || item.roomName || 'Phòng trực tuyến';
+                                const room = meetingPlace(item);
                                 return (
                                     <Link
                                         key={id}

@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { CALENDAR_TYPES } from '../../../mocks/meetingCalendarMock';
 import { toCalendarTypeKey } from '../../../utils/calendarType';
+import { meetingTimeRange, spansDays } from '../../../utils/meetingDays';
 import useAreaBase from './useAreaBase';
 
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -125,6 +126,12 @@ const MeetingRow = ({ meeting, now, onOpen }) => {
                 </div>
                 <p className="text-sm font-bold emp-ink truncate">{meeting.title}</p>
                 <p className="text-xs emp-muted mt-0.5 flex items-center gap-3 flex-wrap">
+                    {spansDays(meeting) && (
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Clock className="w-3.5 h-3.5 shrink-0 text-sky-600" />
+                            <span>{meetingTimeRange(meeting.startTime, meeting.endTime)}</span>
+                        </span>
+                    )}
                     <span className="inline-flex items-center gap-1 truncate">
                         <MapPin className="w-3.5 h-3.5 shrink-0 text-sky-600" />
                         {meeting.room}
@@ -171,7 +178,9 @@ const EmployeeUpcomingMeetingsCard = ({
 
         const groups = new Map();
         source.forEach((m) => {
-            const k = dayKey(m.startTime);
+            // Họp nhiều ngày bắt đầu từ trước vẫn thuộc nhóm "Hôm nay".
+            const startDay = dayKey(m.startTime);
+            const k = startDay < todayKey ? todayKey : startDay;
             if (!groups.has(k)) groups.set(k, []);
             groups.get(k).push(m);
         });
@@ -294,8 +303,10 @@ const EmployeeUpcomingMeetingsCard = ({
                                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sky-100/95">
                                             <span className="inline-flex items-center gap-1.5 font-medium">
                                                 <Clock className="w-3.5 h-3.5 text-sky-200" />
-                                                {formatDayHeading(dayKey(spotlight.startTime), todayKey)} · {hhmm(spotlight.startTime)}
-                                                {spotlight.endTime ? ` – ${hhmm(spotlight.endTime)}` : ''}
+                                                <span>
+                                                    {spansDays(spotlight) ? '' : `${formatDayHeading(dayKey(spotlight.startTime), todayKey)} · `}
+                                                    {meetingTimeRange(spotlight.startTime, spotlight.endTime)}
+                                                </span>
                                             </span>
                                             <span className="inline-flex items-center gap-1.5 font-medium">
                                                 <MapPin className="w-3.5 h-3.5 text-sky-200" />

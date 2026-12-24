@@ -1,5 +1,6 @@
 import { currentUserName, DATE_FMT, fmtVN, toDate } from './exportExcel';
 import { CATEGORY_MAP, CHECK_IN_METHOD_MAP, excuseText } from '../constants/attendanceLabels';
+import { meetingPlace } from './meetingPlace';
 
 /**
  * Dựng nội dung file Excel cho các màn hình điểm danh / chuyên cần cuộc họp.
@@ -270,7 +271,7 @@ export const buildMeetingHistoryReport = ({ items, filters = [] }) => {
         sheets: [{
             name: 'Lịch sử cuộc họp',
             rows: items.map((i, index) => ({
-                stt: index + 1, title: i.title || '', start: toDate(i.startTime), end: toDate(i.endTime), room: i.room?.roomName || 'Chưa gắn phòng',
+                stt: index + 1, title: i.title || '', start: toDate(i.startTime), end: toDate(i.endTime), room: meetingPlace(i),
                 organizer: i.organizerName || 'Chưa cung cấp', status: MEETING_STATUS_LABEL[i.status] || MEETING_STATUS_LABEL.completed, mine: categoryLabel(i.myAttendance?.category),
                 checkIn: toDate(i.myAttendance?.checkInTime), checkOut: toDate(i.myAttendance?.checkOutTime),
                 lateMinutes: i.myAttendance?.category === 'late' ? Number(i.myAttendance.lateMinutes) || 0 : null,

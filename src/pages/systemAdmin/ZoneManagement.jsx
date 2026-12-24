@@ -14,7 +14,7 @@ import EventPlaybackModal from '../../components/anpr/EventPlaybackModal';
 import RecentSearchModal from '../../components/zones/RecentSearchModal';
 import { camerasInZones } from '../../utils/filterSelection';
 import { getHgCameras } from '../../service/hgvisionService';
-import { Activity, AlertTriangle, BarChart3, Building2, ChevronRight, Camera, CheckCircle, Edit2, Eye, History, Info, LogIn, LogOut, Map, MapPin, Monitor, Plus, Search, Server, Shield, ShieldCheck, ShieldQuestion, Trash2, Users, Video, X, Loader2 } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, Building2, ChevronRight, Camera, CheckCircle, Edit2, Eye, History, Info, LogIn, LogOut, Map, MapPin, Monitor, Plus, Search, Server, ShieldCheck, ShieldQuestion, Trash2, Users, Video, X, Loader2 } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { createPortal } from 'react-dom';
@@ -441,41 +441,14 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
 
 // ─── ZoneTimelineCard ────────────────────────────────────────────────────────
 // UC-110: GET /campus-dashboard/zones/:zoneId/timeline
-// BE trả event log thô (appear/disappear/count) — FE tự aggregate theo giờ VN
-
-const toVnHour = (isoStr) => {
-    try {
-        return parseInt(
-            new Date(isoStr).toLocaleString('en-US', {
-                timeZone: 'Asia/Ho_Chi_Minh', hour: 'numeric', hour12: false
-            }),
-            10
-        ) % 24;
-    } catch { return 0; }
-};
+// Cùng nguồn với Nhật ký ra/vào: lượt camera nhận diện khuôn mặt. BE đếm sẵn theo giờ VN.
 
 const buildIso = (dateStr, isEnd) =>
     isEnd ? `${dateStr}T23:59:59+07:00` : `${dateStr}T00:00:00+07:00`;
 
-const MAX_TIMELINE_DAYS = 366; // > 31 ngày BE trả số liệu tổng hợp (summary)
+const MAX_TIMELINE_DAYS = 366;
 
-const EVENT_TYPE_BADGE = {
-    appear: (
-        <span data-ui-text="badge" className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
-            <Eye className="w-2.5 h-2.5" />Xuất hiện
-        </span>
-    ),
-    disappear: (
-        <span data-ui-text="badge" className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200 whitespace-nowrap">
-            <X className="w-2.5 h-2.5" />Rời đi
-        </span>
-    ),
-};
-
-// BE chỉ ghi số người hiện diện cho các loại khu này (PRESENCE_ZONE_TYPES).
-const PRESENCE_ZONE_TYPES = ['corridor', 'lobby', 'parking'];
-
-const ZoneTimelineCard = ({ zoneId, zoneType }) => {
+export const ZoneTimelineCard = ({ zoneId }) => {
     const [fromDate, setFromDate] = useState(getTodayVN);
     const [toDate, setToDate] = useState(getTodayVN);
     const [data, setData] = useState(null);
@@ -483,6 +456,7 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
     const [loading, setLoading] = useState(false);
     const { initialLoading } = useRefreshState(loading);
     const [error, setError] = useState(null);
+    const requestRef = useRef(0);
 
     const fetchTimeline = useCallback(async (silent = false) => {
         if (!zoneId) return;
@@ -496,10 +470,8 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
             setError(`Khoảng thời gian tối đa ${MAX_TIMELINE_DAYS} ngày.`);
             return;
         }
-        if (!silent) {
-            setLoading(true);
-            setData(null);
-        }
+        const request = ++requestRef.current;
+        if (!silent) setLoading(true);
         setError(null);
         try {
             const res = await getZonePresenceTimeline(zoneId, {
@@ -507,25 +479,22 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
                 to: buildIso(toDate, true),
                 ...(statusFilter ? { status: statusFilter } : {}),
             });
+            if (request !== requestRef.current) return; // đã đổi bộ lọc, bỏ kết quả cũ
             if (res?.success) {
                 setData(res.data);
             } else {
-                throw new Error(res?.message || 'Không thể tải dữ liệu timeline.');
+                throw new Error(res?.message || 'Không thể tải dòng thời gian.');
             }
         } catch (err) {
-            setError(err?.error?.message || err?.message || 'Lỗi khi tải timeline.');
+            if (request === requestRef.current) setError(err?.error?.message || err?.message || 'Lỗi khi tải dòng thời gian.');
         } finally {
-            if (!silent) setLoading(false);
+            if (request === requestRef.current) setLoading(false);
         }
     }, [zoneId, fromDate, toDate, statusFilter]);
 
-    // Reset + refetch khi đổi zone
-    useEffect(() => {
-        setData(null);
-        setError(null);
-        fetchTimeline();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [zoneId]);
+    // Đổi khu vực thì bỏ số liệu cũ; đổi ngày/bộ lọc thì tải lại ngay.
+    useEffect(() => { setData(null); }, [zoneId]);
+    useEffect(() => { fetchTimeline(); }, [fetchTimeline]);
 
     // silent polling — tự động cập nhật timeline mỗi 6s
     useEffect(() => {
@@ -545,31 +514,8 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
         return subscribeToZonePresence(zoneId, () => fetchTimelineRef.current(true));
     }, [zoneId]);
 
-    // Aggregate events by VN hour (0–23) cho BarChart
-    const hourlyData = useMemo(() => {
-        if (data?.summary?.hourly) return data.summary.hourly;
-        if (!data?.events?.length) return [];
-        const buckets = Array.from({ length: 24 }, (_, h) => ({
-            hour: h, appear: 0, disappear: 0,
-        }));
-        data.events.forEach(ev => {
-            const h = toVnHour(ev.eventTime);
-            if (ev.eventType === 'appear') buckets[h].appear++;
-            if (ev.eventType === 'disappear') buckets[h].disappear++;
-        });
-        return buckets;
-    }, [data]);
-
-    // Khoảng dài: events chỉ là vài sự kiện gần nhất, tổng thật nằm ở summary.total.
-    const eventTotal = data?.summary?.total ?? data?.events?.length ?? 0;
-    // Số cho nút lọc: ưu tiên BE (tính cả khoảng); BE cũ chưa có thì tự đếm từ events đang có.
-    const timelineCounts = useMemo(() => data?.statusCounts ?? {
-        all: eventTotal,
-        matched: (data?.events ?? []).filter(e => e.userId).length,
-        stranger: (data?.events ?? []).filter(e => e.isStranger).length,
-    }, [data, eventTotal]);
-    const recentEvents = useMemo(() => [...(data?.events ?? [])].filter(e => e.eventType !== 'count').reverse().slice(0, 30), [data]);
-    const hasChart = hourlyData.some(b => b.appear > 0 || b.disappear > 0);
+    const total = data?.summary?.total ?? 0;
+    const recentEvents = useMemo(() => [...(data?.events ?? [])].reverse(), [data]);
 
     return (
         <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
@@ -597,7 +543,7 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
                     </div>
                 </div>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <StatusFilterChips value={statusFilter} onChange={setStatusFilter} counts={timelineCounts} />
+                    <StatusFilterChips value={statusFilter} onChange={setStatusFilter} counts={data?.statusCounts ?? {}} />
                     <span className="zone-event-dates flex items-center gap-1.5 text-xs text-slate-blue">
                         <span className="block w-32 shrink-0">
                             <DateInput type="date" aria-label="Từ ngày" value={fromDate} max={toDate}
@@ -616,129 +562,95 @@ const ZoneTimelineCard = ({ zoneId, zoneType }) => {
 
             {/* Body */}
             {initialLoading ? (
-                <div className="flex items-center justify-center h-36 text-slate-blue text-sm gap-2"><LoadingState compact label="Đang tải timeline..." /></div>
+                <div className="flex items-center justify-center h-36 text-slate-blue text-sm gap-2"><LoadingState compact label="Đang tải dữ liệu..." /></div>
             ) : error ? (
                 <div className="p-5 flex items-center gap-2 text-sm text-red-600 bg-red-50 border-t border-red-100">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{error}</span>
                 </div>
-            ) : !data || eventTotal === 0 ? (
+            ) : !data || total === 0 ? (
                 <div className="p-10 text-center text-slate-blue">
                     <Activity className="w-10 h-10 mx-auto mb-3 opacity-20" />
-                    <p className="text-sm font-medium">{data?.message || 'Không có sự kiện trong khoảng thời gian này.'}</p>
-                    <p className="text-xs mt-1">
-                        {zoneType && !PRESENCE_ZONE_TYPES.includes(zoneType)
-                            ? 'Khu vực này không thuộc loại Hành lang, Sảnh bảo vệ hoặc Bãi đỗ xe nên hệ thống không đếm người hiện diện. Sửa loại khu vực nếu cần theo dõi.'
-                            : 'Camera khu vực cần ghi nhận sự kiện hiện diện để hiển thị dữ liệu.'}
-                    </p>
+                    <p className="text-sm font-medium">Chưa có lượt nào trong khoảng thời gian này.</p>
                 </div>
             ) : (
                 <div className="p-5 space-y-5">
-                    {/* personDataAvailable warning */}
-                    {data.personDataAvailable === false && (
-                        <div className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">
-                            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                            <span>Khu vực chưa có dữ liệu nhận diện khuôn mặt — tất cả sự kiện không gắn danh tính người dùng.</span>
+                    <div>
+                        <p data-ui-text="label" className="text-[10px] font-bold text-midnight-indigo uppercase mb-3 flex items-center gap-1.5">
+                            <BarChart3 className="w-3.5 h-3.5 text-action-blue" />
+                            Số lượt xuất hiện theo giờ
+                        </p>
+                        <div className="h-44">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={data.summary.hourly} barSize={10} margin={{ left: -20, right: 8, top: 4, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                    <XAxis
+                                        dataKey="hour"
+                                        tickLine={false}
+                                        axisLine={false}
+                                        style={{ fontSize: 9, fill: '#64748b' }}
+                                        tickFormatter={h => `${h}h`}
+                                        interval={2}
+                                    />
+                                    <YAxis
+                                        tickLine={false}
+                                        axisLine={false}
+                                        style={{ fontSize: 9, fill: '#64748b' }}
+                                        allowDecimals={false}
+                                    />
+                                    <Tooltip
+                                        labelFormatter={h => `${h}:00 – ${h}:59`}
+                                        formatter={(v) => [v, 'Lượt xuất hiện']}
+                                        contentStyle={{ fontSize: 11, borderRadius: 8, border: '1px solid #e2e8f0' }}
+                                    />
+                                    <Bar dataKey="appear" radius={[3, 3, 0, 0]} fill="#3b82f6" />
+                                </BarChart>
+                            </ResponsiveContainer>
                         </div>
-                    )}
+                    </div>
 
-                    {/* Bar chart — appear events by VN hour */}
-                    {hasChart && (
-                        <div>
-                            <p data-ui-text="label" className="text-[10px] font-bold text-midnight-indigo uppercase mb-3 flex items-center gap-1.5">
-                                <BarChart3 className="w-3.5 h-3.5 text-action-blue" />
-                                Phân bố lượt xuất hiện theo giờ (giờ VN)
-                            </p>
-                            <div className="h-44">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={hourlyData} barSize={10} margin={{ left: -20, right: 8, top: 4, bottom: 0 }}>
-                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                        <XAxis
-                                            dataKey="hour"
-                                            tickLine={false}
-                                            axisLine={false}
-                                            style={{ fontSize: 9, fill: '#64748b' }}
-                                            tickFormatter={h => `${h}h`}
-                                            interval={2}
-                                        />
-                                        <YAxis
-                                            tickLine={false}
-                                            axisLine={false}
-                                            style={{ fontSize: 9, fill: '#64748b' }}
-                                            allowDecimals={false}
-                                        />
-                                        <Tooltip
-                                            labelFormatter={h => `${h}:00 – ${h}:59`}
-                                            formatter={(v, name) => [v, name === 'appear' ? 'Xuất hiện' : 'Rời đi']}
-                                            contentStyle={{ fontSize: 11, borderRadius: 8, border: '1px solid #e2e8f0' }}
-                                        />
-                                        <Bar dataKey="appear" radius={[3, 3, 0, 0]} name="appear">
-                                            {hourlyData.map((entry, i) => (
-                                                <Cell key={i} fill={entry.appear === 0 ? '#e2e8f0' : '#3b82f6'} />
-                                            ))}
-                                        </Bar>
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Recent events list (30 sự kiện gần nhất) */}
                     <div>
                         <p data-ui-text="label" className="text-[10px] font-bold text-midnight-indigo uppercase mb-3 flex items-center gap-1.5">
                             <History className="w-3.5 h-3.5 text-slate-blue" />
-                            {recentEvents.length < eventTotal
-                                ? `${recentEvents.length} sự kiện gần nhất (tổng ${eventTotal})`
-                                : `${recentEvents.length} sự kiện`}
+                            {`${recentEvents.length} lượt gần nhất (tổng ${total})`}
                         </p>
                         <div className="border border-platinum-tint rounded-xl overflow-hidden">
-                            <PaginatedCollection items={recentEvents} itemLabel="sự kiện">
-{(camaiPageItems, camaiStartIndex) => (
-<ResponsiveTable className="w-full text-left text-xs">
-<colgroup>
-<col style={{ width: '22%' }} />
-<col style={{ width: '22%' }} />
-<col style={{ width: '56%' }} />
-</colgroup>
-                                <thead>
-                                    <tr className="bg-slate-50 border-b border-platinum-tint text-[10px] font-bold text-slate-blue uppercase">
-                                        <th className="px-3 py-2">Thời điểm</th>
-                                        <th className="px-3 py-2">Loại</th>
-                                        <th className="px-3 py-2">Danh tính</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-platinum-tint">
-                                    {camaiPageItems.map((camaiRecord, camaiIndex) => ((ev, i) => (
-                                        <tr key={i} className="hover:bg-cloud-mist/30 transition-colors">
-                                            <td data-ui-text="primary" className="px-3 py-2 font-mono text-[10px] text-midnight-indigo whitespace-nowrap">
-                                                {fmtEventTime(ev.eventTime)}
-                                            </td>
-                                            <td className="px-3 py-2">
-                                                {EVENT_TYPE_BADGE[ev.eventType] ?? (
-                                                    <span data-ui-text="secondary" className="text-[10px] text-slate-blue">{ev.eventType}</span>
-                                                )}
-                                            </td>
-                                            <td className="px-3 py-2">
-                                                {ev.isStranger ? (
-                                                    <span data-ui-text="secondary" className="inline-flex items-center gap-1 text-[10px] text-red-700 font-medium">
-                                                        <AlertTriangle className="w-2.5 h-2.5" />Người lạ
-                                                    </span>
-                                                ) : ev.userId ? (
-                                                    <span data-ui-text="secondary" className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-medium">
-                                                        <CheckCircle className="w-2.5 h-2.5" />Đã nhận dạng
-                                                    </span>
-                                                ) : (
-                                                    <span data-ui-text="secondary" className="inline-flex items-center gap-1 text-[10px] text-steel-gray">
-                                                        <Shield className="w-2.5 h-2.5" />Chưa xác định
-                                                    </span>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))(camaiRecord, camaiStartIndex + camaiIndex, (recentEvents)))}
-                                </tbody>
-                            </ResponsiveTable>
-)}
-</PaginatedCollection>
+                            <PaginatedCollection items={recentEvents} itemLabel="lượt">
+                                {(pageItems) => (
+                                    <ResponsiveTable className="w-full text-left text-xs">
+                                        <colgroup>
+                                            <col style={{ width: '50%' }} />
+                                            <col style={{ width: '50%' }} />
+                                        </colgroup>
+                                        <thead>
+                                            <tr className="bg-slate-50 border-b border-platinum-tint text-[10px] font-bold text-slate-blue uppercase">
+                                                <th className="px-3 py-2">Thời điểm</th>
+                                                <th className="px-3 py-2">Nhận diện</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-platinum-tint">
+                                            {pageItems.map((ev, i) => (
+                                                <tr key={`${ev.eventTime}-${i}`} className="hover:bg-cloud-mist/30 transition-colors">
+                                                    <td data-ui-text="primary" className="px-3 py-2 font-mono text-[10px] text-midnight-indigo whitespace-nowrap">
+                                                        {fmtEventTime(ev.eventTime, true)}
+                                                    </td>
+                                                    <td className="px-3 py-2">
+                                                        {ev.isStranger ? (
+                                                            <span data-ui-text="secondary" className="inline-flex items-center gap-1 text-[10px] text-red-700 font-medium">
+                                                                <AlertTriangle className="w-2.5 h-2.5" />Người lạ
+                                                            </span>
+                                                        ) : (
+                                                            <span data-ui-text="secondary" className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-medium">
+                                                                <CheckCircle className="w-2.5 h-2.5" />Người quen
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </ResponsiveTable>
+                                )}
+                            </PaginatedCollection>
                         </div>
                     </div>
                 </div>
@@ -1297,7 +1209,7 @@ const ZoneManagement = () => {
                                 <p className="px-4 pt-3 text-xs text-slate-blue bg-slate-50/50">
                                     {detailTab === 'log'
                                         ? 'Từng lượt camera nhận diện khuôn mặt trong khu vực: ảnh, giờ, người quen hay người lạ.'
-                                        : 'Số người có mặt trong khu vực theo thời gian (đếm đầu người), không phân biệt danh tính.'}
+                                        : 'Số lượt camera nhận diện khuôn mặt theo từng giờ trong ngày, cùng số liệu với Nhật ký ra/vào.'}
                                 </p>
 
                                 <div className="zone-detail-content flex-1 overflow-y-auto p-4 bg-slate-50/50">
@@ -1309,7 +1221,7 @@ const ZoneManagement = () => {
                                                 <ZoneAccessLogCard zoneId={selectedZone.id} />
                                             )}
                                             {detailTab === 'timeline' && (
-                                                <ZoneTimelineCard zoneId={selectedZone.id} zoneType={selectedZone.zone_type} />
+                                                <ZoneTimelineCard zoneId={selectedZone.id} />
                                             )}
                                         </div>
                                     )}

@@ -119,6 +119,10 @@ const renderPayloadDetails = (payload) => {
     );
 };
 
+// Việc hệ thống tự chạy (dọn dữ liệu, nhắc điểm danh…) không có người bấm nên không có IP.
+const auditIpText = (log) => log.ipAddress
+    || (log.actorUserId || log.actorId || log.actorName || log.actorEmail ? 'Chưa cung cấp' : 'Hệ thống tự động');
+
 const AuditLogs = () => {
     // States
     const today = new Date().toISOString().slice(0, 10);
@@ -592,7 +596,7 @@ const AuditLogs = () => {
                                                 {formatAuditEntity(log.entityType || log.entity)}
                                             </td>
                                             <td data-ui-text="primary" className="py-4 px-6 whitespace-nowrap text-slate-blue text-sm">
-                                                {log.ipAddress || 'Chưa cung cấp'}
+                                                {auditIpText(log)}
                                             </td>
                                             <td className="py-4 px-6">
                                                 <span data-ui-text="badge" className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-semibold ${getStatusBadge(log.severity || log.status)}`}>
@@ -676,7 +680,7 @@ const AuditLogs = () => {
                                 </div>
                                 <div className="bg-cloud-mist/40 rounded-xl p-3.5 border border-platinum-tint/60">
                                     <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-1">Địa chỉ IP thao tác</span>
-                                    <span data-ui-text="primary" className="text-sm font-semibold text-midnight-indigo">{selectedLog.ipAddress || 'Chưa cung cấp'}</span>
+                                    <span data-ui-text="primary" className="text-sm font-semibold text-midnight-indigo">{auditIpText(selectedLog)}</span>
                                 </div>
                             </div>
 

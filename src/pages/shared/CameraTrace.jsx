@@ -33,7 +33,7 @@ const MODES = [
     { key: 'zoneId', label: 'Khu vực', icon: MapPin, hint: 'Mọi camera đặt trong khu vực' },
 ];
 
-const KIND_LABEL = { gate: 'Cổng (xe)', meeting: 'Phòng họp', zone: 'Khu vực' };
+const KIND_LABEL = { gate: 'Cổng', meeting: 'Phòng họp', zone: 'Khu vực' };
 const DIRECTION_LABEL = { in: 'Vào', out: 'Ra', other: 'Xuất hiện / rời đi' };
 const SUBJECT_LABEL = { person: 'Người đã nhận diện', vehicle: 'Xe (chỉ biển số)', unknown: 'Không nhận diện được' };
 

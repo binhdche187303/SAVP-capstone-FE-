@@ -71,7 +71,7 @@ const formatDayHeading = (dateKey) => {
 
 const dayDiff = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 
-const TYPE_LABELS = { gate: 'Cổng (xe)', meeting: 'Phòng họp', zone: 'Khu vực' };
+const TYPE_LABELS = { gate: 'Cổng', meeting: 'Phòng họp', zone: 'Khu vực' };
 
 /** Tên nơi chốn của 1 sự kiện — dùng cho bộ lọc "nơi" và cột Excel. */
 const getPlace = (event) => {

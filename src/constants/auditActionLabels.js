@@ -4,6 +4,35 @@
 // Key viết thường, tra không phân biệt hoa/thường. Chỉ đổi chữ hiển thị — giá trị lọc gửi BE vẫn là mã gốc.
 // Không thêm nhãn riêng của 1 module cho mã chung (create/update/delete...) — các mã này dùng cho mọi entity.
 export const AUDIT_ACTION_VI = {
+    'face_profile_review': 'Duyệt dữ liệu khuôn mặt',
+    'face_profile_reject': 'Từ chối dữ liệu khuôn mặt',
+    'biometric.consent.granted': 'Đồng ý xử lý dữ liệu khuôn mặt',
+    'biometric.consent.withdrawn': 'Rút lại đồng ý xử lý dữ liệu khuôn mặt',
+    'biometric.purge': 'Xóa hẳn dữ liệu khuôn mặt',
+    'privacy.data_export': 'Tải dữ liệu cá nhân',
+    'auth.mfa.enrolled': 'Đăng ký xác thực hai lớp',
+    'auth.mfa.failed': 'Nhập sai mã xác thực hai lớp',
+    'auth.mfa.reset': 'Đặt lại xác thực hai lớp',
+    'password_change_success': 'Đổi mật khẩu thành công',
+    'password_change_rate_limited': 'Tạm chặn đổi mật khẩu do thử quá nhiều lần',
+    'password_reset_request': 'Yêu cầu đặt lại mật khẩu',
+    'password_reset_success': 'Đặt lại mật khẩu thành công',
+    'face.stranger.alert': 'Cảnh báo người lạ',
+    'face.stranger.review': 'Xác nhận danh tính người lạ',
+    'face.stranger.dismiss': 'Đóng cảnh báo người lạ',
+    'face.stranger.reopen': 'Mở lại cảnh báo người lạ',
+    'face.unmapped.map': 'Gán người dùng cho khuôn mặt chưa khớp',
+    'release_room': 'Giải phóng phòng họp',
+    'data_retention.purge': 'Dọn dữ liệu quá hạn lưu trữ',
+    'configure_rtsp': 'Cấu hình luồng hình ảnh thiết bị',
+    'rotate_face_server_token': 'Đổi khóa kết nối máy chủ nhận diện khuôn mặt',
+    'revoke_face_server_token': 'Thu hồi kết nối máy chủ nhận diện khuôn mặt',
+    'unassign_device': 'Gỡ thiết bị khỏi khu vực',
+    'scheduling_participant_conflicts_check_create': 'Kiểm tra trùng lịch người tham dự',
+    'public_visitor_verifications_request_create': 'Gửi mã xác minh cho khách',
+    'dev_mock_anpr_event_create': 'Tạo sự kiện biển số thử nghiệm',
+    'dev_test_mail_create': 'Gửi email thử',
+    'dev_test_mail_verify_create': 'Kiểm tra kết nối email',
     'account.partner.create': 'Tạo tài khoản đối tác',
     'configure_floor_plan': 'Cấu hình ảnh mặt bằng',
     'remove_floor_plan': 'Xóa ảnh mặt bằng',
@@ -244,6 +273,7 @@ export const AUDIT_ACTION_VI = {
 
 // Tên tài nguyên (đoạn đầu route) — dùng cho mã nhật ký tự động `<route>_<create|update|delete>`.
 const RESOURCE_VI = {
+    'zone_types': 'loại khu vực',
     vpdt_sync: 'đồng bộ lịch Văn phòng điện tử',
     auth: 'thông tin xác thực',
     auth_sso: 'đăng nhập qua tài khoản trường',
@@ -291,8 +321,8 @@ const formatAutoAction = (code) => {
     const parts = m[1].split('_');
     for (let i = parts.length; i > 0; i--) {
         const key = parts.slice(0, i).join('_');
-        if (RESOURCE_VI[key]) {
-            return `${AUTO_VERB_VI[m[2]]} ${RESOURCE_VI[key]}`;
+        if (AUDIT_ENTITY_NAMES[key]) {
+            return `${AUTO_VERB_VI[m[2]]} ${AUDIT_ENTITY_NAMES[key]}`;
         }
     }
     return null;
@@ -337,9 +367,11 @@ export const formatAuditAction = (action, entityType) => {
     if (mapped) return mapped;
     const auto = formatAutoAction(action.toLowerCase());
     if (auto) return auto;
-    let text = action.toLowerCase().replace(/[_.-]+/g, ' ').trim();
+    const words = action.toLowerCase().split(/[\s_.-]+/).filter(Boolean);
+    let text = words.join(' ');
     for (const [pattern, replacement] of KEYWORD_FALLBACK) text = text.replace(pattern, replacement);
-    if (!text) return action;
+    // Còn sót từ tiếng Anh của mã: nói rõ là thao tác khác kèm mã, không hiện câu nửa Anh nửa Việt.
+    if (!text || text.toLowerCase().split(' ').some((w) => words.includes(w))) return `Thao tác khác (${action})`;
     return text.charAt(0).toUpperCase() + text.slice(1);
 };
 

@@ -1,6 +1,7 @@
 import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
 import { filterValue, filterValues } from '../../utils/filterSelection';
+import { meetingDateTimeRange } from '../../utils/meetingDays';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import './RoomManagement.css';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
@@ -69,18 +70,6 @@ const getNoShowBadge = (status) => {
         default:
             return { label: 'Bình thường', cls: 'bg-slate-50 text-slate-500 border-slate-200' };
     }
-};
-
-const formatTimeRange = (startStr, endStr) => {
-    if (!startStr) return '—';
-    const start = new Date(startStr);
-    const end = endStr ? new Date(endStr) : null;
-    const timeOpts = { hour: '2-digit', minute: '2-digit' };
-    const dateOpts = { day: '2-digit', month: '2-digit', year: 'numeric' };
-
-    const timePart = start.toLocaleTimeString('vi-VN', timeOpts) + (end ? ` - ${end.toLocaleTimeString('vi-VN', timeOpts)}` : '');
-    const datePart = start.toLocaleDateString('vi-VN', dateOpts);
-    return `${timePart} (${datePart})`;
 };
 
 const MEETING_STATUS_CONFIG = {
@@ -427,7 +416,7 @@ const RoomManagement = ({ readOnly = false }) => {
                             {camaiPageItems.map((camaiRecord, camaiIndex) => ((m) => (
                                 <div key={m.id} className="p-3 text-xs">
                                     <p className="font-bold text-midnight-indigo">{m.title}</p>
-                                    <p className="text-slate-blue mt-0.5">{formatTimeRange(m.startTime, m.endTime)}</p>
+                                    <p className="text-slate-blue mt-0.5">{meetingDateTimeRange(m.startTime, m.endTime)}</p>
                                 </div>
                             ))(camaiRecord, camaiStartIndex + camaiIndex, (deleteImpactModal.blockingMeetings)))}
                         </div>
@@ -912,7 +901,7 @@ const RoomManagement = ({ readOnly = false }) => {
                                             <p data-ui-text="primary" className="font-bold text-midnight-indigo text-xs truncate">{detailRoom.occupancyStatus.currentBooking.title || 'Cuộc họp'}</p>
                                             <p data-ui-text="secondary" className="text-[11px] text-slate-blue mt-0.5">
                                                 {detailRoom.occupancyStatus.currentBooking.hostName ? `Chủ trì: ${detailRoom.occupancyStatus.currentBooking.hostName} · ` : ''}
-                                                {formatTimeRange(detailRoom.occupancyStatus.currentBooking.reservedStartTime, detailRoom.occupancyStatus.currentBooking.reservedEndTime)}
+                                                {meetingDateTimeRange(detailRoom.occupancyStatus.currentBooking.reservedStartTime, detailRoom.occupancyStatus.currentBooking.reservedEndTime)}
                                             </p>
                                         </div>
                                         <span data-ui-text="badge" className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${MEETING_STATUS_CONFIG.in_progress.cls}`}>
@@ -926,12 +915,12 @@ const RoomManagement = ({ readOnly = false }) => {
 {(camaiPageItems, camaiStartIndex) => (
 <div className="space-y-2">
                                         {camaiPageItems.map((camaiRecord, camaiIndex) => ((booking) => (
-                                            <div key={booking.bookingId} className="flex items-start justify-between gap-3 p-3 rounded-xl border border-platinum-tint bg-white">
+                                            <div key={booking.bookingId || booking.meetingId} className="flex items-start justify-between gap-3 p-3 rounded-xl border border-platinum-tint bg-white">
                                                 <div className="min-w-0">
                                                     <p data-ui-text="primary" className="font-bold text-midnight-indigo text-xs truncate">{booking.title || 'Cuộc họp'}</p>
                                                     <p data-ui-text="secondary" className="text-[11px] text-slate-blue mt-0.5">
                                                         {booking.hostName ? `Chủ trì: ${booking.hostName} · ` : ''}
-                                                        {formatTimeRange(booking.reservedStartTime, booking.reservedEndTime)}
+                                                        {meetingDateTimeRange(booking.reservedStartTime, booking.reservedEndTime)}
                                                     </p>
                                                 </div>
                                                 <span data-ui-text="badge" className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${MEETING_STATUS_CONFIG.scheduled.cls}`}>

@@ -15,13 +15,16 @@ import { MEETING_CALENDAR_MOCK_ENABLED } from '../../config/featureFlags';
 import StatCard from '../../components/common/StatCard';
 import { ATTENDANCE_STATUS, CALENDAR_TYPES, getMockMySchedule } from '../../mocks/meetingCalendarMock';
 import { getMySchedule } from '../../service/employeeServices';
+import { getMyPenaltyReport } from '../../service/managerServices';
 import { getVpdtSyncStatus, refreshVpdtSync } from '../../service/vpdtSyncService';
 import { isForbiddenError } from '../../utils/permissionUtils';
 import { calendarViewRange, dateKey } from '../../utils/calendarRange';
 import { toCalendarTypeKey } from '../../utils/calendarType';
+import { coversDay, meetingTimeRange, vnDayKey } from '../../utils/meetingDays';
 import MockMyMeetingAttendance from './MockMyMeetingAttendance';
 import MyMeetingAttendance from './MyMeetingAttendance';
 import useRefreshState from '../../hooks/useRefreshState';
+import { meetingPlace } from '../../utils/meetingPlace';
 
 const STATUS_CONFIG = {
     draft: { label: 'Bản nháp', bg: 'bg-slate-50 text-slate-600 border-slate-200', dot: 'bg-slate-400', icon: Clock },
@@ -44,6 +47,23 @@ const getEffectiveStatus = (meeting, nowTs = Date.now()) => {
 // Chưa có API lịch VPĐT → dùng dữ liệu giả; tắt cờ là gọi GET /me/schedule thật, không sửa gì khác.
 const fetchMySchedule = MEETING_CALENDAR_MOCK_ENABLED ? getMockMySchedule : getMySchedule;
 
+// Tình trạng của chính mình lấy từ báo cáo chuyên cần (cùng nguồn với trang Điểm chuyên cần).
+const fetchMyAttendance = async (range) => {
+    if (MEETING_CALENDAR_MOCK_ENABLED) return null;
+    const res = await getMyPenaltyReport({ from: range.from.slice(0, 10), to: range.to.slice(0, 10) }, { skipToast: true });
+    if (!res?.success) throw new Error('Không tải được báo cáo chuyên cần');
+    return new Map((res.data?.items || []).map((i) => [i.meetingId, {
+        status: i.category,
+        ended: i.phase === 'ended',
+        points: Number(i.points) || 0,
+    }]));
+};
+const MY_STATUS = {
+    ...ATTENDANCE_STATUS,
+    left_early: ATTENDANCE_STATUS.early_leave,
+    excused: { label: 'Có lý do', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+};
+
 const ROLE_LABEL = { host: 'Chủ trì', secretary: 'Thư ký', organizer: 'Người tổ chức' };
 const typeOf = (m) => CALENDAR_TYPES[m.calendarType];
 
@@ -61,6 +81,7 @@ const PersonalCalendar = () => {
     const [currentDate, setCurrentDate] = useState(() => (location.state?.date ? new Date(location.state.date) : new Date()));
     const [selectedDate, setSelectedDate] = useState(() => (location.state?.date ? new Date(location.state.date) : new Date()));
     const [meetings, setMeetings] = useState([]);
+    const [attendance, setAttendance] = useState({ byMeeting: null, failed: false });
     const [nowTs, setNowTs] = useState(Date.now());
     const [loading, setLoading] = useState(true);
     const { initialLoading } = useRefreshState(loading);
@@ -79,7 +100,7 @@ const PersonalCalendar = () => {
     const mapEventToMeeting = (dto) => ({
         id: dto.meetingId || dto.id,
         title: dto.title || dto.meetingCode || 'Cuộc họp',
-        room: { roomName: dto.room?.roomName || dto.roomName || 'Chưa cung cấp', location: dto.room?.location || dto.roomLocation || dto.location },
+        room: { roomName: meetingPlace(dto), location: dto.room?.location || dto.roomLocation || dto.location },
         startTime: dto.startTime || dto.start_time,
         endTime: dto.endTime || dto.end_time,
         myRole: dto.userRole || dto.user_role,
@@ -100,6 +121,10 @@ const PersonalCalendar = () => {
             let dataList = [];
             let isSuccess = false;
 
+            fetchMyAttendance(range).then(
+                (byMeeting) => { if (version === scheduleVersion.current) setAttendance({ byMeeting, failed: false }); },
+                () => { if (version === scheduleVersion.current) setAttendance({ byMeeting: null, failed: true }); },
+            );
             const res = await fetchMySchedule({
                 from: range.from,
                 to: range.to,
@@ -172,8 +197,9 @@ const PersonalCalendar = () => {
                 ...meeting,
                 rawStatus: meeting.rawStatus || meeting.status,
                 status: getEffectiveStatus(meeting, nowTs),
+                myAttendance: attendance.byMeeting ? attendance.byMeeting.get(meeting.id) || null : meeting.myAttendance,
             })),
-        [meetings, nowTs, typeFilter],
+        [meetings, nowTs, typeFilter, attendance],
     );
 
     // Số đếm cạnh lựa chọn các ô lọc.
@@ -194,15 +220,15 @@ const PersonalCalendar = () => {
         `${scheduleRange.from}|${scheduleRange.to}|${viewMode}|${JSON.stringify(typeFilter)}`,
     );
 
-    // Số liệu tháng đang xem (điểm danh lấy từ myAttendance nếu API trả về).
+    // Số liệu khoảng đang xem. Chỉ tính cuộc họp đã kết thúc (đã chốt tình trạng và điểm).
     const monthStats = useMemo(() => {
         const active = effectiveMeetings.filter((m) => m.status !== 'cancelled');
-        const done = active.filter((m) => m.status === 'completed' && m.myAttendance && m.myAttendance.status !== 'not_required');
+        const done = active.filter((m) => m.status === 'completed' && m.myAttendance && m.myAttendance.ended !== false && m.myAttendance.status !== 'not_required');
         return {
             total: active.length,
             live: active.filter((m) => m.status === 'in_progress').length,
             upcoming: active.filter((m) => ['scheduled', 'pending_approval'].includes(m.status) && new Date(m.startTime).getTime() > nowTs).length,
-            attended: done.filter((m) => m.myAttendance.status !== 'absent').length,
+            attended: done.filter((m) => !['absent', 'excused'].includes(m.myAttendance.status)).length,
             checked: done.length,
             violations: done.filter((m) => m.myAttendance.points < 0).length,
             points: done.reduce((sum, m) => sum + (m.myAttendance.points || 0), 0),
@@ -269,15 +295,20 @@ const PersonalCalendar = () => {
 
     // Filters meetings by day
     const getMeetingsForDay = (day) => {
-        return effectiveMeetings.filter(m => isSameDay(new Date(m.startTime), day));
+        return effectiveMeetings.filter(m => coversDay(m, dateKey(day)));
     };
 
     const selectedDayMeetings = getMeetingsForDay(selectedDate);
 
-    // Week time slots hours definition (07:00 to 18:00) — UEL có giao ban 7h30
-    const hours = Array.from({ length: 12 }, (_, i) => 7 + i);
-
     const visibleDays = viewMode === 'day' ? [currentDate] : getDaysInWeek(currentDate);
+
+    // Ô giờ của cuộc họp trong một ngày; họp nhiều ngày thì từ ngày thứ hai nằm ở ô đầu buổi sáng.
+    const FIRST_HOUR = 7; // UEL có giao ban 7h30
+    const slotHour = (m, day) => (vnDayKey(m.startTime) === dateKey(day) ? new Date(m.startTime).getHours() : FIRST_HOUR);
+    // Lưới giờ 07:00–18:00, tự nới ra khi có cuộc họp sớm hoặc tối hơn để không cuộc nào bị ẩn.
+    const usedHours = viewMode === 'month' ? [] : visibleDays.flatMap((day) => getMeetingsForDay(day).map((m) => slotHour(m, day)));
+    const startHour = Math.min(FIRST_HOUR, ...usedHours);
+    const hours = Array.from({ length: Math.max(18, ...usedHours) - startHour + 1 }, (_, i) => startHour + i);
     const periodName = viewMode === 'day' ? 'ngày' : viewMode === 'week' ? 'tuần' : 'tháng';
     const tabBar = (
         <div className="flex items-center bg-white p-1 rounded-xl border border-platinum-tint shadow-sm w-fit">
@@ -384,8 +415,8 @@ const PersonalCalendar = () => {
             <StatisticGrid columns={4} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard label={`Cuộc họp trong ${periodName}`} value={loading ? undefined : monthStats.total} loading={loading} icon={CalendarIcon} hint={`${monthStats.upcoming} cuộc sắp diễn ra`} />
                 <StatCard label="Đang diễn ra" value={loading ? undefined : monthStats.live} loading={loading} icon={Radio} tone={monthStats.live ? 'violet' : 'neutral'} hint={monthStats.live ? 'Bấm cuộc họp để xem ra vào real-time' : 'Không có cuộc họp nào'} />
-                <StatCard label="Đã tham dự" value={loading ? undefined : `${monthStats.attended}/${monthStats.checked}`} loading={loading} icon={UserCheck} tone="green" hint="Cuộc họp có điểm danh đã kết thúc" />
-                <StatCard label={`Điểm trừ trong ${periodName}`} value={loading ? undefined : monthStats.points} loading={loading} icon={Award} tone={monthStats.points < 0 ? 'red' : 'neutral'} hint={`${monthStats.violations} lần vi phạm (trễ / về sớm / vắng)`} />
+                <StatCard label="Đã tham dự" value={loading ? undefined : attendance.failed ? '—' : `${monthStats.attended}/${monthStats.checked}`} loading={loading} icon={UserCheck} tone="green" hint="Cuộc họp có điểm danh đã kết thúc" />
+                <StatCard label={`Điểm trừ trong ${periodName}`} value={loading ? undefined : attendance.failed ? '—' : monthStats.points} loading={loading} icon={Award} tone={monthStats.points < 0 ? 'red' : 'neutral'} hint={attendance.failed ? 'Chưa tải được điểm chuyên cần' : `${monthStats.violations} lần vi phạm (trễ / về sớm / vắng)`} />
             </StatisticGrid>
 
             {/* Chú thích loại lịch */}
@@ -518,21 +549,17 @@ const PersonalCalendar = () => {
 
                                                 {/* Week days columns */}
                                                 {visibleDays.map((day, idx) => {
-                                                    const dayMeetings = getMeetingsForDay(day);
-                                                    // Find if there is a meeting that starts in this hour slot
-                                                    const slotMeeting = dayMeetings.find(m => {
-                                                        const mStart = new Date(m.startTime);
-                                                        return mStart.getHours() === hour;
-                                                    });
+                                                    const slotMeetings = getMeetingsForDay(day).filter((m) => slotHour(m, day) === hour);
 
                                                     return (
                                                         <div
                                                             key={idx}
                                                             onClick={() => setSelectedDate(day)}
-                                                            className="p-1 border-r border-platinum-tint/30 relative hover:bg-cloud-mist/10 transition-colors flex flex-col justify-center cursor-pointer"
+                                                            className="p-1 border-r border-platinum-tint/30 relative hover:bg-cloud-mist/10 transition-colors flex flex-col justify-center gap-1 min-w-0 cursor-pointer"
                                                         >
-                                                            {slotMeeting && (
+                                                            {slotMeetings.map((slotMeeting) => (
                                                                 <div
+                                                                    key={slotMeeting.id}
                                                                     onClick={(e) => { e.stopPropagation(); setSelectedDate(day); openMeeting(slotMeeting.id, day); }}
                                                                     className={`rounded-lg p-1.5 text-[10px] font-semibold border leading-tight ${slotMeeting.status === 'cancelled'
                                                                         ? 'bg-red-50/80 text-red-700 border-red-200 line-through'
@@ -548,7 +575,7 @@ const PersonalCalendar = () => {
                                                                         <span className="truncate">{slotMeeting.room?.roomName}</span>
                                                                     </div>
                                                                 </div>
-                                                            )}
+                                                            ))}
                                                         </div>
                                                     );
                                                 })}
@@ -586,8 +613,6 @@ const PersonalCalendar = () => {
                                 camaiPageItems.map((camaiRecord, camaiIndex) => (meet => {
                                     const StatusIcon = STATUS_CONFIG[meet.status]?.icon || Clock;
                                     const statusStyle = STATUS_CONFIG[meet.status] || { label: 'Không xác định', bg: 'bg-slate-50 text-slate-500 border-platinum-tint' };
-                                    const startTimeStr = new Date(meet.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-                                    const endTimeStr = new Date(meet.endTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
                                     return (
                                         <div
@@ -615,7 +640,7 @@ const PersonalCalendar = () => {
                                             <div className="grid grid-cols-2 gap-2 text-xs text-slate-blue font-medium">
                                                 <div className="flex items-center gap-1.5">
                                                     <Clock className="w-3.5 h-3.5 text-slate-blue" />
-                                                    <span>{startTimeStr} - {endTimeStr}</span>
+                                                    <span>{meetingTimeRange(meet.startTime, meet.endTime)}</span>
                                                 </div>
                                                 <div className="flex items-center gap-1.5">
                                                     <MapPin className="w-3.5 h-3.5 text-slate-blue" />
@@ -636,8 +661,8 @@ const PersonalCalendar = () => {
                                             {meet.myAttendance && meet.myAttendance.status !== 'upcoming' && (
                                                 <div className="flex items-center gap-2 text-[11px]">
                                                     <UserCheck className="w-3.5 h-3.5 text-slate-blue" />
-                                                    <span className={`px-2 py-0.5 rounded-full font-bold border ${ATTENDANCE_STATUS[meet.myAttendance.status]?.cls || ''}`}>
-                                                        {ATTENDANCE_STATUS[meet.myAttendance.status]?.label}{meet.myAttendance.excused ? ' (có lý do)' : ''}
+                                                    <span className={`px-2 py-0.5 rounded-full font-bold border ${MY_STATUS[meet.myAttendance.status]?.cls || ''}`}>
+                                                        {MY_STATUS[meet.myAttendance.status]?.label}{meet.myAttendance.excused ? ' (có lý do)' : ''}
                                                     </span>
                                                     {meet.myAttendance.checkInAt && <span className="text-slate-blue">vào {new Date(meet.myAttendance.checkInAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>}
                                                     {meet.myAttendance.points < 0 && <span className="font-bold text-red-600">{meet.myAttendance.points} điểm</span>}

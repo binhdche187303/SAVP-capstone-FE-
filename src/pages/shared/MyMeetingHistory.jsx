@@ -19,6 +19,7 @@ import { CATEGORY_MAP } from './AttendancePenaltyReport';
 import ReportExportAction from '../../components/common/ReportExportAction';
 import { downloadReport } from '../../utils/exportExcel';
 import { buildMeetingHistoryReport, loadAllItems } from '../../utils/attendanceExport';
+import { meetingPlace } from '../../utils/meetingPlace';
 
 const PAGE_SIZE = 10;
 // Cuộc họp đang diễn ra cũng hiện để theo dõi ra/vào của mình real time (không đợi kết thúc).
@@ -147,7 +148,7 @@ export default function MyMeetingHistory() {
                         <td className="px-4 py-3 font-semibold text-midnight-indigo break-words">{item.title}</td>
                         <td className="px-4 py-3 text-slate-blue tabular-nums">{formatTime(item.startTime)}</td>
                         <td className="px-4 py-3 text-slate-blue tabular-nums">{formatTime(item.endTime)}</td>
-                        <td className="px-4 py-3 text-slate-blue">{item.room?.roomName || 'Chưa gắn phòng'}</td>
+                        <td className="px-4 py-3 text-slate-blue">{meetingPlace(item)}</td>
                         <td className="px-4 py-3 text-slate-blue">{item.organizerName || 'Chưa cung cấp'}</td>
                         <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold whitespace-nowrap ${(STATUS_BADGE[item.status] || STATUS_BADGE.completed).cls}`}>{(STATUS_BADGE[item.status] || STATUS_BADGE.completed).label}</span></td>
                         <td className="px-4 py-3"><MyAttendanceCell value={item.myAttendance} /></td>

@@ -1,5 +1,13 @@
 // Nhãn phân hệ dùng cho danh sách, chi tiết và tìm kiếm nhật ký.
 export const AUDIT_ENTITY_VI = {
+    'device_user_mapping': 'Gán khuôn mặt với tài khoản',
+    'iot_device_event': 'Sự kiện camera',
+    'system': 'Hệ thống',
+    'zone': 'Khu vực giám sát',
+    'zone_types': 'Loại khu vực',
+    'meeting_live_share': 'Link xem live cuộc họp',
+    'attendance_kiosk': 'Máy điểm danh',
+    'scheduling': 'Xếp lịch',
     'auth': 'Hệ thống xác thực',
     'users': 'Quản lý tài khoản',
     'iot_devices': 'Giám sát thiết bị IoT',

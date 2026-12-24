@@ -848,7 +848,7 @@ const SecurityAlerts = () => {
 
                                         {/* Mức độ */}
                                         <td className="p-4 text-center">
-                                            <span data-ui-text="badge" className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold border ${getSeverityStyle(alert.severity)}`}>
+                                            <span data-ui-text="badge" className={`inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold border ${getSeverityStyle(alert.severity)}`}>
                                                 {getSeverityMeta(alert.severity).label}
                                             </span>
                                         </td>

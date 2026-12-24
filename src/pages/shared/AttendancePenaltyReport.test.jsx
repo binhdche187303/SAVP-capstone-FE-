@@ -215,3 +215,13 @@ test('xuất Excel trong cửa sổ chi tiết cuộc họp: hộp thoại xuấ
     const layer = node => Number(node.className.match(/z-\[(\d+)\]/)[1]);
     expect(layer(screen.getByRole('dialog', { name: 'Xuất báo cáo' }))).toBeGreaterThan(layer(detail));
 });
+
+test('cuộc họp nhiều ngày ghi rõ ngày ở cả hai đầu, cuộc họp trong ngày chỉ ghi giờ', async () => {
+    getPenaltyMeetingSummary.mockResolvedValue({ data: { departments: [], totals: { ...counts, meetings: 2 }, rows: [
+        { ...counts, meetingId: 'dai', title: 'Tập huấn', invited: 3, startTime: '2026-12-23T08:00:00+07:00', endTime: '2026-12-25T17:00:00+07:00' },
+        { ...counts, meetingId: 'ngan', title: 'Giao ban', invited: 3, startTime: '2026-12-24T07:30:00+07:00', endTime: '2026-12-24T09:00:00+07:00' },
+    ] } });
+    render(<MemoryRouter initialEntries={['/business-admin/attendance-points']}><AttendancePenaltyReport /></MemoryRouter>);
+    expect(await screen.findByText('08:00 23/12 – 17:00 25/12')).toBeInTheDocument();
+    expect(screen.getByText('07:30 – 09:00')).toBeInTheDocument();
+});

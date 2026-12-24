@@ -29,6 +29,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import toast from '../../utils/toast';
 import { hasPermission } from '../../utils/permissionUtils';
 import { MEETING_FEATURES_ENABLED } from '../../config/featureFlags';
+import { meetingPlace } from '../../utils/meetingPlace';
 
 // BE MeetingStatus enum (meeting.entity.ts) có đủ 6 giá trị — trước đây thiếu draft/pending_approval
 // khiến 2 trạng thái này rơi vào nhánh else và bị hiển thị nhầm thành "Đã hủy".
@@ -204,6 +205,7 @@ const ManagerMeetingDetail = () => {
             host_id: hostId,
             secretaryName: secretaryNamesOf(dto),
             secretaryId: dto.secretary?.id || null,
+            externalLocation: meetingObj.externalLocation ?? dto.externalLocation ?? null,
             room: {
                 id: room.id,
                 roomName: room.roomName || room.room_name,
@@ -1044,7 +1046,7 @@ const ManagerMeetingDetail = () => {
                             <div className="truncate">
                                 <span className="block text-[10px] uppercase font-bold text-slate-blue tracking-wider">Phòng họp / Cơ sở</span>
                                 <span className="text-xs font-semibold text-midnight-indigo block truncate">
-                                    {meeting.room?.room_name || meeting.room?.roomName || 'Chưa cung cấp'} {meeting.room?.site_name || meeting.room?.siteName ? `(${meeting.room?.site_name || meeting.room?.siteName})` : ''}
+                                    {meetingPlace(meeting)} {meeting.room?.site_name || meeting.room?.siteName ? `(${meeting.room?.site_name || meeting.room?.siteName})` : ''}
                                 </span>
                             </div>
                         </div>

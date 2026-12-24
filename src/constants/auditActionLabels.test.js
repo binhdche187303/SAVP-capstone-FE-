@@ -1,6 +1,14 @@
 import { formatAuditAction, groupAuditActionOptions, expandAuditActionSelection } from './auditActionLabels';
 
 test.each([
+    ['biometric.consent.granted', 'Đồng ý xử lý dữ liệu khuôn mặt'],
+    ['biometric.purge', 'Xóa hẳn dữ liệu khuôn mặt'],
+    ['auth.mfa.enrolled', 'Đăng ký xác thực hai lớp'],
+    ['face.stranger.dismiss', 'Đóng cảnh báo người lạ'],
+    ['zone_types_update', 'Cập nhật loại khu vực'],
+    ['meeting_create', 'Thêm cuộc họp'],
+    ['some_new_create', 'Thao tác khác (some_new_create)'],
+    ['some_new.code', 'Thao tác khác (some_new.code)'],
     ['enable', 'Kích hoạt dữ liệu (chưa xác định đối tượng)'],
     ['disable', 'Vô hiệu hóa dữ liệu (chưa xác định đối tượng)'],
     ['biometric.auto_approve_legacy', 'Tự động duyệt dữ liệu khuôn mặt cũ'],

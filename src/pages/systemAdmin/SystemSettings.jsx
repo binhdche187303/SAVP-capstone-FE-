@@ -162,6 +162,7 @@ const SystemSettings = () => {
         'attendance.late_grace_minutes': 0
     });
     const [dbChannelMaps, setDbChannelMaps] = useState({});
+    const [missingPlaces, setMissingPlaces] = useState({}); // id phòng/khu vực đã xóa mà kênh còn trỏ tới → tên cũ
     const [rooms, setRooms] = useState([]);
     const [zones, setZones] = useState([]);
     const [channelPage, setChannelPage] = useState(1); // phân trang danh sách ánh xạ kênh camera (client-side)
@@ -293,6 +294,7 @@ const SystemSettings = () => {
             const mergedChannels = parseChannelMapsData(channelRes.data);
             setChannelMaps(mergedChannels);
             setDbChannelMaps(mergedChannels);
+            setMissingPlaces(Object.assign({}, ...channelRes.data.map(item => item.missing || {})));
 
             // Rooms + Zones — nguồn cho dropdown của form Thêm/Sửa kênh, lỗi ở đây không chặn tab
             const [roomRes, zoneRes] = await Promise.all([
@@ -552,14 +554,21 @@ const SystemSettings = () => {
     // Ánh xạ Kênh Camera — chọn Vai trò trước, form đổi theo vai trò (QĐ-2)
     // ============================================================
 
+    // Phòng/khu vực không còn trong danh sách: nói rõ phải làm gì, không hiện mã.
+    const missingLabel = (kind, id) => {
+        if (!(id in missingPlaces)) return `Chưa tải được tên ${kind.toLowerCase()}`;
+        const oldName = missingPlaces[id] ? ` (tên cũ: ${missingPlaces[id]})` : '';
+        return `${kind} đã xóa${oldName}, cần chọn lại`;
+    };
+
     const getRoomName = (roomId) => {
         const room = rooms.find(r => (r.id || r.roomId) === roomId);
-        return room ? (room.roomName || room.room_name || roomId) : roomId;
+        return room?.roomName || room?.room_name || missingLabel('Phòng', roomId);
     };
 
     const getZoneName = (zoneId) => {
         const zone = zones.find(z => z.id === zoneId);
-        return zone ? (zone.zoneName || zone.zone_name || zoneId) : zoneId;
+        return zone?.zoneName || zone?.zone_name || missingLabel('Khu vực', zoneId);
     };
 
     // Suy ra vai trò hiện tại của 1 channelId từ 4 map — dùng để hiển thị danh sách và mở form Sửa.
@@ -659,9 +668,10 @@ const SystemSettings = () => {
             mode: 'edit',
             channelId,
             role: inferred.role,
-            roomId: inferred.roomId,
+            // Phòng/khu vực đã xóa thì để trống, buộc chọn lại.
+            roomId: inferred.roomId in missingPlaces ? '' : inferred.roomId,
             direction: inferred.direction || 'enter',
-            zoneId: inferred.zoneId
+            zoneId: inferred.zoneId in missingPlaces ? '' : inferred.zoneId
         });
     };
 
@@ -1500,7 +1510,7 @@ const SystemSettings = () => {
                                                                     {ROLE_LABELS[row.role] || row.role}
                                                                 </span>
                                                             </td>
-                                                            <td className="px-3 py-2.5 text-slate-blue text-left">{row.detail}</td>
+                                                            <td className={`px-3 py-2.5 text-left ${row.detail.includes('cần chọn lại') ? 'text-red-600 font-semibold' : 'text-slate-blue'}`}>{row.detail}</td>
                                                             <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                                                 <button
                                                                     type="button"

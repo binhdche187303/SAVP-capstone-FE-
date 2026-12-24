@@ -54,3 +54,8 @@
     }
     .flex.justify-between:has(> [data-page-heading], > * > [data-page-heading]) > .camai-refresh-control:last-child button { width: 32px; height: 32px; }
 }
+
+/* Điện thoại: đầu trang xếp dọc trong khung cao cố định bị co lại, nút hành động rơi sang cột thứ hai ngoài màn hình. */
+@media (max-width: 639px) {
+    .flex.flex-col.justify-between:has(> [data-page-heading], > * > [data-page-heading]) { flex-wrap: nowrap; flex-shrink: 0; }
+}
