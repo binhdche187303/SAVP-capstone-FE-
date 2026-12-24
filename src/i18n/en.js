@@ -398,6 +398,7 @@ const en = {
     "Đến lúc": "Arrived at",
     "Camera hoặc máy điểm danh nhận diện được": "Recognised by a camera or a check-in kiosk",
     "Chưa có lượt nhận diện nào": "Not recognised yet",
+    "Chưa có lượt camera": "Not seen by cameras",
     "So sánh giữa đăng ký tham gia và thực tế camera, máy điểm danh ghi nhận. Bấm vào nhân viên để xem chi tiết": "Registered attendees compared with what the cameras and check-in kiosks recorded. Click a person for details",
     "Ước tính": "Estimated",
     "Điểm danh bằng khuôn mặt tại máy": "Face check-in at the kiosk",
@@ -449,6 +450,9 @@ const en = {
     "Chưa thấy xe nào trong {0} biển": "None of {0} listed plates seen",
     "Danh sách đang trống": "The list is empty",
     "Cảnh báo an ninh phát sinh hôm nay": "Security alerts raised today",
+    "Đã bỏ phần ghi tay, trở về kết quả của camera.": "Manual entry removed; the camera result is back.",
+    "Kết quả điểm danh này đã được hủy trước đó.": "This attendance result has already been invalidated.",
+    "? Nếu đây là kết quả ghi tay mà camera đã nhận ra người này thì trở về kết quả của camera; còn lại trở về \"Chưa điểm danh\" (họp đã kết thúc thì là \"Vắng mặt\").": "? If this was entered by hand and a camera has recognised this person, the camera result comes back; otherwise it returns to \"Not checked in\" (\"Absent\" if the meeting has ended).",
 };
 
 export default en;

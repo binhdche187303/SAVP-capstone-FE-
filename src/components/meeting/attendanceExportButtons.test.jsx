@@ -81,3 +81,20 @@ test('bảng đối soát hiện diện: hiện đúng tình trạng của ngư�
     expect(rows).toHaveLength(101);
     expect(rows.find(r => r.name === 'Người 100')).toMatchObject({ status: 'Có mặt', minutes: 1, ratio: 0.5 });
 });
+
+test('đã điểm danh nhưng chưa có lượt camera nào: không ghi là Vắng mặt, không tính vào số người vắng', async () => {
+    getMeetingAttendance.mockResolvedValue({ success: true, data: { items: [
+        { userId: 'u1', attendanceStatus: 'present' }, { userId: 'u2', attendanceStatus: 'not_checked_in' },
+    ], meta: { page: 1, pageSize: 100, total: 2 } } });
+    getMeetingPresence.mockResolvedValue({ success: true, data: { participants: [
+        { userId: 'u1', fullName: 'Người điểm danh tay', durationMs: 0, presentRatio: 0, segmentCount: 0 },
+        { userId: 'u2', fullName: 'Người không đến', durationMs: 0, presentRatio: 0, segmentCount: 0 },
+    ] } });
+    wrap(<MeetingPresenceIVSS meetingId="m1" meetingStartTime="2026-12-01T01:00:00Z" meetingEndTime="2026-12-01T03:00:00Z" />);
+    const row = name => screen.getByText(name).closest('tr');
+    await screen.findByText('Đã điểm danh');
+    expect(row('Người điểm danh tay')).toHaveTextContent('Chưa có lượt camera');
+    expect(row('Người điểm danh tay')).not.toHaveTextContent('Vắng mặt');
+    expect(row('Người không đến')).toHaveTextContent('Vắng mặt');
+    expect(screen.getByText('Đăng ký nhưng vắng').parentElement.parentElement).toHaveTextContent('1 người');
+});

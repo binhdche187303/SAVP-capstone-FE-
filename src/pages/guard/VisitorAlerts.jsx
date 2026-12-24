@@ -24,6 +24,7 @@ import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import VisitDetailDrawer from '../../components/visitor/VisitDetailDrawer';
 import DemoDataBanner from '../../components/common/DemoDataBanner';
 import SimpleModal from '../../components/common/SimpleModal';
+import { floorLabel } from '../../utils/zoneGroups';
 
 const VISITOR_ALERT_TYPES = ['visitor_overstay', 'visitor_must_leave', 'visitor_zone_violation'];
 
@@ -344,7 +345,7 @@ const VisitorAlerts = () => {
                     <label htmlFor="visitor-alert-zone">Vị trí</label>
                     <FilterMultiSelect id="visitor-alert-zone" counts={zoneFilterCounts} value={criteria.zone_id} onChange={event => changeCriterion('zone_id', event.target.value)}>
                         <option value="">Toàn hệ thống</option>
-                        {zones.map(zone => <option key={zone.id} value={zone.id}>{[zone.name || zone.zoneName || zone.zone_name, zone.building, zone.floor ? (/^(tầng|tang)/i.test(String(zone.floor)) ? zone.floor : `Tầng ${zone.floor}`) : ''].filter(Boolean).join(' · ')}</option>)}
+                        {zones.map(zone => <option key={zone.id} value={zone.id}>{[zone.name || zone.zoneName || zone.zone_name, zone.building, zone.floor ? floorLabel(zone.floor) : ''].filter(Boolean).join(' · ')}</option>)}
                     </FilterMultiSelect>
                 </div>
                 <div className="security-alert-time-filters">

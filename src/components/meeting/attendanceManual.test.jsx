@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import MeetingAttendanceBoard from './MeetingAttendanceBoard';
-import { getMeetingAttendance, manualAttendanceCheckIn, updateAttendanceStatus } from '../../service/managerServices';
+import { getMeetingAttendance, invalidateAttendanceRecord, manualAttendanceCheckIn, updateAttendanceStatus } from '../../service/managerServices';
 
 jest.mock('../../service/managerServices', () => ({
     getMeetingAttendance: jest.fn(), updateAttendanceStatus: jest.fn(), invalidateAttendanceRecord: jest.fn(),
@@ -58,6 +58,35 @@ test('đã có bản ghi: sửa trạng thái như cũ', async () => {
     save(modal);
     await waitFor(() => expect(updateAttendanceStatus).toHaveBeenCalledWith('m', 'r1', { attendanceStatus: 'present' }));
     expect(manualAttendanceCheckIn).not.toHaveBeenCalled();
+});
+
+const cancel = async () => {
+    await open({ id: 'r1', attendanceStatus: 'present', checkInTime: start });
+    fireEvent.click(screen.getByTitle('Hủy hiệu lực check-in'));
+    const box = within((await screen.findByText('Hủy hiệu lực điểm danh?')).closest('div.bg-white'));
+    getMeetingAttendance.mockClear();
+    fireEvent.click(box.getByRole('button', { name: 'Đồng ý hủy' }));
+};
+
+test('hủy phần ghi tay, camera đã nhận ra: báo trở về kết quả của camera', async () => {
+    invalidateAttendanceRecord.mockResolvedValue({ success: true, data: { attendanceStatus: 'late' } });
+    await cancel();
+    expect(await screen.findByText('Đã bỏ phần ghi tay, trở về kết quả của camera.')).toBeInTheDocument();
+    expect(getMeetingAttendance).toHaveBeenCalled();
+});
+
+test('hủy hẳn: báo đã hủy', async () => {
+    invalidateAttendanceRecord.mockResolvedValue({ success: true, data: { attendanceStatus: 'invalidated' } });
+    await cancel();
+    expect(await screen.findByText('Đã hủy hiệu lực bản ghi điểm danh.')).toBeInTheDocument();
+});
+
+test('hủy lỗi (người khác vừa hủy): đóng hộp thoại, tải lại bảng và vẫn hiện lỗi', async () => {
+    invalidateAttendanceRecord.mockResolvedValue({ success: false, message: 'Kết quả điểm danh này đã được hủy trước đó.' });
+    await cancel();
+    await waitFor(() => expect(getMeetingAttendance).toHaveBeenCalled());
+    expect(await screen.findByText('Kết quả điểm danh này đã được hủy trước đó.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Hủy hiệu lực điểm danh?')).toBeNull());
 });
 
 test('không có bản ghi thì không có nút hủy hiệu lực', async () => {

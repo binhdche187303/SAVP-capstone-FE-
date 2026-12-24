@@ -6,7 +6,7 @@ import './RefreshButton.css';
 const STANDARD_AREAS = new Set(['system-admin', 'business-admin', 'manager', 'employee', 'guard', 'teacher', 'student']);
 const BUTTON_CLASS = 'inline-flex h-9 w-9 shrink-0 items-center justify-center text-slate-blue bg-cloud-mist/50 rounded-xl hover:bg-cloud-mist transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-blue focus-visible:ring-offset-2';
 
-const Button = ({ standard, inline = false, before, showTime = true, busy = false, disabled, legacyClassName, legacyStyle, children, title, type, onClick, ...props }) => {
+const Button = ({ standard, inline = false, before, showTime = true, busy = false, disabled, refreshedAt, legacyClassName, legacyStyle, children, title, type, onClick, ...props }) => {
     const [pending, setPending] = useState(false);
     const inFlight = useRef(false);
     const [lastRefresh, setLastRefresh] = useState(() => busy ? null : new Date());
@@ -16,6 +16,9 @@ const Button = ({ standard, inline = false, before, showTime = true, busy = fals
         if (standard && previousBusy.current && !busy) setLastRefresh(new Date());
         previousBusy.current = busy;
     }, [busy, standard]);
+
+    // Màn tự làm mới không bật `busy`: truyền giờ tải xong gần nhất qua `refreshedAt`.
+    useEffect(() => { if (refreshedAt) setLastRefresh(refreshedAt); }, [refreshedAt]);
 
     if (!standard) {
         const plain = <button {...props} type={type} title={title} onClick={onClick} disabled={disabled} className={legacyClassName} style={legacyStyle}>{children}</button>;

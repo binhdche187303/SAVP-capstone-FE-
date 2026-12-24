@@ -76,3 +76,9 @@ test('retains the previous time when a refresh reports failure', async () => {
     expect(screen.getByText('14:05', { selector: 'time' })).toBeInTheDocument();
     expect(screen.queryByText('14:08')).not.toBeInTheDocument();
 });
+
+test('màn hình tự làm mới lặng lẽ thì giờ làm mới chạy theo refreshedAt', () => {
+    const { container, rerender } = render(<RefreshButton onClick={jest.fn()} />);
+    rerender(<RefreshButton onClick={jest.fn()} refreshedAt={new Date('2026-12-24T03:05:00Z')} />);
+    expect(container.querySelector('time')).toHaveTextContent('10:05');
+});

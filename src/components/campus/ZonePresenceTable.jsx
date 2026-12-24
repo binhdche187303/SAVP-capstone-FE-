@@ -11,6 +11,7 @@ import DeviceStatusModal from './DeviceStatusModal';
 import { getCampusOverview, getPresenceByDepartment, getPresentPeopleByDepartment } from '../../service/campusService';
 import { displayDepartmentCode } from '../../utils/departmentCode';
 import { fmtCount } from '../../utils/campusKpi';
+import { floorLabel as zoneFloorLabel } from '../../utils/zoneGroups';
 
 // Bảng lưu lượng / hiện diện (2.12) — dùng chung cho dashboard System Admin & Business Admin.
 // - Theo khu vực:  GET /campus-dashboard/overview (tòa nhà → tầng → khu). Vạch đếm chỉ cho biết LƯỢT
@@ -31,12 +32,7 @@ const C = {
     shadow: 'rgba(71,103,136,0.04) 0px 4px 5px 0px, rgba(71,103,136,0.03) 0px 8px 15px 0px, rgba(71,103,136,0.08) 0px 30px 50px 0px',
 };
 
-const floorLabel = (value) => {
-    const floor = String(value ?? '').trim();
-    if (!floor) return 'Chưa gán tầng';
-    // Nguồn dữ liệu có thể trả số tầng hoặc tên đã có tiền tố.
-    return /^(?:tầng|tang|lầu|lau)(?:\s|$)/i.test(floor) ? floor : `Tầng ${floor}`;
-};
+const floorLabel = (value) => (String(value ?? '').trim() ? zoneFloorLabel(value) : 'Chưa gán tầng');
 
 const ZONE_TYPE_LABELS = {
     gate: 'Cổng ra vào',

@@ -21,6 +21,7 @@ import { downloadReport, currentUserName, fmtVN, toDate } from '../../utils/expo
 import ExportMenu from '../../components/report/ExportMenu';
 import toast from '../../utils/toast';
 import fetchAllPages from '../../utils/fetchAllPages';
+import { floorLabel } from '../../utils/zoneGroups';
 
 // UC-120 (2.6): lưu lượng người + heatmap khu vực công cộng.
 // Heatmap dạng ma trận khu × giờ trong ngày; vị trí GPS của khu vực xem ở trang Bản đồ khuôn viên.
@@ -375,7 +376,7 @@ const ZoneTrafficAnalytics = () => {
                     ['Khoảng thời gian', `${fmtVN(begin)}  →  ${fmtVN(end)}`],
                     ['Độ chi tiết dữ liệu', short ? 'Theo phút (xem diễn biến ngắn hạn)' : 'Theo giờ'],
                     ['Tòa nhà', building || 'Tất cả tòa nhà'],
-                    ['Tầng', floor ? `Tầng ${floor}` : 'Tất cả tầng'],
+                    ['Tầng', floor ? floorLabel(floor) : 'Tất cả tầng'],
                     ['Nhóm camera', groupName || 'Tất cả camera'],
                     { section: 'Kết quả tổng hợp' },
                     ['Số khu vực có dữ liệu', zones.length],
@@ -517,7 +518,7 @@ const ZoneTrafficAnalytics = () => {
                     <label className="block text-[10px] font-bold text-slate-blue uppercase">Tầng</label>
                     <FilterMultiSelect value={floor} onChange={(e) => setFloor(e.target.value)} className={inputCls}>
                         <option value="">Tất cả tầng</option>
-                        {floorOptions.map((f) => <option key={f} value={f}>Tầng {f}</option>)}
+                        {floorOptions.map((f) => <option key={f} value={f}>{floorLabel(f)}</option>)}
                     </FilterMultiSelect>
                 </div>
                 <div className="camai-filter-field space-y-1">
@@ -577,7 +578,7 @@ const ZoneTrafficAnalytics = () => {
                                             {z.zoneName}
                                             {(z.building || z.floor) && (
                                                 <span data-ui-text="secondary" className="block text-[10px] font-medium text-slate-400">
-                                                    {[z.building, z.floor && `Tầng ${z.floor}`].filter(Boolean).join(' · ')}
+                                                    {[z.building, z.floor && floorLabel(z.floor)].filter(Boolean).join(' · ')}
                                                 </span>
                                             )}
                                         </td>

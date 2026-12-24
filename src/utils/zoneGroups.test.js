@@ -1,4 +1,4 @@
-import { groupZones } from './zoneGroups';
+import { floorLabel, groupZones } from './zoneGroups';
 
 test('gom khu vực theo tòa nhà → tầng, khu thiếu vị trí xếp cuối', () => {
     const groups = groupZones([
@@ -15,6 +15,13 @@ test('gom khu vực theo tòa nhà → tầng, khu thiếu vị trí xếp cuố
     expect(g.floors[0].zones.map(z => z.zone_name)).toEqual(['Phòng IT', 'Thang máy']);
     expect(groups[0].floors[0].label).toBe('Chưa có tầng');
     expect(groups[2].floors[0].label).toBe('Tầng 2');
+});
+
+test('nhãn tầng: chỉ thêm chữ "Tầng" cho mã tầng, tên như "Thang máy" giữ nguyên', () => {
+    expect(['1', 'G', 'B1', 'Hầm', '1 và 2'].map(floorLabel)).toEqual(['Tầng 1', 'Tầng G', 'Tầng B1', 'Tầng Hầm', 'Tầng 1 và 2']);
+    expect(['Thang máy', ' Sân thượng ', 'Tầng 3', 'Lầu 2'].map(floorLabel)).toEqual(['Thang máy', 'Sân thượng', 'Tầng 3', 'Lầu 2']);
+    expect(floorLabel(3)).toBe('Tầng 3');
+    expect(floorLabel(null)).toBe('Chưa có tầng');
 });
 
 test('gợi ý tòa nhà/tầng: không trùng, sắp theo số, tầng lọc theo tòa nhà đang nhập', () => {

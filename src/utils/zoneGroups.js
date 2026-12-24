@@ -1,7 +1,15 @@
 /** Gom khu vực theo Tòa nhà → Tầng (hàng trăm khu vẫn dễ tìm). */
 const NO_BUILDING = 'Chưa có tòa nhà';
 const NO_FLOOR = 'Chưa có tầng';
-const floorLabel = (f) => (!f ? NO_FLOOR : /^t[ầa]ng\b/i.test(f) ? f : `Tầng ${f}`);
+/**
+ * Nhãn tầng để hiển thị: mã tầng ("1", "G", "Hầm") thêm chữ "Tầng"; tên nhiều chữ như
+ * "Thang máy", "Sân thượng" hoặc đã có "Tầng"/"Lầu" thì giữ nguyên.
+ */
+export const floorLabel = (f) => {
+    const floor = String(f ?? '').trim();
+    if (!floor) return NO_FLOOR;
+    return /^\S+$|^\d/.test(floor) ? `Tầng ${floor}` : floor;
+};
 /** Nhãn "Tòa › Tầng › Khu vực" cho một sự kiện — bỏ phần trống (không hiện "Chưa có tầng"). */
 export const zonePathLabel = ({ building, floor, zoneName } = {}) =>
     [building, floor ? floorLabel(floor) : null, zoneName].filter(Boolean).join(' › ');

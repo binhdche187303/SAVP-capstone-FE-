@@ -204,13 +204,18 @@ const MeetingAttendanceBoard = ({ roomName, meetingId }) => {
         try {
             const res = await invalidateAttendanceRecord(meetingId, invalidateRecord.id, { reason: 'Hủy hiệu lực bởi Quản trị viên/Chủ trì' });
             if (res?.success) {
-                setSuccessMsg('Đã hủy hiệu lực bản ghi điểm danh.');
+                setSuccessMsg(res.data?.attendanceStatus === 'invalidated'
+                    ? 'Đã hủy hiệu lực bản ghi điểm danh.'
+                    : 'Đã bỏ phần ghi tay, trở về kết quả của camera.');
                 setInvalidateRecord(null);
                 fetchAttendance();
             } else {
                 throw new Error(res?.message || 'Không thể hủy hiệu lực bản ghi.');
             }
         } catch (err) {
+            // Bản ghi có thể vừa bị người khác hủy: tải lại bảng rồi mới báo lỗi (tải lại sẽ xóa lỗi cũ).
+            setInvalidateRecord(null);
+            await fetchAttendance();
             setError(err.message || 'Có lỗi xảy ra khi hủy hiệu lực.');
         } finally {
             setIsSaving(false);
@@ -698,7 +703,7 @@ const MeetingAttendanceBoard = ({ roomName, meetingId }) => {
                                     <div>
                                         <h3 className="text-sm font-bold text-midnight-indigo">Hủy hiệu lực điểm danh?</h3>
                                         <p className="text-xs text-slate-blue mt-1.5 leading-relaxed">
-                                            Bạn có chắc chắn muốn hủy kết quả check-in của <span className="font-bold text-midnight-indigo">{invalidateRecord.fullName}</span>? Người này sẽ được đánh dấu lại thành "Chưa điểm danh".
+                                            Bạn có chắc chắn muốn hủy kết quả check-in của <span className="font-bold text-midnight-indigo">{invalidateRecord.fullName}</span>? Nếu đây là kết quả ghi tay mà camera đã nhận ra người này thì trở về kết quả của camera; còn lại trở về "Chưa điểm danh" (họp đã kết thúc thì là "Vắng mặt").
                                         </p>
                                     </div>
                                 </div>

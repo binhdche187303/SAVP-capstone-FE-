@@ -13,7 +13,7 @@ import PaginationFooter, { PaginationRegion } from '../../components/common/Pagi
 import RefreshButton from '../../components/common/RefreshButton';
 import { Car, Download, Search, X, Mail, Phone, Briefcase,  LogIn, LogOut, CheckCircle2, AlertTriangle, Filter, Repeat, ShieldAlert } from 'lucide-react';
 import toast from '../../utils/toast';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import 'react-datepicker/dist/react-datepicker.css';
 
@@ -36,7 +36,7 @@ import UserAvatar from '../../components/common/UserAvatar';
 
 import { getZones } from '../../service/sysAdminServices';
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
-import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
+import { usePolling } from '../../hooks/usePolling';
 import fetchAllPages from '../../utils/fetchAllPages';
 
 const ANPR_HISTORY_REFRESH_MS = 5000;
@@ -58,6 +58,12 @@ const getPlateColorLabel = (value) => {
     return PLATE_COLOR_LABELS[key] || value;
 };
 
+/** Số cạnh ô "Loại phương tiện": gộp hai mã xe máy, cùng cách với bộ lọc ở trên. */
+const vehicleTypeCountsOf = (counts) => counts && {
+    ...counts,
+    motorbike: (counts.motorbike || 0) + (counts.motorcycle || 0),
+};
+
 const getVehicleTypeLabel = (type) => {
     const normalized = String(type || '').toUpperCase();
     if (normalized === 'CAR') return 'Ô tô';
@@ -75,6 +81,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     const [activeTab, setActiveTab] = useState('history'); // 'history', 'unknown'
     useEffect(() => { if (guardMode) setActiveTab(guardUnknown ? 'unknown' : 'history'); }, [guardMode, guardUnknown]);
     const [loading, setLoading] = useState(false);
+    const [refreshedAt, setRefreshedAt] = useState(null);
     const [isExportOpen, setIsExportOpen] = useState(false);
 
     // Snapshot Modal
@@ -92,7 +99,9 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     const [historyList, setHistoryList] = useState([]);
     const [historyTotal, setHistoryTotal] = useState(0);
     const [filterMatchState, setFilterMatchState] = useState('ALL');
-    const [recognitionCounts, setRecognitionCounts] = useState({ ALL: null, matched: null, unmatched: null });
+    // Số lượt cạnh từng lựa chọn (mỗi ô đếm theo các bộ lọc khác), máy chủ trả kèm danh sách.
+    const [historyFacets, setHistoryFacets] = useState(null);
+    const recognitionCount = (state) => (historyFacets?.matchState ? historyFacets.matchState[state] ?? 0 : null);
     const selectRecognitionFilter = value => {
         setFilterMatchState(value);
         setHistoryPage(1);
@@ -187,37 +196,14 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     }, [filterMatchState, filterCamera, filterZone, filterVehicleType, debouncedSearch, startDate, endDate, preciseRange]);
     useEffect(() => { setPreciseRange(null); }, [startDate, endDate]);
 
-    // Số đếm cạnh lựa chọn của các ô lọc tab "Lịch sử quét" (mỗi ô đếm theo các bộ lọc khác).
-    const historyFilters = useMemo(() => ({
-        matchState: filterMatchState === 'ALL' ? '' : filterMatchState,
-        cameraName: filterCamera,
-        zoneId: filterZone,
-        vehicleType: filterVehicleType,
-        search: debouncedSearch,
-        from: rangeFrom,
-        to: rangeTo,
-    }), [filterMatchState, filterCamera, filterZone, filterVehicleType, debouncedSearch, rangeFrom, rangeTo]);
-    const fetchHistoryCount = useCallback((f) => getAdminVehicleHistory({
-        page: 1,
-        limit: 1,
-        ...(f.matchState ? { matchState: f.matchState } : {}),
-        ...(f.cameraName ? { cameraName: f.cameraName } : {}),
-        ...(f.zoneId ? { zoneId: f.zoneId } : {}),
-        ...(f.vehicleType ? { vehicleType: expandVehicleType(f.vehicleType) } : {}),
-        ...(f.search ? { q: f.search } : {}),
-        ...(f.from ? { from: f.from } : {}),
-        ...(f.to ? { to: f.to } : {}),
-    }).then(totalOf), []);
-    const historyCountsOn = activeTab === 'history';
-    const matchStateCounts = useFacetCounts(historyFilters, 'matchState', ['matched', 'unmatched'], fetchHistoryCount, { enabled: historyCountsOn });
-    const cameraCounts = useFacetCounts(historyFilters, 'cameraName', cameraOptions.map((c) => c.deviceName || c.device_name).filter(Boolean), fetchHistoryCount, { enabled: historyCountsOn });
-    const zoneCounts = useFacetCounts(historyFilters, 'zoneId', zoneOptions.map((z) => z.id), fetchHistoryCount, { enabled: historyCountsOn });
-    const vehicleTypeCounts = useFacetCounts(historyFilters, 'vehicleType', ['car', 'motorbike', 'truck', 'bus'], fetchHistoryCount, { enabled: historyCountsOn });
-
     // Lọc ngay trên lịch sử đang hiển thị trong lúc chờ BE trả kết quả cho từ khoá mới.
     const visibleHistory = useInstantFilter(historyList, searchKeyword, searchKeyword !== debouncedSearch || loading);
 
+    // Bộ lọc đổi trong lúc chờ thì bỏ kết quả cũ. silent = tự làm mới: không hiện "đang tải", lỗi thì giữ số đang có.
+    const historyRequest = useRef(0);
     const fetchHistory = async (silent = false) => {
+        const request = silent ? historyRequest.current : ++historyRequest.current;
+        const stale = () => request !== historyRequest.current;
         if (!silent) setLoading(true);
         try {
             const params = {
@@ -235,35 +221,22 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
             }
             if (rangeFrom) params.from = rangeFrom;
             if (rangeTo) params.to = rangeTo;
-            // Cards count all matching records across pages, keeping the other filters.
-            const summaryStates = ['ALL', 'matched', 'unmatched'].filter(state => state !== filterMatchState);
-            const summaryParams = { ...params, page: 1, limit: 1 };
-            delete summaryParams.matchState;
-            const [res, ...summaries] = await Promise.all([
-                getAdminVehicleHistory(params),
-                ...summaryStates.map(state => getAdminVehicleHistory({
-                    ...summaryParams,
-                    ...(state === 'ALL' ? {} : { matchState: state }),
-                })),
-            ]);
+            const res = await getAdminVehicleHistory(params);
+            if (stale()) return;
             if (res?.success) {
                 setHistoryList(res.data);
+                setRefreshedAt(new Date());
                 setHistoryTotal(res.meta?.total || 0);
-                setRecognitionCounts(previous => {
-                    const next = { ...previous, [filterMatchState]: res.meta?.total ?? 0 };
-                    summaryStates.forEach((state, index) => {
-                        next[state] = summaries[index]?.success ? summaries[index].meta?.total ?? 0 : null;
-                    });
-                    return next;
-                });
-            } else {
+                setHistoryFacets(res.meta?.facets || null);
+            } else if (!silent) {
                 setHistoryList([]);
                 setHistoryTotal(0);
             }
         } catch (err) {
             console.error('Error fetching history:', err);
+        } finally {
+            if (!silent && !stale()) setLoading(false);
         }
-        if (!silent) setLoading(false);
     };
 
     const refreshHistory = async () => {
@@ -339,8 +312,11 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     };
     const hasUnknownFilters = !!(unknownSearch.trim() || unknownDirection || unknownFlag || unknownView || unknownFrom || unknownTo);
 
-    const fetchUnknown = async () => {
-        setLoading(true);
+    const unknownRequest = useRef(0);
+    const fetchUnknown = async (silent = false) => {
+        const request = silent ? unknownRequest.current : ++unknownRequest.current;
+        const stale = () => request !== unknownRequest.current;
+        if (!silent) setLoading(true);
         try {
             const res = await getUnknownVehicles({
                 page: unknownPage,
@@ -352,12 +328,14 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                 from: unknownFrom ? `${unknownFrom}T00:00:00+07:00` : undefined,
                 to: unknownTo ? `${unknownTo}T23:59:59+07:00` : undefined,
             });
+            if (stale()) return;
             if (res?.success) {
                 setUnknownList(res.data);
+                setRefreshedAt(new Date());
                 setUnknownTotal(res.meta?.total || 0);
                 setUnknownStats(res.stats || null);
                 setUnknownFacets(res.facets || null);
-            } else {
+            } else if (!silent) {
                 setUnknownList([]);
                 setUnknownTotal(0);
                 setUnknownStats(null);
@@ -365,15 +343,16 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
             }
         } catch (err) {
             console.error(err);
+        } finally {
+            if (!silent && !stale()) setLoading(false);
         }
-        setLoading(false);
     };
 
     // ============================================
     // EFFECTS
     // ============================================
     useEffect(() => {
-        if (activeTab === 'history') fetchHistory(true);
+        if (activeTab === 'history') fetchHistory();
     }, [guardMode, activeTab, filterMatchState, filterCamera, filterZone, filterVehicleType, debouncedSearch, startDate, endDate, preciseRange, historyPage, itemsPerPage]);
 
     useEffect(() => {
@@ -383,48 +362,23 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     // Lọc ngay khi gõ biển số, trong lúc chờ BE trả kết quả.
     const visibleUnknown = useInstantFilter(unknownList, unknownSearch, unknownSearch !== debouncedUnknownSearch || loading);
 
-    useEffect(() => {
-        // Auto-refresh logic for Dashboard (history/unknown)
-        let interval;
-        if (activeTab === 'history' || activeTab === 'unknown') {
-            interval = setInterval(() => {
-                if (document.hidden) return;
-                if (activeTab === 'history') fetchHistory();
-                if ((!guardMode || guardUnknown) && activeTab === 'unknown') fetchUnknown();
-            }, ANPR_HISTORY_REFRESH_MS);
-        }
-        return () => clearInterval(interval);
-    }, [
-        guardMode,
-        activeTab,
-        filterMatchState,
-        filterCamera,
-        filterZone,
-        filterVehicleType,
-        debouncedSearch,
-        startDate,
-        endDate,
-        historyPage,
-        unknownPage,
-        itemsPerPage,
-        debouncedUnknownSearch,
-        unknownDirection,
-        unknownFlag,
-        unknownView,
-        unknownFrom,
-        unknownTo,
-    ]);
+    const unknownTabOn = (!guardMode || guardUnknown) && activeTab === 'unknown';
+    usePolling(
+        () => (activeTab === 'history' ? fetchHistory(true) : fetchUnknown(true)),
+        ANPR_HISTORY_REFRESH_MS,
+        activeTab === 'history' || unknownTabOn,
+    );
 
     const recognitionCards = (
         <StatisticGrid columns={3} aria-label="Thống kê lượt xe">
             <StatisticCard label="Tất cả lượt xe" aria-label="Tất cả lượt xe" icon={Car} tone="blue"
-                value={recognitionCounts.ALL} selected={filterMatchState === 'ALL'}
+                value={recognitionCount('')} selected={filterMatchState === 'ALL'}
                 onClick={() => selectRecognitionFilter('ALL')} />
             <StatisticCard label="Khớp dữ liệu" aria-label="Khớp dữ liệu" icon={CheckCircle2} tone="success"
-                value={recognitionCounts.matched} selected={filterMatchState === 'matched'}
+                value={recognitionCount('matched')} selected={filterMatchState === 'matched'}
                 onClick={() => selectRecognitionFilter(filterMatchState === 'matched' ? 'ALL' : 'matched')} />
             <StatisticCard label="Biển lạ" aria-label="Biển lạ" icon={AlertTriangle} tone="danger"
-                value={recognitionCounts.unmatched} selected={filterMatchState === 'unmatched'}
+                value={recognitionCount('unmatched')} selected={filterMatchState === 'unmatched'}
                 onClick={() => selectRecognitionFilter(filterMatchState === 'unmatched' ? 'ALL' : 'unmatched')} />
         </StatisticGrid>
     );
@@ -489,6 +443,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                                     onClick={refreshHistory}
                                     disabled={loading}
                                     busy={loading}
+                                    refreshedAt={refreshedAt}
                                 />
                             </ReportActions>
                         </div>
@@ -512,7 +467,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                             </div></FilterField>
 
                             {/* Match state */}
-                            <FilterField label="Kết quả nhận diện"><FilterMultiSelect singleSelect counts={matchStateCounts}
+                            <FilterField label="Kết quả nhận diện"><FilterMultiSelect singleSelect counts={historyFacets?.matchState}
                                 value={filterMatchState}
                                 onChange={(e) => selectRecognitionFilter(e.target.value)}
                                 className="px-3 py-2.5 rounded-xl border border-platinum-tint text-sm font-semibold text-midnight-indigo focus:border-action-blue focus:ring-2 focus:ring-action-blue/20 outline-none bg-white transition-all"
@@ -522,7 +477,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                                 <option value="unmatched">Biển lạ</option>
                             </FilterMultiSelect></FilterField>
 
-                            <FilterField label="Camera"><FilterMultiSelect counts={cameraCounts}
+                            <FilterField label="Camera"><FilterMultiSelect counts={historyFacets?.cameraName}
                                 value={filterCamera}
                                 onChange={(e) => setFilterCamera(e.target.value)}
                                 className="px-3 py-2.5 rounded-xl border border-platinum-tint text-sm font-semibold text-midnight-indigo bg-white outline-none"
@@ -534,7 +489,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                                 })}
                             </FilterMultiSelect></FilterField>
 
-                            <FilterField label="Khu vực"><FilterMultiSelect counts={zoneCounts}
+                            <FilterField label="Khu vực"><FilterMultiSelect counts={historyFacets?.zoneId}
                                 value={filterZone}
                                 onChange={(e) => setFilterZone(e.target.value)}
                                 className="px-3 py-2.5 rounded-xl border border-platinum-tint text-sm font-semibold text-midnight-indigo bg-white outline-none"
@@ -545,7 +500,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                                 ))}
                             </FilterMultiSelect></FilterField>
 
-                            <FilterField label="Loại phương tiện"><FilterMultiSelect counts={vehicleTypeCounts}
+                            <FilterField label="Loại phương tiện"><FilterMultiSelect counts={vehicleTypeCountsOf(historyFacets?.vehicleType)}
                                 value={filterVehicleType}
                                 onChange={(e) => setFilterVehicleType(e.target.value)}
                                 className="px-3 py-2.5 rounded-xl border border-platinum-tint text-sm font-semibold text-midnight-indigo bg-white outline-none"
@@ -754,7 +709,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
                             <h2 className="text-lg font-bold text-midnight-indigo">Danh sách biển số lạ</h2>
                             <p className="text-xs text-slate-blue mt-1">Những phương tiện đi qua camera nhưng không khớp với bất kỳ đăng ký nào trong hệ thống.</p>
                         </div>
-                        <RefreshButton onClick={() => fetchUnknown()} disabled={loading} busy={loading} />
+                        <RefreshButton onClick={() => fetchUnknown()} disabled={loading} busy={loading} refreshedAt={refreshedAt} />
                     </div>
 
                     {/* Thẻ số liệu theo bộ lọc hiện tại; thẻ danh sách kiểm soát bấm để lọc nhanh */}

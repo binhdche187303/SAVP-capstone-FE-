@@ -1,7 +1,6 @@
 import LoadingState from '../../components/common/LoadingState';
-import { clientFacetCounts } from '../../hooks/useFilterCounts';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
-import { matchesFilter, filterValues } from '../../utils/filterSelection';
+import { filterValues } from '../../utils/filterSelection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import StatisticGrid from '../../components/common/StatisticGrid';
 import ReportActions from '../../components/common/ReportActions';
@@ -10,7 +9,7 @@ import FilterBar from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
 import { AlertTriangle, ArrowUpDown, Briefcase, Building, Calendar, Clock, DoorOpen, Eye, Filter, Camera, LogIn, LogOut, Mail, Phone, Route, Search, ShieldAlert, ShieldCheck, ShieldQuestion, Users, X, ChevronDown } from 'lucide-react';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -25,11 +24,11 @@ import {
     getRoomBookings,
     getUserById,
 } from '../../service/sysAdminServices';
-import { getUsers } from '../../service/employeeServices';
 import { downloadReport, currentUserName, fmtVN, toDate } from '../../utils/exportExcel';
 import ExportMenu from '../../components/report/ExportMenu';
 import toast from '../../utils/toast';
 import { matchesSearch, useDebouncedValue, useHoldPageHeight, useStablePending } from '../../hooks/useInstantSearch';
+import { usePolling } from '../../hooks/usePolling';
 import fetchAllPages from '../../utils/fetchAllPages';
 
 // ─── constants ──────────────────────────────────────────────────────────────
@@ -37,6 +36,11 @@ import fetchAllPages from '../../utils/fetchAllPages';
 
 // Các lượt cùng phòng + cùng hướng cách nhau ≤ 3s = camera bắt được nhiều người trong cùng khung hình.
 const GROUP_WINDOW_MS = 3000;
+
+const REFRESH_MS = 3000;
+// Xuất báo cáo: tải theo từng khối lớn, vài khối một lúc để không chiếm hết máy chủ.
+const EXPORT_CHUNK = 1000;
+const EXPORT_PARALLEL = 3;
 
 // Họp 20/10: mọi log camera phải nói rõ camera nào / khu vực nào / nhóm nào.
 const cameraLabel = (ev) => ev.deviceName || ev.deviceCode || null;
@@ -159,6 +163,7 @@ const RoomAccessLogs = () => {
     const [roomsError, setRoomsError] = useState(null);
     const [meetingsError, setMeetingsError] = useState(null);
     const [logsData, setLogsData]         = useState(null);
+    const [refreshedAt, setRefreshedAt]   = useState(null);
 
     const [searchInput, setSearchInput]       = useState('');
     const debouncedSearch = useDebouncedValue(searchInput).trim();
@@ -176,7 +181,6 @@ const RoomAccessLogs = () => {
     const [userDetailLoading, setUserDetailLoading] = useState(false);
     const [isUserModalOpen, setIsUserModalOpen]   = useState(false);
 
-    const [usersMap, setUsersMap] = useState({});
     const [collapsedGroups, setCollapsedGroups] = useState({});
 
     // auto-update date when page becomes visible again (e.g. left open overnight)
@@ -221,10 +225,6 @@ const RoomAccessLogs = () => {
 
     useEffect(() => {
         fetchRoomsList();
-        getUsers({ limit: 1000 }).then(res => {
-            const users = Array.isArray(res?.data) ? res.data : res?.data?.items || [];
-            setUsersMap(Object.fromEntries(users.map(user => [user.id, user])));
-        }).catch(() => setUsersMap({}));
     }, [fetchRoomsList]);
 
     const fetchMeetings = useCallback(async () => {
@@ -245,69 +245,77 @@ const RoomAccessLogs = () => {
 
     useEffect(() => { fetchMeetings(); }, [fetchMeetings]);
 
-    // fetch access logs
+    // Chọn tất cả phòng → không truyền mảng roomIds dài lên URL (tương đương xem tất cả phòng).
+    const effectiveRoomId =
+        Array.isArray(selectedRoomId) && rooms.length > 0 && selectedRoomId.length >= rooms.length
+            ? ''
+            : selectedRoomId;
+    const logFilters = useMemo(() => ({
+        search: debouncedSearch || undefined,
+        meetingId: selectedMeetingId || undefined,
+        direction: filterValues(directionFilter).length ? directionFilter : undefined,
+        status: filterValues(statusFilter).length ? statusFilter : undefined,
+    }), [debouncedSearch, selectedMeetingId, directionFilter, statusFilter]);
+
+    // Máy chủ lọc, đếm và chia trang; màn hình chỉ tải đúng trang đang xem.
+    // Bộ lọc đổi trong lúc chờ thì bỏ kết quả cũ. silent = tự làm mới: lỗi thì giữ dữ liệu đang có.
+    const lastRequest = useRef(0);
     const fetchLogs = useCallback(async (silent = false) => {
+        const request = silent ? lastRequest.current : ++lastRequest.current;
+        const stale = () => request !== lastRequest.current;
         if (!silent) setLogsLoading(true);
-        setError(null);
-        // Chọn tất cả phòng → không truyền mảng roomIds dài lên URL (tương đương xem tất cả phòng).
-        const effectiveRoomId =
-            Array.isArray(selectedRoomId) && rooms.length > 0 && selectedRoomId.length >= rooms.length
-                ? ''
-                : selectedRoomId;
-        const reqOpts = silent ? { skipToast: true } : undefined;
         try {
-            const firstRes = await getRoomAccessLog(effectiveRoomId, selectedDate, {
-                page: 1, limit: 100,
-                search: debouncedSearch || undefined,
-                meetingId: selectedMeetingId || undefined,
-            }, reqOpts);
-            if (firstRes?.success && firstRes.data) {
-                let allEvents = [...(firstRes.data.events || [])];
-                const meta = firstRes.data;
-                const pagination = meta.pagination || {};
-                const totalItems = pagination.total ?? pagination.totalItems ?? pagination.totalEvents ?? meta.totalEvents ?? allEvents.length;
-                const backendTotalPages = pagination.totalPages ?? Math.max(1, Math.ceil(totalItems / 100));
-                if (backendTotalPages > 1) {
-                    const results = await Promise.all(
-                        Array.from({ length: backendTotalPages - 1 }, (_, i) =>
-                            getRoomAccessLog(effectiveRoomId, selectedDate, {
-                                page: i + 2, limit: 100,
-                                search: debouncedSearch || undefined,
-                                meetingId: selectedMeetingId || undefined,
-                            }, reqOpts).catch(() => null)
-                        )
-                    );
-                    results.forEach(r => { if (!r?.success || !Array.isArray(r.data?.events)) throw new Error('Chưa tải đủ nhật ký. Vui lòng thử lại.'); allEvents = [...allEvents, ...r.data.events]; });
-                }
-                setLogsData({ ...meta, events: allEvents, totalEvents: allEvents.length, pagination: { ...pagination, total: allEvents.length } });
-            } else throw new Error(firstRes?.message || 'Không thể tải nhật ký ra/vào.');
+            const res = await getRoomAccessLog(effectiveRoomId, selectedDate, {
+                ...logFilters, page: currentPage, limit: LOGS_PER_PAGE, sortOrder, grouped: true,
+            }, silent ? { skipToast: true } : undefined);
+            if (stale()) return;
+            if (!res?.success || !res.data) throw new Error(res?.message || 'Không thể tải nhật ký ra/vào.');
+            setError(null);
+            setLogsData(res.data);
+            setRefreshedAt(new Date());
+            const lastPage = Math.max(1, res.data.pagination?.totalPages ?? 1);
+            if (currentPage > lastPage) setCurrentPage(lastPage);
         } catch (err) {
+            if (silent || stale()) return;
             setLogsData(null);
             setError(err?.message || 'Không tải được nhật ký ra/vào phòng.');
-        } finally { if (!silent) setLogsLoading(false); }
-    }, [selectedRoomId, rooms.length, selectedDate, debouncedSearch, selectedMeetingId]);
+        } finally { if (!silent && !stale()) setLogsLoading(false); }
+    }, [effectiveRoomId, selectedDate, logFilters, currentPage, LOGS_PER_PAGE, sortOrder]);
 
     useEffect(() => { fetchLogs(); }, [fetchLogs]);
 
-    // silent polling 1s
-    useEffect(() => {
-        const id = setInterval(() => fetchLogs(true), 1000);
-        return () => clearInterval(id);
-    }, [fetchLogs]);
+    // Chỉ ngày hôm nay mới có lượt mới.
+    usePolling(() => fetchLogs(true), REFRESH_MS, selectedDate === getTodayVNString());
+
+    /** Mọi lượt đang lọc, cũ nhất trước (lượt mới phát sinh trong lúc tải nằm ở cuối nên không lệch trang). */
+    const loadAllForExport = async () => {
+        const load = async (page) => {
+            const res = await getRoomAccessLog(effectiveRoomId, selectedDate, { ...logFilters, page, limit: EXPORT_CHUNK, sortOrder: 'asc' });
+            if (!res?.success || !Array.isArray(res.data?.events)) throw new Error('Chưa tải đủ nhật ký. Vui lòng thử lại.');
+            return res.data;
+        };
+        const first = await load(1);
+        const all = [...first.events];
+        const pages = first.pagination?.totalPages ?? 1;
+        for (let from = 2; from <= pages; from += EXPORT_PARALLEL) {
+            const batch = Array.from({ length: Math.min(EXPORT_PARALLEL, pages - from + 1) }, (_, i) => load(from + i));
+            (await Promise.all(batch)).forEach(data => all.push(...data.events));
+        }
+        return all;
+    };
 
     // user modal
     const handleUserClick = useCallback(async (ev) => {
         if (!ev.userId) return;
-        const base = usersMap[ev.userId] || { fullName: ev.fullName, id: ev.userId };
         const ts = getEventTs(ev);
-        setSelectedUser({ ...base, id: base.id || ev.userId, journeyDate: ts ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(ts)) : null }); setUserDetail(null); setIsUserModalOpen(true); setUserDetailLoading(true);
+        setSelectedUser({ ...ev.user, fullName: ev.fullName, id: ev.userId, journeyDate: ts ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(ts)) : null }); setUserDetail(null); setIsUserModalOpen(true); setUserDetailLoading(true);
         try {
             if (!isUuid(ev.userId)) return;
             const res = await getUserById(ev.userId);
             if (res?.success && res.data) setUserDetail(res.data);
         } catch (_) {}
         finally { setUserDetailLoading(false); }
-    }, [usersMap]);
+    }, []);
 
     const closeUserModal = () => { setIsUserModalOpen(false); setSelectedUser(null); setUserDetail(null); };
 
@@ -322,9 +330,7 @@ const RoomAccessLogs = () => {
     );
 
     const events        = logsData?.events || [];
-    const matchedCount  = events.filter(ev => getIdentityStatus(ev) === 'matched').length;
-    const unmatchedCount = events.filter(ev => getIdentityStatus(ev) === 'unmatched').length;
-    const strangerCount = events.filter(ev => getIdentityStatus(ev) === 'stranger').length;
+    const { matched: matchedCount = 0, unmatched: unmatchedCount = 0, stranger: strangerCount = 0 } = logsData?.statusCounts || {};
     const selectedStatuses = filterValues(statusFilter);
     const isStatusCardSelected = status => selectedStatuses.length === 1 && selectedStatuses[0] === status;
     const selectStatusCard = status => {
@@ -335,47 +341,29 @@ const RoomAccessLogs = () => {
     // Lọc ngay theo từ khoá đang gõ trong lúc chờ BE trả kết quả cho từ khoá mới.
     // Không có dòng nào khớp tại chỗ thì giữ nguyên danh sách tới khi BE trả kết quả.
     const searchPending = searchWaiting && events.some(ev => matchesSearch(ev, searchInput));
-    // Số đếm cạnh lựa chọn ô Hướng / Trạng thái (đếm tại chỗ, mỗi ô theo các bộ lọc khác).
-    const eventFilterCounts = clientFacetCounts(
-        events.filter(ev => !searchPending || matchesSearch(ev, searchInput)),
-        {
-            direction: { selected: directionFilter, get: ev => ev.direction },
-            status: { selected: statusFilter, get: ev => getIdentityStatus(ev) },
-        },
-    );
-    const filteredEvents = events.filter(ev =>
-        (!searchPending || matchesSearch(ev, searchInput)) &&
-        (matchesFilter(directionFilter, ev.direction)) &&
-        (matchesFilter(statusFilter, getIdentityStatus(ev)))
-    );
-
-    const allSorted = [...filteredEvents].sort((a, b) =>
-        sortOrder === 'desc' ? getEventTs(b) - getEventTs(a) : getEventTs(a) - getEventTs(b)
-    );
+    const visibleEvents = searchPending ? events.filter(ev => matchesSearch(ev, searchInput)) : events;
 
     // Phân trang theo nhóm (1 nhóm nhiều người = 1 dòng) để nhóm không bị cắt giữa 2 trang.
-    const allGroups   = groupSimultaneous(allSorted);
-    const multiGroupCount = allGroups.filter(g => g.events.length > 1).length;
-    const totalItems  = allSorted.length;
-    const totalGroups = allGroups.length;
+    const pageGroups  = groupSimultaneous(visibleEvents);
+    const multiGroupCount = logsData?.multiPersonGroups ?? 0;
+    const totalItems  = logsData?.filteredEvents ?? 0;
+    const totalGroups = logsData?.pagination?.total ?? 0;
     const totalPages  = Math.max(1, Math.ceil(totalGroups / LOGS_PER_PAGE));
-
-
-    const pageGroups  = allGroups.slice((currentPage - 1) * LOGS_PER_PAGE, currentPage * LOGS_PER_PAGE);
     const toggleGroup = (key) => setCollapsedGroups(prev => ({ ...prev, [key]: !prev[key] }));
 
     const showRoomColumn = !selectedRoomId || Array.isArray(selectedRoomId);
     // HGVision không trả độ giống khuôn mặt ⇒ không có dữ liệu thì ẩn cả cột.
-    const showConfidence = allSorted.some(ev => (ev.similarity ?? ev.reliability ?? ev.confidence) != null);
+    const showConfidence = !!logsData?.hasSimilarity;
 
     // Xuất đúng những gì đang lọc (ngày/phòng/hướng/trạng thái/cuộc họp/tìm kiếm), kèm tổng hợp theo người.
     const handleExport = async (format, extra = {}) => {
-        if (allSorted.length === 0) {
+        if (totalItems === 0) {
             toast.error('Chưa có dữ liệu để xuất.');
             return;
         }
         setBusyFormat(format);
         try {
+            const chrono = await loadAllForExport();
             const roomName = logsData?.roomName || getSelectedRoomInfo(rooms, selectedRoomId)?.name || 'Tất cả phòng';
             const statusLabel = { matched: 'Đã nhận diện', unmatched: 'Chưa khớp lịch/vị trí', stranger: 'Người lạ' };
             const dirLabel = (d) => (d === 'enter' ? 'Vào' : d === 'leave' ? 'Ra' : d || '');
@@ -394,8 +382,6 @@ const RoomAccessLogs = () => {
                 return Math.round((raw <= 1 ? raw * 100 : raw));
             };
             const tsOf = (ev) => toDate(ev.eventTime || ev.timestamp);
-            // Thứ tự thời gian tăng dần cho sheet chi tiết & tính lần vào đầu/ra cuối.
-            const chrono = [...allSorted].sort((x, y) => getEventTs(x) - getEventTs(y));
 
             const detail = chrono.map((ev, i) => ({
                 stt: i + 1,
@@ -457,7 +443,7 @@ const RoomAccessLogs = () => {
                 debouncedSearch && `Tìm tên: “${debouncedSearch}”`,
                 selectedMeetingId && `Cuộc họp: ${meetingTitleOf({ meetingId: selectedMeetingId }) || selectedMeetingId}`,
             ].filter(Boolean);
-            const count = (st) => allSorted.filter((e) => getIdentityStatus(e) === st).length;
+            const count = (st) => chrono.filter((e) => getIdentityStatus(e) === st).length;
 
             await downloadReport({
                 format,
@@ -474,9 +460,9 @@ const RoomAccessLogs = () => {
                     ['Ngày', selectedDate.split('-').reverse().join('/')],
                     ['Bộ lọc đang áp dụng', filters.length ? filters.join(' · ') : 'Không (toàn bộ lượt trong ngày)'],
                     { section: 'Kết quả tổng hợp' },
-                    ['Tổng lượt ghi nhận', allSorted.length],
-                    ['Lượt vào', allSorted.filter((e) => e.direction === 'enter').length],
-                    ['Lượt ra', allSorted.filter((e) => e.direction === 'leave').length],
+                    ['Tổng lượt ghi nhận', chrono.length],
+                    ['Lượt vào', chrono.filter((e) => e.direction === 'enter').length],
+                    ['Lượt ra', chrono.filter((e) => e.direction === 'leave').length],
                     ['Đã nhận diện', count('matched')],
                     ['Chưa khớp lịch/vị trí', count('unmatched')],
                     ['Người lạ (không nhận diện được)', count('stranger')],
@@ -592,7 +578,7 @@ const RoomAccessLogs = () => {
                         title={ev.userId ? 'Xem chi tiết người dùng' : undefined}
                     >
                         <UserAvatar
-                            user={ev.user || (ev.userId ? usersMap[ev.userId] : null)}
+                            user={ev.user}
                             name={name}
                             className={`w-8 h-8 rounded-full border flex-shrink-0 text-[10px] font-bold shadow-sm transition-all ${
                                 status === 'stranger' ? 'border-red-300' : status === 'unmatched' ? 'border-amber-300' : 'border-platinum-tint group-hover:border-action-blue'
@@ -675,7 +661,7 @@ const RoomAccessLogs = () => {
                         <div className="flex -space-x-2">
                             {g.events.slice(0, 3).map(ev => (
                                 <UserAvatar key={ev.id}
-                                    user={ev.user || (ev.userId ? usersMap[ev.userId] : null)}
+                                    user={ev.user}
                                     name={ev.fullName || '?'}
                                     className="w-7 h-7 rounded-full border-2 border-white text-[9px] font-bold shadow-sm" />
                             ))}
@@ -725,11 +711,12 @@ const RoomAccessLogs = () => {
                 </div>
                 <div className="self-start sm:self-center flex items-center">
                     <ReportActions>
-                        <ExportMenu askMode initialRange={{ from: selectedDate, to: selectedDate }} filterSummary={[`Phòng: ${getSelectedRoomInfo(rooms, selectedRoomId)?.name || 'Tất cả phòng'}`, debouncedSearch ? `Tìm kiếm: ${debouncedSearch}` : '', directionFilter ? `Hướng: ${directionFilter === 'enter' ? 'Vào' : 'Ra'}` : 'Tất cả hướng', statusFilter ? `Trạng thái: ${{ matched: 'Đã nhận diện', unmatched: 'Chưa khớp', stranger: 'Người lạ' }[statusFilter] || statusFilter}` : 'Tất cả trạng thái']} onExport={handleExport} busyFormat={busyFormat} disabled={logsLoading || allSorted.length === 0} />
+                        <ExportMenu askMode initialRange={{ from: selectedDate, to: selectedDate }} filterSummary={[`Phòng: ${getSelectedRoomInfo(rooms, selectedRoomId)?.name || 'Tất cả phòng'}`, debouncedSearch ? `Tìm kiếm: ${debouncedSearch}` : '', directionFilter ? `Hướng: ${directionFilter === 'enter' ? 'Vào' : 'Ra'}` : 'Tất cả hướng', statusFilter ? `Trạng thái: ${{ matched: 'Đã nhận diện', unmatched: 'Chưa khớp', stranger: 'Người lạ' }[statusFilter] || statusFilter}` : 'Tất cả trạng thái']} onExport={handleExport} busyFormat={busyFormat} disabled={logsLoading || totalItems === 0} />
                         <RefreshButton
                             onClick={() => fetchLogs()}
                             disabled={logsLoading}
                             busy={logsLoading}
+                            refreshedAt={refreshedAt}
                         />
                     </ReportActions>
                 </div>
@@ -740,7 +727,7 @@ const RoomAccessLogs = () => {
                 <StatCard
                     icon={Clock}
                     label="Tổng lượt ra/vào"
-                    value={events.length}
+                    value={logsData?.totalEvents ?? 0}
                     sub="Ghi nhận qua camera AI"
                     selected={selectedStatuses.length === 0}
                     onClick={() => selectStatusCard('')}
@@ -885,7 +872,7 @@ const RoomAccessLogs = () => {
                     <div data-filter-fields className="flex flex-wrap items-center gap-2 w-full md:w-auto">
                         {/* direction */}
                         <div className="relative w-full sm:w-[180px] md:w-[180px] flex-none [&_.camai-multi-filter>span]:whitespace-nowrap">
-                            <FilterMultiSelect counts={eventFilterCounts.direction} value={directionFilter} onChange={e => { setDirectionFilter(e.target.value); setCurrentPage(1); }}
+                            <FilterMultiSelect counts={logsData?.facets?.direction} value={directionFilter} onChange={e => { setDirectionFilter(e.target.value); setCurrentPage(1); }}
                                 className="w-full appearance-none pl-3 pr-8 py-2 bg-white border border-platinum-tint rounded-xl text-xs text-midnight-indigo focus:ring-2 focus:ring-action-blue/20 focus:border-action-blue outline-none">
                                 <option value="">Tất cả hướng</option>
                                 <option value="enter">Vào cửa</option>
@@ -896,7 +883,7 @@ const RoomAccessLogs = () => {
 
                         {/* status */}
                         <div className="relative w-full sm:w-[200px] md:w-[200px] flex-none [&_.camai-multi-filter>span]:whitespace-nowrap">
-                            <FilterMultiSelect counts={eventFilterCounts.status} value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+                            <FilterMultiSelect counts={logsData?.facets?.status} value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }}
                                 className="w-full appearance-none pl-3 pr-8 py-2 bg-white border border-platinum-tint rounded-xl text-xs text-midnight-indigo focus:ring-2 focus:ring-action-blue/20 focus:border-action-blue outline-none">
                                 <option value="">Tất cả trạng thái</option>
                                 <option value="matched">Khớp</option>
@@ -906,7 +893,7 @@ const RoomAccessLogs = () => {
                         </div>
 
                         {/* sort */}
-                        <button onClick={() => setSortOrder(v => v === 'desc' ? 'asc' : 'desc')}
+                        <button onClick={() => { setSortOrder(v => v === 'desc' ? 'asc' : 'desc'); setCurrentPage(1); }}
                             className="flex items-center gap-1.5 px-3 py-2 bg-white border border-platinum-tint rounded-xl text-xs text-midnight-indigo hover:bg-cloud-mist transition-colors font-semibold">
                             <ArrowUpDown className="w-3.5 h-3.5 text-slate-blue" />
                             {sortOrder === 'desc' ? 'Mới nhất trước ↓' : 'Cũ nhất trước ↑'}
@@ -938,8 +925,8 @@ const RoomAccessLogs = () => {
                                 <th className="px-6 py-4 text-xs font-extrabold text-slate-blue uppercase tracking-wider">Cuộc họp</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-platinum-tint">
-                            {logsLoading && (!searchInput.trim() || !logsData) ? (
+                        <tbody aria-busy={logsLoading} className={`divide-y divide-platinum-tint transition-opacity ${logsLoading && logsData ? 'opacity-60' : ''}`}>
+                            {logsLoading && !logsData ? (
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} className="animate-pulse">
                                         <td className="px-6 py-4"><div className="h-3.5 bg-gray-200 rounded w-24" /></td>
@@ -981,7 +968,7 @@ const RoomAccessLogs = () => {
                 </div>
 
                 {/* Pagination */}
-                {<PaginationRegion legacyVisible={!logsLoading && totalItems > 0}><PaginationFooter
+                {<PaginationRegion legacyVisible={totalItems > 0}><PaginationFooter
                         currentPage={currentPage}
                         totalPages={totalPages}
                         totalItems={totalGroups}

@@ -50,6 +50,13 @@ const ATTENDANCE_STATUS_MAP = {
 const getAttendanceStatusInfo = (status) =>
     ATTENDANCE_STATUS_MAP[status] || { label: 'Chưa điểm danh', className: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' };
 
+// Đã có kết quả điểm danh (tay, QR...) mà không có lượt camera nào thì không kết luận là vắng.
+const presenceInfo = (user) => {
+    if (user.durationMs > 0) return { key: 'present', label: 'Có mặt', className: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' };
+    if (['present', 'late', 'left_early'].includes(user.attendanceStatus)) return { key: 'unseen', label: 'Chưa có lượt camera', className: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' };
+    return { key: 'absent', label: 'Vắng mặt', className: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' };
+};
+
 const getInitials = (name) => {
     if (!name) return '?';
     const parts = name.trim().split(' ').filter(Boolean);
@@ -137,7 +144,7 @@ const UserDetailModal = ({ user, meetingId, meetingStartTime, meetingEndTime, on
     const logTotalPages = Math.ceil(events.length / logItemsPerPage);
     const currentEvents = events.slice((logPage - 1) * logItemsPerPage, logPage * logItemsPerPage);
 
-    const isPresent = user.durationMs > 0;
+    const presence = presenceInfo(user);
     const ratio = ((user.presentRatio ?? 0) * 100).toFixed(1);
 
     return createPortal(
@@ -161,13 +168,9 @@ const UserDetailModal = ({ user, meetingId, meetingStartTime, meetingEndTime, on
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        <span data-ui-text="badge" className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
-                            isPresent
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-slate-100 text-slate-600 border-slate-200'
-                        }`}>
-                            {isPresent ? <UserCheck className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
-                            {isPresent ? 'Có mặt' : 'Vắng mặt'}
+                        <span data-ui-text="badge" className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${presence.className}`}>
+                            {presence.key === 'absent' ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                            {presence.label}
                         </span>
                         <button
                             onClick={onClose}
@@ -619,7 +622,7 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime, room
     }));
     const unmatchedCount = presenceSummary?.meetingUnmatchedIdentityCount ?? 0;
     const countPresent = participants.filter(p => p.durationMs > 0).length;
-    const countAbsent = participants.filter(p => p.durationMs === 0).length;
+    const countAbsent = participants.filter(p => presenceInfo(p).key === 'absent').length;
 
     const nameCounts = {};
     participants.forEach(p => { nameCounts[p.fullName || 'Chưa rõ'] = (nameCounts[p.fullName || 'Chưa rõ'] || 0) + 1; });
@@ -729,7 +732,7 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime, room
                                     const displayName = hasDuplicateName
                                         ? `${user.fullName} (${user.userId?.substring(0, 8)})`
                                         : (user.fullName || 'Không tên');
-                                    const isPresent = user.durationMs > 0;
+                                    const presence = presenceInfo(user);
                                     const ratio = (user.presentRatio ?? 0) * 100;
 
                                     return (
@@ -757,13 +760,9 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime, room
 
                                             {/* Status */}
                                             <td className="p-3.5">
-                                                <span data-ui-text="secondary" className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                                                    isPresent
-                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                        : 'bg-slate-100 text-slate-600 border-slate-200'
-                                                }`}>
-                                                    <span className={`w-1.5 h-1.5 rounded-full ${isPresent ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                                                    {isPresent ? 'Có mặt' : 'Vắng mặt'}
+                                                <span data-ui-text="secondary" className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border ${presence.className}`}>
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${presence.dot}`} />
+                                                    {presence.label}
                                                 </span>
                                             </td>
 
@@ -783,7 +782,7 @@ const MeetingPresenceIVSS = ({ meetingId, meetingStartTime, meetingEndTime, room
                                             {/* Duration */}
                                             <td className="p-3.5 font-medium text-midnight-indigo whitespace-nowrap">
                                                 {formatDuration(user.durationMs)}
-                                                {isPresent && user.method === 'approx' && <span className="block text-[10px] font-normal text-slate-blue" title="Không có đủ lượt vào và ra để tính chính xác">Ước tính</span>}
+                                                {user.durationMs > 0 && user.method === 'approx' && <span className="block text-[10px] font-normal text-slate-blue" title="Không có đủ lượt vào và ra để tính chính xác">Ước tính</span>}
                                             </td>
 
                                             {/* Ratio with progress bar */}

@@ -38,6 +38,7 @@ import { getAlertTypeLabel } from '../../constants/alertType';
 import { subscribeToSecurityAlerts } from '../../utils/socket';
 import fetchAllPages from '../../utils/fetchAllPages';
 import { alertSightings } from '../../utils/alertSightings';
+import { floorLabel } from '../../utils/zoneGroups';
 
 const FALLBACK_POLL_MS = 30000;
 const PAGE_SIZE = 10;
@@ -672,7 +673,7 @@ const SecurityAlerts = () => {
                     >
                         <option value="">Toàn hệ thống</option>
                         {zones.map(z => (
-                            <option key={z.id} value={z.id}>{[z.zone_name, z.building, z.floor ? (/^(tầng|tang)/i.test(String(z.floor)) ? z.floor : `Tầng ${z.floor}`) : ''].filter(Boolean).join(' · ')}</option>
+                            <option key={z.id} value={z.id}>{[z.zone_name, z.building, z.floor ? floorLabel(z.floor) : ''].filter(Boolean).join(' · ')}</option>
                         ))}
                     </FilterMultiSelect>
                 </div>
