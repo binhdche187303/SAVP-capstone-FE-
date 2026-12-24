@@ -324,6 +324,8 @@ const en = {
     "Máy không tồn tại hoặc đã bị thu hồi": "The kiosk does not exist or has been revoked",
     "Đã điểm danh thành công": "Checked in",
     "Trễ {{count}} phút": "{{count}} min late",
+    "Xem video lúc {{time}}": "Watch video at {{time}}",
+    "Xem hành trình lúc {{time}}": "View trajectory at {{time}}",
     "Bạn đã điểm danh lúc {{time}}": "You already checked in at {{time}}",
     "Bạn đã điểm danh": "You already checked in",
     "Điểm danh của bạn đã được chốt": "Your attendance has already been finalized",

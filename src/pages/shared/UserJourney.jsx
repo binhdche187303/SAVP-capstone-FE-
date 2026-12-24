@@ -424,13 +424,20 @@ const UserJourney = () => {
         const camera = event.deviceName || event.deviceCode;
         // Người (khu vực / phòng họp): ảnh toàn thân như HGVision; xe ở cổng giữ ảnh toàn cảnh.
         const photoType = type === 'gate' ? undefined : 'body';
-        const openViewer = (id, tab) => setViewer({
+        const openViewer = (id, tab, time = event.time) => setViewer({
             eventId: id,
             tab,
             photoType,
             title: getPlace(event) || 'Chi tiết lượt ghi nhận',
-            subtitle: [toVNFull(event.time), camera].filter(Boolean).join(' · '),
+            subtitle: [toVNFull(time), camera].filter(Boolean).join(' · '),
         });
+        // Phiên gộp nhiều lượt camera: mỗi lượt xem được ảnh, clip và hành trình của chính nó.
+        const sightings = event.sightings?.length > 1 ? event.sightings : null;
+        const photos = sightings
+            ? sightings.map((s) => ({ id: s.eventId, time: s.time, caption: toVNFull(s.time).split(' ')[0] }))
+            : event.endTime && !event.sightings
+                ? [{ id: event.sourceEventId, caption: 'Lúc vào' }, { id: event.endSourceEventId, time: event.endTime, caption: 'Lúc rời' }]
+                : [{ id: event.sourceEventId }];
 
         return (
             <li key={key} className="journey-row" data-tone={tone} data-open={isOpen || undefined}>
@@ -472,7 +479,7 @@ const UserJourney = () => {
                         {event.groupNames?.length > 0 && <div><dt data-ui-text="label">Nhóm camera</dt><dd data-ui-text="body">{event.groupNames.join(', ')}</dd></div>}
                         <div><dt data-ui-text="label">Thời điểm</dt><dd data-ui-text="body">{toVNFull(event.time)}{event.endTime ? ` → ${toVNFull(event.endTime)}` : ''}</dd></div>
                         {type === 'meeting' && event.eventCount > 0 && <div><dt data-ui-text="label">Số lần ghi nhận</dt><dd data-ui-text="body">{event.eventCount} lần trong buổi họp</dd></div>}
-                        {event.sourceEventId && !isKiosk && (
+                        {event.sourceEventId && !isKiosk && !sightings && (
                             <div>
                                 <dt data-ui-text="label">Xem lại</dt>
                                 <dd className="flex flex-wrap gap-2">
@@ -487,19 +494,29 @@ const UserJourney = () => {
                                 </dd>
                             </div>
                         )}
-                        <div className="journey-row-photos">
+                        <div className={`journey-row-photos${sightings ? ' journey-row-photos-many' : ''}`}>
                             <dt data-ui-text="label">Ảnh hiện trường</dt>
                             <dd>
-                                {(event.endTime ? [['Lúc vào', event.sourceEventId], ['Lúc rời', event.endSourceEventId]] : [[null, event.sourceEventId]]).map(([caption, id], i) => (
+                                {photos.map(({ id, time, caption }, i) => (
                                     <figure key={i} className="journey-row-photo">
                                         {id ? (
                                             <ThumbnailImage eventId={id} type={photoType}
                                                 className={photoType ? 'journey-row-photo-img journey-row-photo-body' : 'journey-row-photo-img'}
-                                                onClick={() => openViewer(id, 'photo')} />
+                                                onClick={() => openViewer(id, 'photo', time)} />
                                         ) : (
                                             <span className={`journey-row-photo-img journey-row-photo-empty${photoType ? ' journey-row-photo-body' : ''}`}>Không có ảnh</span>
                                         )}
                                         {caption && <figcaption data-ui-text="secondary">{caption}</figcaption>}
+                                        {sightings && (
+                                            <span className="flex gap-1.5">
+                                                <button type="button" className="journey-row-action" title="Xem video" aria-label={`Xem video lúc ${caption}`} onClick={() => openViewer(id, 'video', time)}>
+                                                    <Film size={14} aria-hidden="true" />
+                                                </button>
+                                                <button type="button" className="journey-row-action" title="Xem hành trình" aria-label={`Xem hành trình lúc ${caption}`} onClick={() => openViewer(id, 'trajectory', time)}>
+                                                    <Route size={14} aria-hidden="true" />
+                                                </button>
+                                            </span>
+                                        )}
                                     </figure>
                                 ))}
                             </dd>

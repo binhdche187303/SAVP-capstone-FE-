@@ -73,6 +73,8 @@
 .journey-row-details-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .journey-row-details-body > .journey-row-photos { grid-column: 3; grid-row: 1 / span 5; align-self: start; }
 .journey-row-details-body > .journey-row-photos dd { flex-wrap: nowrap; }
+.journey-row-details-body > .journey-row-photos-many { grid-column: 1 / -1; grid-row: auto; }
+.journey-row-details-body > .journey-row-photos-many dd { flex-wrap: wrap; }
 .journey-row-photo-empty { display: flex; align-items: center; justify-content: center; border: 1px dashed #cbd5e1; border-radius: 8px; background: #fff; color: #94a3b8; font-size: 11px; font-weight: 600; text-transform: uppercase; }
 /* Nút mở chế độ xem lại (video / hành trình) trong phần chi tiết. */
 .journey-row-action { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #dbe3ee; border-radius: 8px; background: #fff; color: #1e3a8a; font-size: 13px; font-weight: 600; cursor: pointer; }
