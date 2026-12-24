@@ -28,6 +28,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import toast from '../../utils/toast';
 import { getUserPresence, getMeetingPresence } from '../../service/managerServices';
 import ThumbnailImage from '../../components/common/ThumbnailImage';
+import { presenceDirection } from '../../utils/presenceDirection';
 import EventSnapshotModal from '../../components/security/EventSnapshotModal';
 import MeetingAttendanceBoard from '../../components/meeting/MeetingAttendanceBoard';
 import MeetingPrepPanel from '../../components/meeting/MeetingPrepPanel';
@@ -291,7 +292,8 @@ const EmployeeMeetingDetail = () => {
                 const normalized = normalizeMeetingDetail(res.data);
                 setMeeting(normalized);
                 initEditStates(normalized);
-                if (normalized.status === 'completed') {
+                // Tắt tính năng ghi âm hoặc không có quyền đọc tệp thì không gọi, tránh báo "không có quyền" khi vẫn xem được cuộc họp.
+                if (MEETING_FEATURES_ENABLED && hasPermission('recording.files.read') && normalized.status === 'completed') {
                     try {
                         const mediaRes = await getMeetingMediaFiles(normalized.id);
                         if (mediaRes?.success) {
@@ -1771,16 +1773,16 @@ const EmployeeMeetingDetail = () => {
                                                         const meetingLength = endMs - startMs;
                                                         if (meetingLength <= 0) return null;
                                                         const left = Math.max(0, Math.min(100, ((new Date(ev.at).getTime() - startMs) / meetingLength) * 100));
-                                                        const isEnter = ev.direction === 'enter';
+                                                        const dir = presenceDirection(ev.direction);
                                                         return (
                                                             <div key={idx} style={{ left: `${left}%` }}
                                                                 className="absolute top-0 bottom-0 w-0.5 z-20 group cursor-pointer">
-                                                                <div className={`w-px h-full ${isEnter ? 'bg-emerald-600' : 'bg-amber-600'}`}></div>
-                                                                <span data-ui-text="primary" className={`absolute -top-1.5 -translate-x-1/2 text-[9px] font-bold ${isEnter ? 'text-emerald-700' : 'text-amber-700'}`}>
-                                                                    {isEnter ? '▲' : '▼'}
+                                                                <div className={`w-px h-full ${dir.line}`}></div>
+                                                                <span data-ui-text="primary" className={`absolute -top-1.5 -translate-x-1/2 text-[9px] font-bold ${dir.text}`}>
+                                                                    {dir.mark}
                                                                 </span>
                                                                 <div data-ui-text="badge" className="hidden group-hover:block absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 p-1.5 bg-slate-900 text-white text-[9.5px] rounded-lg shadow-md whitespace-nowrap z-30">
-                                                                    {isEnter ? 'VÀO CỬA' : 'RA CỬA'}: {formatPresenceTime(ev.at)}
+                                                                    {dir.label}: {formatPresenceTime(ev.at)}
                                                                     {ev.similarity != null ? ` (Độ khớp: ${(ev.similarity <= 1 ? ev.similarity * 100 : ev.similarity).toFixed(0)}%)` : ''}
                                                                 </div>
                                                             </div>
@@ -1792,6 +1794,7 @@ const EmployeeMeetingDetail = () => {
                                                     <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-slate-100 border border-platinum-tint rounded"></span>Thời gian vắng mặt</span>
                                                     <span className="flex items-center gap-1"><span className="text-emerald-700 font-bold">▲</span>Vào phòng</span>
                                                     <span className="flex items-center gap-1"><span className="text-amber-700 font-bold">▼</span>Ra khỏi phòng</span>
+                                                    <span className="flex items-center gap-1"><span className="text-slate-600 font-bold">●</span>Ghi nhận</span>
                                                 </div>
                                             </div>
                                         ) : (
@@ -1832,13 +1835,9 @@ const EmployeeMeetingDetail = () => {
                                                                     <tr key={idx} className="border-b border-outline-gray hover:bg-cloud-mist/30">
                                                                         <td className="p-2.5 text-left font-medium text-midnight-indigo">{formatPresenceTime(ev.at)}</td>
                                                                         <td className="p-2.5 text-center">
-                                                                            <span data-ui-text="secondary" className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                                                                                ev.direction === 'enter'
-                                                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                                                    : 'bg-amber-50 text-amber-700 border-amber-200'
-                                                                            }`}>
-                                                                                <span className={`w-1.5 h-1.5 rounded-full ${ev.direction === 'enter' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                                                                                {ev.direction === 'enter' ? 'Vào phòng' : 'Ra khỏi phòng'}
+                                                                            <span data-ui-text="secondary" className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${presenceDirection(ev.direction).badge}`}>
+                                                                                <span className={`w-1.5 h-1.5 rounded-full ${presenceDirection(ev.direction).dot}`} />
+                                                                                {presenceDirection(ev.direction).label}
                                                                             </span>
                                                                         </td>
                                                                         <td className="p-2.5 text-center">

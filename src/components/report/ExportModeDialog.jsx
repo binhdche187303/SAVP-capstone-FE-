@@ -125,6 +125,7 @@ const ExportModeDialog = ({ isOpen, format, formats, reportType, onClose, onConf
     return (
         <SimpleModal
             isOpen={isOpen}
+            layer="z-[10005]" // nút xuất có thể nằm trong cửa sổ chi tiết (z 9999–10000)
             title={title || (formats ? 'Xuất báo cáo' : `Xuất ${FORMAT_LABELS[format] || ''} — chọn kiểu bản xuất`)}
             onClose={pending ? undefined : onClose}
             footer={(

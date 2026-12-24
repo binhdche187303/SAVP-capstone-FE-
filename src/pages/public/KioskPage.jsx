@@ -121,16 +121,22 @@ const useScreenOn = () => {
     }, []);
 };
 
-/** Màn quảng cáo không có phím F11: phải có nút ngay trên trang. Trình duyệt chỉ cho mở khi có người bấm. */
-const useFullscreen = () => {
+/** Màn quảng cáo không có phím F11: cả mở lẫn thoát đều phải có nút trên trang, ở mọi trạng thái. Trình duyệt chỉ cho mở khi có người bấm. */
+const FullscreenButton = ({ className = '' }) => {
     const [on, setOn] = useState(Boolean(document.fullscreenElement));
     useEffect(() => {
         const sync = () => setOn(Boolean(document.fullscreenElement));
         document.addEventListener('fullscreenchange', sync);
         return () => document.removeEventListener('fullscreenchange', sync);
     }, []);
-    const open = () => document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* trình duyệt từ chối: nút vẫn còn để bấm lại */ });
-    return { canOpen: Boolean(document.fullscreenEnabled) && !on, open };
+    if (!document.fullscreenEnabled) return null;
+    const toggle = () => (on ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }))
+        .catch(() => { /* trình duyệt từ chối: nút vẫn còn để bấm lại */ });
+    return (
+        <button type="button" onClick={toggle} aria-label={on ? 'Thoát toàn màn hình' : 'Toàn màn hình'} className={`inline-flex items-center justify-center min-w-12 min-h-12 rounded-xl bg-action-blue text-white ${className}`}>
+            <Maximize className="w-6 h-6" aria-hidden="true" />
+        </button>
+    );
 };
 
 const Clock = ({ offset }) => {
@@ -192,7 +198,6 @@ const KioskPage = () => {
     const videoRef = useRef(null);
     const startedAt = useRef(Date.now());
     const resultText = useResultText();
-    const fullscreen = useFullscreen();
     useScreenOn();
 
     // Chuỗi link nằm trong địa chỉ trang: không gửi kèm khi tải thư viện từ máy chủ khác.
@@ -262,8 +267,8 @@ const KioskPage = () => {
     };
     const { hint } = useFaceTrigger({ videoRef, active: camera.ready && !offline && !fatal, onFace });
 
-    if (fatal) return <main className="min-h-screen bg-cloud-mist p-[24px] grid place-items-center"><Notice role="alert">{fatal}</Notice></main>;
-    if (!data) return <main className="min-h-screen bg-cloud-mist p-[24px] grid place-items-center">{offline ? <Notice>Mất kết nối, đang thử lại</Notice> : <LoadingState label="Đang mở máy điểm danh..." />}</main>;
+    if (fatal) return <main className="min-h-screen bg-cloud-mist p-[24px] grid place-items-center"><FullscreenButton className="fixed top-[16px] right-[16px]" /><Notice role="alert">{fatal}</Notice></main>;
+    if (!data) return <main className="min-h-screen bg-cloud-mist p-[24px] grid place-items-center"><FullscreenButton className="fixed top-[16px] right-[16px]" />{offline ? <Notice>Mất kết nối, đang thử lại</Notice> : <LoadingState label="Đang mở máy điểm danh..." />}</main>;
 
     const text = result && resultText(result);
     const [toneClass, ToneIcon] = TONE[text?.tone] || TONE.good;
@@ -275,11 +280,7 @@ const KioskPage = () => {
                     <h1 className="min-w-0 text-2xl font-black text-midnight-indigo break-words">{data.roomName ? <span translate="no">{data.roomName}</span> : 'Máy chưa được gắn phòng'}</h1>
                     <div className="shrink-0 flex items-center gap-[12px]">
                         <Clock offset={offset} />
-                        {fullscreen.canOpen && (
-                            <button type="button" onClick={fullscreen.open} aria-label="Toàn màn hình" className="inline-flex items-center justify-center gap-2 min-w-12 min-h-12 px-[12px] rounded-xl bg-action-blue text-white font-bold">
-                                <Maximize className="w-6 h-6" aria-hidden="true" /> <span className="hidden sm:inline">Toàn màn hình</span>
-                            </button>
-                        )}
+                        <FullscreenButton />
                         <LanguageSwitcher className="[&_button]:min-w-10 [&_button]:min-h-10" />
                     </div>
                 </header>

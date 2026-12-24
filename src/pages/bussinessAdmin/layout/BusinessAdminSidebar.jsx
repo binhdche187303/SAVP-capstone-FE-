@@ -134,7 +134,7 @@ const BusinessAdminSidebar = ({
                         <img
                             src={logo}
                             alt="VISMA IVA"
-                            className={`w-11 h-11 rounded-full bg-white p-0.5 object-contain transition-opacity duration-150 ${isLogoHovered ? 'opacity-20' : 'opacity-100'}`}
+                            className={`w-11 h-11 rounded-full bg-white object-contain transition-opacity duration-150 ${isLogoHovered ? 'opacity-20' : 'opacity-100'}`}
                         />
                         <RiMenuUnfoldLine
                             className={`absolute w-6 h-6 text-white transition-opacity duration-150 ${isLogoHovered ? 'opacity-100' : 'opacity-0'}`}
@@ -147,7 +147,7 @@ const BusinessAdminSidebar = ({
                         end
                         className="flex items-center gap-3 shrink-0 no-underline hover:opacity-80 transition-opacity"
                     >
-                        <img src={logo} alt="VISMA IVA" className="w-11 h-11 rounded-full bg-white p-0.5 object-contain shrink-0" />
+                        <img src={logo} alt="VISMA IVA" className="w-11 h-11 rounded-full bg-white object-contain shrink-0" />
                     </NavLink>
                 )}
 

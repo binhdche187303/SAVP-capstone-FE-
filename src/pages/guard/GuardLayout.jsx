@@ -129,7 +129,7 @@ const GuardLayout = () => {
                     {/* Giống header role teacher: logo, menu chữ không icon, khu vực tài khoản căn phải. */}
                     <div className="flex shrink-0 items-center min-w-0">
                         <NavLink to="/guard" className="flex items-center gap-2 no-underline shrink-0">
-                            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
                                 <img src={logo} alt="VISMA IVA" className="w-full h-full object-contain scale-[1.15] sm:scale-[1.3]" />
                             </div>
                             <span className="text-midnight-indigo font-bold text-lg tracking-tight whitespace-nowrap hidden xl:block leading-tight">{BRAND_SHORT}<span className="block text-[11px] font-semibold text-slate-500 tracking-normal leading-tight">{BRAND_TAGLINE}</span></span>

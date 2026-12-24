@@ -193,7 +193,7 @@ const EmployeeLayout = () => {
                             className="flex shrink-0 items-center gap-2 no-underline"
                             aria-label="VISMA IVA home"
                         >
-                            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
                                 <img src={logo} alt="VISMA IVA Logo" className="w-full h-full object-contain scale-[1.15] sm:scale-[1.3]" />
                             </div>
                             <span className="text-midnight-indigo font-bold text-xl tracking-tight whitespace-nowrap hidden sm:block leading-tight">

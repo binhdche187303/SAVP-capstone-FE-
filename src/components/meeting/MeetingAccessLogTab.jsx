@@ -8,7 +8,8 @@ import FilterBar, { FilterField } from '../common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../common/PaginationFooter';
 import RefreshButton from '../common/RefreshButton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Database, LogIn, LogOut, RefreshCw, Search, ShieldQuestion } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Database, Eye, LogIn, LogOut, RefreshCw, Search, ShieldQuestion } from 'lucide-react';
+import { presenceDirection } from '../../utils/presenceDirection';
 import { getMeetingAccessEvents } from '../../service/managerServices';
 import SharedStatCard from '../../components/common/StatCard';
 
@@ -161,6 +162,7 @@ const MeetingAccessLogTab = ({ meetingId }) => {
                     <option value="all">Tất cả sự kiện</option>
                     <option value="enter">Vào phòng</option>
                     <option value="leave">Ra khỏi phòng</option>
+                    <option value="seen">Ghi nhận</option>
                 </FilterMultiSelect></FilterField>
                 <FilterField label="Trạng thái"><FilterMultiSelect counts={eventFilterCounts.status} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="rounded-lg border border-platinum-tint bg-white px-3 py-2 text-xs font-semibold text-slate-blue outline-none focus:border-action-blue">
                     <option value="all">Tất cả trạng thái</option>
@@ -186,11 +188,12 @@ const MeetingAccessLogTab = ({ meetingId }) => {
                         <tbody>
                             {paginatedEvents.map((event) => {
                                 const status = eventStatus(event);
-                                const entering = event.direction === 'enter';
+                                const dir = presenceDirection(event.direction);
+                                const DirIcon = { enter: LogIn, leave: LogOut }[event.direction] || Eye;
                                 return <tr key={event.id} className="border-t border-platinum-tint hover:bg-cloud-mist/30">
                                     <td className="p-3 whitespace-nowrap font-medium text-midnight-indigo">{formatTime(event.eventTime)}</td>
                                     <td className="p-3 font-semibold text-midnight-indigo">{event.fullName || 'Chưa rõ'}</td>
-                                    <td className="p-3"><span className={`inline-flex items-center gap-1 font-bold ${entering ? 'text-emerald-700' : 'text-orange-700'}`}>{entering ? <LogIn className="w-3.5 h-3.5" /> : <LogOut className="w-3.5 h-3.5" />}{entering ? 'Vào phòng' : event.direction === 'leave' ? 'Ra khỏi phòng' : 'Ghi nhận'}</span></td>
+                                    <td className="p-3"><span className={`inline-flex items-center gap-1 font-bold ${dir.text}`}><DirIcon className="w-3.5 h-3.5" />{dir.label}</span></td>
                                     <td className="p-3 text-slate-blue">{event.zoneName || data.roomName || 'Chưa xác định'}</td>
                                     <td className="p-3 text-slate-blue">{event.cameraName || event.cameraId || 'Chưa xác định'}{event.cameraGroupName && <div data-ui-text="secondary" className="text-[10px]">Nhóm: {event.cameraGroupName}</div>}</td>
                                     <td className="p-3"><span data-ui-text="badge" className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[10px] font-bold ${status.className}`}>{event.isStranger ? <ShieldQuestion className="w-3 h-3" /> : event.isUnmatched ? <AlertTriangle className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}{status.label}</span></td>

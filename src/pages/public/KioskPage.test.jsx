@@ -123,21 +123,36 @@ describe('toàn màn hình', () => {
         Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
         Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => element });
         document.documentElement.requestFullscreen = jest.fn(() => Promise.resolve());
+        document.exitFullscreen = jest.fn(() => Promise.resolve());
     });
     afterEach(() => {
         delete document.fullscreenEnabled;
         delete document.fullscreenElement;
         delete document.documentElement.requestFullscreen;
+        delete document.exitFullscreen;
     });
 
-    test('bấm nút để mở toàn màn hình; đang toàn màn hình thì ẩn nút, thoát ra thì nút hiện lại', async () => {
+    test('một nút chỉ có biểu tượng: bấm để mở, bấm lại để thoát (thiết bị không có phím F11)', async () => {
         await show();
-        fireEvent.click(screen.getByRole('button', { name: 'Toàn màn hình' }));
+        const button = screen.getByRole('button', { name: 'Toàn màn hình' });
+        expect(button).toHaveTextContent(/^$/);
+        fireEvent.click(button);
         expect(document.documentElement.requestFullscreen).toHaveBeenCalledWith({ navigationUI: 'hide' });
         await change(document.documentElement);
-        expect(screen.queryByRole('button', { name: 'Toàn màn hình' })).toBeNull();
+        const exit = screen.getByRole('button', { name: 'Thoát toàn màn hình' });
+        expect(exit).toHaveTextContent(/^$/);
+        fireEvent.click(exit);
+        expect(document.exitFullscreen).toHaveBeenCalledTimes(1);
         await change(null);
         expect(screen.getByRole('button', { name: 'Toàn màn hình' })).toBeInTheDocument();
+    });
+
+    test('liên kết bị thu hồi khi đang toàn màn hình thì vẫn thoát được', async () => {
+        element = document.documentElement;
+        getKioskState.mockRejectedValue(fail('KIOSK_INVALID'));
+        await show();
+        fireEvent.click(screen.getByRole('button', { name: 'Thoát toàn màn hình' }));
+        expect(document.exitFullscreen).toHaveBeenCalledTimes(1);
     });
 
     test('trình duyệt không cho toàn màn hình thì không hiện nút', async () => {

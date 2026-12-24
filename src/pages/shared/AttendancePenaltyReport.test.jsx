@@ -204,3 +204,14 @@ test('hộp chi tiết cuộc họp: đủ tên, nút xuất, nút mở cuộc h
     fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
     expect(screen.queryByRole('link', { name: 'Mở cuộc họp' })).not.toBeInTheDocument();
 });
+
+test('xuất Excel trong cửa sổ chi tiết cuộc họp: hộp thoại xuất nằm trên cửa sổ đó', async () => {
+    getPenaltyMeetingDetail.mockResolvedValue({ data: { meeting: {}, summary: counts, items: [{ userId: 'u1', fullName: 'Nguyễn An', category: 'absent', points: -2 }] } });
+    render(<MemoryRouter initialEntries={['/system-admin/attendance-points']}><AttendancePenaltyReport /></MemoryRouter>);
+    fireEvent.click(await screen.findByText('Cuộc họp 1', { exact: true }));
+    const detail = (await screen.findByRole('link', { name: 'Mở cuộc họp' })).closest('.fixed');
+    await waitFor(() => expect(within(detail).getByRole('button', { name: 'Xuất Excel' })).toBeEnabled());
+    fireEvent.click(within(detail).getByRole('button', { name: 'Xuất Excel' }));
+    const layer = node => Number(node.className.match(/z-\[(\d+)\]/)[1]);
+    expect(layer(screen.getByRole('dialog', { name: 'Xuất báo cáo' }))).toBeGreaterThan(layer(detail));
+});
