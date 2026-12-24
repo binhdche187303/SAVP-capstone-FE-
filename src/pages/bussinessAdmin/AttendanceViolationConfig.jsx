@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { SlidersHorizontal, Plus, Trash2, Save, Lock, Info, CheckCircle, AlertCircle, X, Hand, Pencil } from 'lucide-react';
 import { getViolationRules, updateViolationRules } from '../../service/businessAdminServices';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import PenaltyExemptions from '../../components/attendance/PenaltyExemptions';
 
 const EMPTY_FORM = { ruleName: '', penaltyPoints: -1, conditionText: '', isActive: true };
 
@@ -166,8 +167,8 @@ const AttendanceViolationConfig = () => {
             <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-amber-50 text-amber-800 text-xs">
                 <Info className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
-                    Điểm trừ được chốt tại thời điểm ghi nhận điểm danh. Thay đổi cấu hình chỉ áp dụng cho các lần điểm danh sau,
-                    không làm thay đổi điểm của các cuộc họp đã ghi nhận.
+                    Điểm trừ được chốt tại thời điểm ghi nhận điểm danh. Thay đổi mốc phút và hình thức vi phạm chỉ áp dụng cho
+                    các lần điểm danh sau. Riêng miễn trừ điểm áp dụng cho cả các cuộc họp đã qua.
                 </span>
             </div>
 
@@ -305,6 +306,8 @@ const AttendanceViolationConfig = () => {
 </PaginatedCollection>
                 </div>
             </div>
+
+            <PenaltyExemptions />
 
             {editing && createPortal(
                 <div

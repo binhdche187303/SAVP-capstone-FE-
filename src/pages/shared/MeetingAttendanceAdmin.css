@@ -32,35 +32,11 @@
     .meeting-attendance-filter-dates { grid-column: 1 / -1; }
     .meeting-attendance-filter-time > button { grid-column: 2; }
 }
-/* Ba trạng thái dùng như tab lọc: một hàng thấp ở mọi cỡ màn hình, không chiếm chỗ của danh sách. */
+/* Ba thẻ trạng thái theo mẫu thẻ chung, luôn nằm một hàng (mẫu chung xuống 2 thẻ/hàng khi hẹp). */
 .meeting-attendance-status .camai-stat-grid[data-stat-columns="3"] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
 }
-body .meeting-attendance-status .camai-stat-card[data-stat-card="standard"] {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 52px;
-    padding: 10px 16px;
-    border-radius: 12px;
-}
-.meeting-attendance-status .camai-stat-card .camai-stat-heading {
-    flex-direction: row-reverse;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    min-height: 0;
-}
-.meeting-attendance-status .camai-stat-card .camai-stat-value { flex: none; font-size: 22px; line-height: 28px; }
-.meeting-attendance-status .camai-stat-card .camai-stat-skeleton { width: 32px; height: 28px; }
-@container (max-width: 599px) {
+@container (max-width: 479px) {
     .meeting-attendance-status .camai-stat-grid[data-stat-columns="3"] { gap: 8px; }
-    body .meeting-attendance-status .camai-stat-card[data-stat-card="standard"] {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 2px;
-        padding: 8px 10px;
-    }
-    .meeting-attendance-status .camai-stat-card .camai-stat-icon { display: none; }
+    body .meeting-attendance-status .camai-stat-card[data-stat-card="standard"] { padding: 12px 10px; }
 }

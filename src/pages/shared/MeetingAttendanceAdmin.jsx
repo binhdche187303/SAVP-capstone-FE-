@@ -8,7 +8,7 @@ import CalendarRangePresets from '../../components/common/CalendarRangePresets';
 import FilterBar from '../../components/common/FilterBar';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import RefreshButton from '../../components/common/RefreshButton';
-import { Activity, AlertTriangle, ArrowLeft, Calendar, Clock, Search, Users, MapPin, ArrowRight, CheckCircle2, Filter } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, Calendar, Clock, Search, Users, MapPin, ArrowRight, Filter } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getMeetings, getDepartments } from '../../service/businessAdminServices';
 import MeetingPresenceIVSS from '../../components/meeting/MeetingPresenceIVSS';
@@ -70,14 +70,13 @@ const MeetingAttendanceAdmin = () => {
     const [ITEMS_PER_PAGE, setItemsPerPage] = useState(10);
     const [totalItems, setTotalItems] = useState(undefined);
     const now = new Date();
-    const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
     const [meetings, setMeetings] = useState([]);
     const [loading, setLoading] = useState(true);
     const { initialLoading } = useRefreshState(loading);
     const [error, setError] = useState(null);
     const [search, setSearch] = useState('');
-    const [fromDate, setFromDate] = useState(toLocalDateStr(firstOfMonth));
+    const [fromDate, setFromDate] = useState(toLocalDateStr(now));
     const [toDate, setToDate] = useState(toLocalDateStr(now));
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -243,7 +242,6 @@ const MeetingAttendanceAdmin = () => {
             <StatisticGrid columns={3} role="group" aria-label="Trạng thái cuộc họp" className="meeting-attendance-status">
                 {STATUS_TABS.map(tab => (
                     <StatisticCard key={tab.value} label={tab.label} value={statusCounts[tab.value]}
-                        icon={tab.value === 'completed' ? CheckCircle2 : Activity}
                         tone={tab.value === 'in_progress' ? 'success' : 'default'} loading={countsLoading}
                         selected={statusFilter === tab.value}
                         onClick={() => { setStatusFilter(tab.value); setPage(1); }} />

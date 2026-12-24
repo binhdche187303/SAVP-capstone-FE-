@@ -455,6 +455,17 @@ const en = {
     "Đã bỏ phần ghi tay, trở về kết quả của camera.": "Manual entry removed; the camera result is back.",
     "Kết quả điểm danh này đã được hủy trước đó.": "This attendance result has already been invalidated.",
     "? Nếu đây là kết quả ghi tay mà camera đã nhận ra người này thì trở về kết quả của camera; còn lại trở về \"Chưa điểm danh\" (họp đã kết thúc thì là \"Vắng mặt\").": "? If this was entered by hand and a camera has recognised this person, the camera result comes back; otherwise it returns to \"Not checked in\" (\"Absent\" if the meeting has ended).",
+    "Miễn trừ điểm": "Penalty exemptions",
+    "Ô được chọn là không trừ điểm; tình trạng vẫn được ghi nhận. Thay đổi áp dụng cho cả các cuộc họp đã qua.": "A ticked box means no points are deducted; the status is still recorded. Changes also apply to past meetings.",
+    "Lưu miễn trừ": "Save exemptions",
+    "Bỏ miễn trừ": "Remove exemption",
+    "Hình thức khác": "Other violations",
+    "Gõ tên, email hoặc đơn vị cán bộ…": "Type a staff name, email or unit…",
+    "Chưa có ai giữ chức danh này": "No one holds this title yet",
+    "Miễn thêm cho người khác": "Exempt another person",
+    "Đã lưu, điểm các cuộc họp đã qua được tính lại": "Saved. Points for past meetings have been recalculated",
+    "Không tải được miễn trừ điểm": "Could not load penalty exemptions",
+    "Điểm trừ được chốt tại thời điểm ghi nhận điểm danh. Thay đổi mốc phút và hình thức vi phạm chỉ áp dụng cho các lần điểm danh sau. Riêng miễn trừ điểm áp dụng cho cả các cuộc họp đã qua.": "Penalty points are fixed when attendance is recorded. Changes to time limits and violation types only apply to later check-ins. Penalty exemptions also apply to past meetings.",
 };
 
 export default en;

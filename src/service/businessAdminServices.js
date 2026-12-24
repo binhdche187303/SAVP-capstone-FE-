@@ -553,6 +553,15 @@ export const updateViolationRules = async (payload) => {
     return await put('/attendance/violation-rules', payload);
 };
 
+/** Miễn trừ điểm chuyên cần theo chức danh Ban Giám hiệu và theo người. */
+export const getPenaltyExemptions = async () => {
+    return await get('/attendance/penalty-exemptions');
+};
+
+export const updatePenaltyExemptions = async (payload) => {
+    return await put('/attendance/penalty-exemptions', payload);
+};
+
 // ============================================================
 // Vai trò lịch họp (văn thư, Ban Giám hiệu, đơn vị duyệt cấp trường)
 // ============================================================

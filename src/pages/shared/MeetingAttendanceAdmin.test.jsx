@@ -38,6 +38,15 @@ test('mặc định mở cuộc họp đang diễn ra; có tab sắp diễn ra; 
     expect(cards.getByRole('button', { name: 'Sắp diễn ra 2' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('vào trang mặc định xem trong ngày hôm nay', async () => {
+    renderPage();
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    expect(screen.getByRole('button', { name: 'Ngày', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(getMeetings).toHaveBeenCalledWith(expect.objectContaining({ limit: 10, from: `${today}T00:00:00+07:00`, to: `${today}T23:59:59+07:00` })));
+    await screen.findByText('Hiển thị 1–10 / 25 cuộc họp');
+});
+
 test('ba thẻ trạng thái nằm một hàng, không còn hai dòng mô tả', async () => {
     renderPage();
     const group = screen.getByRole('group', { name: 'Trạng thái cuộc họp' });
