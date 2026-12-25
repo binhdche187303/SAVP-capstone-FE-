@@ -48,7 +48,7 @@ test('hiện phòng, cuộc đang nhận điểm danh, lịch còn lại và b�
     expect(screen.getByText('Phòng A101')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Họp giao ban' })).toBeInTheDocument();
     expect(screen.getByText('3/9')).toBeInTheDocument();
-    expect(screen.getByText('Họp khoa')).toBeInTheDocument();
+    expect(screen.getByText('Cuộc họp tiếp theo').closest('section')).toHaveTextContent('14:00 đến 15:00');
     expect(screen.getByText('14:00 đến 15:00')).toBeInTheDocument();
     expect(getUserMedia).toHaveBeenCalledWith({ audio: false, video: expect.objectContaining({ width: { ideal: 1920 }, height: { ideal: 1080 } }) });
     expect(trigger().active).toBe(true);
@@ -238,6 +238,17 @@ test('hôm nay không có họp', async () => {
     expect(getUserMedia).not.toHaveBeenCalled();
 });
 
+test('cuộc họp tiếp theo: một cuộc gần nhất, chỉ ghi giờ, không để lộ tên và chủ trì cho người đi ngang', async () => {
+    const toi = meeting({ id: 'm3', title: 'Họp chi bộ', hostName: 'Trần Bình', startTime: '2026-12-24T09:00:00Z', endTime: '2026-12-24T10:00:00Z', arrived: 0 });
+    getKioskState.mockResolvedValue(state({ meetings: [meeting(), chieu, toi] }));
+    const { container } = await show();
+    const tiepTheo = screen.getByText('Cuộc họp tiếp theo').closest('section');
+    expect(tiepTheo).toHaveTextContent('14:00 đến 15:00');
+    expect(tiepTheo).not.toHaveTextContent('16:00');
+    expect(container).not.toHaveTextContent(/Họp khoa|Họp chi bộ|Trần Bình/);
+    expect(screen.getByRole('heading', { name: 'Họp giao ban' })).toBeInTheDocument();
+});
+
 describe('cuộc họp không điểm danh', () => {
     const LY_DO = 'Cuộc họp này không điểm danh vì chưa có danh sách người dự';
     const tat = { attendanceEnabled: false, arrived: 0, total: 0 };
@@ -248,8 +259,8 @@ describe('cuộc họp không điểm danh', () => {
         expect(screen.getByRole('heading', { name: 'Họp giao ban' }).closest('section')).toHaveTextContent('Đang họp');
         expect(screen.getByText(LY_DO)).toBeInTheDocument();
         const tiepTheo = screen.getByText('Cuộc họp tiếp theo').closest('section');
-        expect(tiepTheo).toHaveTextContent('Họp khoa');
-        expect(tiepTheo).not.toHaveTextContent('Họp giao ban');
+        expect(tiepTheo).toHaveTextContent('14:00 đến 15:00');
+        expect(tiepTheo).not.toHaveTextContent('08:00');
         expect(screen.queryByText('Máy nhận điểm danh từ 30 phút trước giờ họp')).not.toBeInTheDocument();
         expect(getUserMedia).not.toHaveBeenCalled();
     });
@@ -264,7 +275,7 @@ describe('cuộc họp không điểm danh', () => {
     test('sắp họp: ghi "Không điểm danh" ngay trong lịch và không hứa mở máy trước 30 phút', async () => {
         getKioskState.mockResolvedValue(state({ openMeetingIds: [], meetings: [{ ...chieu, ...tat }] }));
         await show();
-        expect(screen.getByText('Họp khoa').closest('li')).toHaveTextContent('Không điểm danh');
+        expect(screen.getByText('Cuộc họp tiếp theo').closest('section')).toHaveTextContent('Không điểm danh');
         expect(screen.getByText('Hôm nay không còn cuộc họp nào cần điểm danh')).toBeInTheDocument();
         expect(screen.queryByText('Máy nhận điểm danh từ 30 phút trước giờ họp')).not.toBeInTheDocument();
     });

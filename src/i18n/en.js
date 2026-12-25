@@ -360,7 +360,7 @@ const en = {
     "Chưa cho phép dùng camera. Bấm biểu tượng cạnh địa chỉ trang rồi cho phép camera": "Camera access is blocked. Tap the icon next to the page address and allow the camera",
     "Trình duyệt đang chặn lưu dữ liệu nên không dùng làm máy điểm danh được": "This browser blocks saved data, so it cannot be used as a check-in kiosk",
     "Đang nhận điểm danh": "Check-in open",
-    "Cuộc họp tiếp theo": "Next meetings",
+    "Cuộc họp tiếp theo": "Next meeting",
 
     // ── Xem live cuộc họp và link chia sẻ ──
     "Link của {{who}}": "Link for {{who}}",

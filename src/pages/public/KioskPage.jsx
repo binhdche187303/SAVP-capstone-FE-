@@ -222,6 +222,8 @@ const Notice = ({ role = 'status', children }) => (
     <p role={role} className="bg-white border border-platinum-tint rounded-2xl p-[20px] text-center text-lg font-semibold text-midnight-indigo">{children}</p>
 );
 
+/** Cao đúng phần nhìn thấy của màn hình, trừ lề trang; khung phóng 1,45 lần thì chia lại vì đơn vị vh không phóng theo. */
+const FULL_HEIGHT = 'min-h-[calc(100vh-32px)] supports-[height:100dvh]:min-h-[calc(100dvh-32px)] portrait:min-[1000px]:!min-h-[calc((100vh-32px)/1.45)] landscape:lg:!min-h-0';
 const noCheckIn = (m) => m.attendanceEnabled === false;
 /** Lời ở giữa màn hình khi không có cuộc họp nào đang diễn ra. */
 const idleText = (next, roomName) => {
@@ -339,8 +341,9 @@ const KioskPage = () => {
                     {!current && next.length > 0 && <span className="text-xl"><span>Cuộc họp tiếp theo</span> <span className="tabular-nums">{hm(next[0].startTime)}</span></span>}
                 </SleepScreen>
             )}
-            {/* Màn đứng rộng từ 1000px: Chrome đang bật "Trang web cho máy tính" nên applyKioskViewport không có tác dụng. */}
-            <div className="max-w-[720px] landscape:lg:max-w-7xl portrait:min-[1000px]:[zoom:1.45] mx-auto flex flex-col gap-[16px]">
+            {/* Màn đứng rộng từ 1000px: Chrome đang bật "Trang web cho máy tính" nên applyKioskViewport không có tác dụng.
+                Màn đứng cao đúng một màn hình: khung camera co theo chỗ còn lại, lịch bên dưới không bị khuất. */}
+            <div className={`${FULL_HEIGHT} max-w-[720px] landscape:lg:max-w-7xl portrait:min-[1000px]:[zoom:1.45] mx-auto flex flex-col gap-[16px]`}>
                 <header className="flex flex-wrap items-center justify-between gap-[12px]">
                     <h1 className="min-w-0 text-2xl font-black text-midnight-indigo break-words">{data.roomName ? <span translate="no">{data.roomName}</span> : 'Máy chưa được gắn phòng'}</h1>
                     <div className="shrink-0 flex items-center gap-[12px]">
@@ -352,14 +355,14 @@ const KioskPage = () => {
                 {offline && <p role="status" className="flex items-center justify-center gap-2 rounded-xl bg-amber-100 text-amber-900 font-semibold p-[12px]"><WifiOff className="w-5 h-5" aria-hidden="true" /> <span>Mất kết nối, đang thử lại</span></p>}
 
                 {/* Không quét thì chỉ có một cột chữ: để giữa màn hình ngang, không dồn sang trái. */}
-                <div className={`grid gap-[16px] items-start ${current ? 'landscape:lg:grid-cols-2' : 'w-full max-w-[720px] mx-auto'}`}>
+                <div className={current ? 'flex-1 flex flex-col gap-[16px] landscape:lg:grid landscape:lg:grid-cols-2 landscape:lg:items-start' : 'w-full max-w-[720px] mx-auto'}>
                     {current && (
-                        <section aria-label="Điểm danh" className="relative w-full aspect-square landscape:lg:max-h-[calc(100vh-120px)] rounded-2xl overflow-hidden bg-midnight-indigo">
+                        <section aria-label="Điểm danh" className="relative w-full flex-1 min-h-[200px] max-h-[min(720px,calc(100vw-32px))] landscape:lg:aspect-square landscape:lg:max-h-[calc(100vh-120px)] rounded-2xl overflow-hidden bg-midnight-indigo">
                             <video ref={videoRef} muted playsInline autoPlay className="absolute inset-0 w-full h-full object-cover -scale-x-100" />
                             {camera.error && <p role="alert" className="absolute inset-0 grid place-items-center p-[32px] text-center text-white text-xl font-semibold">{camera.error}</p>}
                             <div role="status" aria-live="assertive">
                                 {text ? (
-                                    <div className={`absolute inset-0 ${toneClass} text-white flex flex-col items-center justify-center gap-[12px] p-[32px] text-center`}>
+                                    <div className={`absolute inset-0 max-[480px]:fixed max-[480px]:z-10 ${toneClass} text-white flex flex-col items-center justify-center gap-[12px] p-[32px] text-center`}>
                                         <ToneIcon className="w-24 h-24" aria-hidden="true" />
                                         <p translate="no" className="text-3xl font-black [text-wrap:balance]">{text.title}</p>
                                         {text.name && <p translate="no" className="text-4xl font-black break-words max-w-full">{text.name}</p>}
@@ -372,12 +375,12 @@ const KioskPage = () => {
                         </section>
                     )}
 
-                    <div className="flex flex-col gap-[16px]">
+                    <div className="shrink-0 flex flex-col gap-[16px]">
                         {current ? (
                             <section className="bg-white border border-platinum-tint rounded-2xl p-[20px] flex items-start gap-[16px]">
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm font-semibold text-slate-blue">Đang nhận điểm danh</p>
-                                    <h2 translate="no" className="text-2xl font-black text-midnight-indigo break-words">{current.title}</h2>
+                                    <h2 translate="no" className="text-2xl max-[480px]:text-xl font-black text-midnight-indigo break-words line-clamp-4">{current.title}</h2>
                                     <p className="text-lg text-midnight-indigo"><MeetingTime m={current} /></p>
                                     {current.hostName && <p className="text-base text-slate-blue"><span>Chủ trì</span>: <span translate="no">{current.hostName}</span></p>}
                                 </div>
@@ -400,18 +403,12 @@ const KioskPage = () => {
                                 {noCheckIn(m) && <p className="mt-[12px] rounded-xl bg-amber-100 text-amber-900 text-base font-semibold p-[12px]">{m.total > 0 ? 'Cuộc họp này không bật điểm danh' : 'Cuộc họp này không điểm danh vì chưa có danh sách người dự'}</p>}
                             </section>
                         ))}
+                        {/* Máy đặt ngoài cửa phòng: chỉ báo giờ cuộc gần nhất, không ghi tên để người đi ngang không biết nội dung họp. */}
                         {next.length > 0 && (
-                            <section className="bg-white border border-platinum-tint rounded-2xl p-[20px]">
-                                <p className="text-sm font-semibold text-slate-blue">Cuộc họp tiếp theo</p>
-                                <ul className="divide-y divide-platinum-tint">
-                                    {next.map((m) => (
-                                        <li key={m.id} className="py-[12px]">
-                                            <p translate="no" className="text-lg font-bold text-midnight-indigo break-words">{m.title}</p>
-                                            <p className="text-base text-slate-blue"><MeetingTime m={m} /></p>
-                                            {noCheckIn(m) && <p className="text-base font-semibold text-amber-800">Không điểm danh</p>}
-                                        </li>
-                                    ))}
-                                </ul>
+                            <section className="bg-white border border-platinum-tint rounded-2xl px-[20px] py-[14px] flex flex-wrap items-center justify-between gap-x-[12px]">
+                                <p className="text-base font-semibold text-slate-blue">Cuộc họp tiếp theo</p>
+                                <p className="text-lg font-bold text-midnight-indigo"><MeetingTime m={next[0]} /></p>
+                                {noCheckIn(next[0]) && <p className="w-full text-base font-semibold text-amber-800">Không điểm danh</p>}
                             </section>
                         )}
                     </div>
