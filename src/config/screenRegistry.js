@@ -126,7 +126,7 @@ export const SCREENS = [
     { key: 'minutes', label: 'Kho biên bản', paths: { manager: '/manager/minutes', employee: '/employee/minutes', teacher: '/teacher/minutes' }, permission: 'meeting.minutes.read',
         covers: ['meeting.minutes.search_by_person', 'meeting.minutes.share.read', 'meeting.minutes.export'] },
     { key: 'recordings', label: 'Tài liệu họp', paths: { manager: '/manager/recordings', employee: '/employee/recordings', teacher: '/teacher/meeting-documents' }, permission: 'recording.files.read', covers: ['recording.files.play'] },
-    { key: 'meeting-detail', label: 'Chi tiết & phòng họp trực tuyến', paths: { 'business-admin': '/business-admin/meeting', manager: '/manager/meeting', employee: '/employee/meeting', teacher: '/teacher/meeting' }, permission: null,
+    { key: 'meeting-detail', label: 'Chi tiết cuộc họp', paths: { 'business-admin': '/business-admin/meeting', manager: '/manager/meeting', employee: '/employee/meeting', teacher: '/teacher/meeting' }, permission: null,
         covers: ['meeting.update.own', 'meeting.time.update', 'meeting.time.update.any', 'meeting.room.update', 'meeting.cancel.own', 'meeting.cancel.any', 'meeting.read.all',
             'meeting.participant.add.internal', 'meeting.participant.add.external', 'meeting.participant.import', 'meeting.participant.remove', 'meeting.participant.remove.external', 'meeting.participant.override_capacity',
             'meeting.session.start', 'meeting.session.end', 'meeting.session.end.any', 'meeting.extension.request.own', 'meeting.session.extension.decide', 'meeting.session.extension.override',

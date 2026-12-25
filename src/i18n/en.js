@@ -771,17 +771,11 @@ const en = {
     "Mã trả về": "Response code",
     "Kênh {0}": "Channel {0}",
     "Gỡ quyền này thì không ai mở lại được trang phân quyền.": "Without this permission nobody could open the permissions page again.",
-    "Chỉ Quản trị hệ thống": "System administrator only",
     "Máy chủ không cho gán quyền này cho vai trò khác.": "The server does not allow other roles to have this permission.",
-    "Đã ngừng dùng": "Retired",
     "Quyền đã ngừng dùng, không gán thêm được.": "This permission is retired and can no longer be granted.",
-    "Tính năng đang tắt": "Feature turned off",
     "Gán được, nhưng chưa thấy trên giao diện cho tới khi bật tính năng.": "Can be granted, but nothing shows until the feature is turned on.",
-    "Chưa dùng": "Unused",
     "Hệ thống chưa kiểm tra quyền này ở đâu, gán hay gỡ đều không đổi gì.": "The system does not check this permission anywhere; granting or removing it changes nothing.",
-    "Không có trong menu": "Not in this role's menu",
     "Menu của vai trò này không có màn hình dùng quyền. Đang dùng ở menu của: {0}.": "This role's menu has no screen for this permission. Used in the menu of: {0}.",
-    "Trong menu vai trò": "In the role's menu",
     "Đã cấp": "Granted",
     "Chưa cấp": "Not granted",
     "Lọc quyền": "Filter permissions",
@@ -794,6 +788,7 @@ const en = {
     "Chờ đổi mật khẩu": "Awaiting password change",
     "Chưa ghi nhận giờ ra": "Exit not recorded",
     "Phải rời đi": "Must leave",
+    "Lượt qua theo khu vực × giờ": "Passes by zone × hour",
 };
 
 export default en;

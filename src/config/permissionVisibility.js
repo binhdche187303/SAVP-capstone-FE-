@@ -2,25 +2,15 @@ import { AREA_ROLE, API_ONLY_PERMISSIONS, buildPermissionUsage } from './screenR
 import { PERMISSION_DEPENDENCIES } from './permissionDependencies';
 import { MEETING_FEATURES_ENABLED, MEETING_BOOKING_ENABLED, MEETING_APPROVALS_ENABLED } from './featureFlags';
 
-// Trang Vai trò & Phân quyền hiện MỌI quyền có trong hệ thống. File này chỉ mô tả từng quyền:
-// dùng ở màn nào, có gán được cho vai trò đang chọn không, vì sao gán mà chưa thấy tác dụng.
+// Trang Vai trò & Phân quyền chỉ hiện quyền có tác dụng. File này mô tả từng quyền: dùng ở màn nào,
+// có nằm trong menu của vai trò đang chọn không, có được bật / tắt không.
 
 // Máy chủ chỉ cho SYSTEM_ADMIN giữ các quyền này (system-admin-only-permissions.constant.ts).
 const SYSTEM_ADMIN_ONLY = ['meeting.live.manage', 'attendance.kiosk.manage'];
 // Gỡ khỏi SYSTEM_ADMIN là không ai mở lại được trang phân quyền; máy chủ cũng chặn.
 const SYSTEM_ADMIN_REQUIRED = ['admin.manage_permissions', 'account.role.read', 'permission.read'];
-// Có trong danh mục nhưng máy chủ không kiểm tra ở đâu.
-const UNUSED = ['attendance.invalidate'];
-
-export const AREA_NAME = {
-    'system-admin': 'Quản trị hệ thống',
-    'business-admin': 'Quản trị doanh nghiệp',
-    manager: 'Quản lý',
-    employee: 'Cán bộ, viên chức',
-    teacher: 'Giảng viên',
-    student: 'Sinh viên',
-    guard: 'Bảo vệ',
-};
+// Có trong danh mục nhưng gán hay gỡ đều không đổi gì: máy chủ không kiểm tra, hoặc chưa có nút dùng tới.
+const NO_EFFECT = ['attendance.invalidate', 'hgvision.camera.write'];
 
 const USAGE = buildPermissionUsage();
 const areaOf = roleCode => Object.keys(AREA_ROLE).find(key => AREA_ROLE[key] === roleCode);
@@ -28,7 +18,8 @@ export const isBuiltInRole = roleCode => Boolean(areaOf(roleCode));
 
 /** Quyền thuộc tính năng đang tắt trên giao diện (họp trực tuyến, đặt phòng, duyệt đặt phòng). */
 const isFeatureOff = code => {
-    if (!MEETING_FEATURES_ENABLED && /^(meeting\.minutes\.|minutes\.|recording\.|transcript\.|meeting\.guest\.)/.test(code)) return true;
+    // Ghi chú, dòng thời gian, người đang có mặt và nhắc họp chỉ dùng trong phòng họp trực tuyến, nay không có lối vào.
+    if (!MEETING_FEATURES_ENABLED && /^(meeting\.(minutes|guest|note|timeline|presence)\.|minutes\.|recording\.|transcript\.|notification\.reminder\.)/.test(code)) return true;
     if (!MEETING_APPROVALS_ENABLED && /^meeting_request\./.test(code)) return true;
     return !(MEETING_FEATURES_ENABLED && MEETING_BOOKING_ENABLED) && (
         code === 'meeting.create' || /^scheduling\./.test(code)
@@ -37,41 +28,32 @@ const isFeatureOff = code => {
     );
 };
 
+const ofRole = (code, area) => (USAGE[code] || []).filter(u => !area || u.screen.paths[area]);
+
 /**
  * @returns {{
- *   screens: string[],      màn hình dùng quyền (của vai trò đang chọn; nếu không có thì của mọi vai trò)
- *   where: string|null,     câu mô tả khi quyền không gắn với màn riêng
- *   inMenu: boolean,        vai trò đang chọn có màn hình dùng quyền này
- *   tags: { key: string, label: string, note: string }[],
- *   canGrant: boolean, canRevoke: boolean,
+ *   hidden: boolean,      không hiện: tính năng đang tắt, quyền ngừng dùng / không có tác dụng, vai trò không được giữ
+ *   inMenu: boolean,      menu của vai trò đang chọn có màn hình dùng quyền này (vai trò tự tạo: mọi quyền)
+ *   screens: string[],    tên các màn hình đó; ngoài menu thì là màn hình của vai trò khác
+ *   where: string|null,   mô tả cho quyền nền, không gắn với màn hình riêng
+ *   canRevoke: boolean,
  * }}
  */
 export const describePermission = (permission, roleCode) => {
     const code = permission.permissionCode;
     const area = areaOf(roleCode);
-    const all = USAGE[code] || [];
-    const own = area ? all.filter(u => u.screen.paths[area]) : [];
-    const off = isFeatureOff(code);
-    const reserved = SYSTEM_ADMIN_ONLY.includes(code) && roleCode !== 'SYSTEM_ADMIN';
-    const inactive = permission.isActive === false;
-    const required = roleCode === 'SYSTEM_ADMIN' && SYSTEM_ADMIN_REQUIRED.includes(code);
-    const tags = [];
-    if (required) tags.push({ key: 'required', label: 'Bắt buộc', note: 'Gỡ quyền này thì không ai mở lại được trang phân quyền.' });
-    if (reserved) tags.push({ key: 'reserved', label: 'Chỉ Quản trị hệ thống', note: 'Máy chủ không cho gán quyền này cho vai trò khác.' });
-    if (inactive) tags.push({ key: 'inactive', label: 'Đã ngừng dùng', note: 'Quyền đã ngừng dùng, không gán thêm được.' });
-    if (off) tags.push({ key: 'off', label: 'Tính năng đang tắt', note: 'Gán được, nhưng chưa thấy trên giao diện cho tới khi bật tính năng.' });
-    if (UNUSED.includes(code)) tags.push({ key: 'unused', label: 'Chưa dùng', note: 'Hệ thống chưa kiểm tra quyền này ở đâu, gán hay gỡ đều không đổi gì.' });
-    if (area && all.length > 0 && own.length === 0 && !off && !reserved && !inactive) {
-        const areas = [...new Set(all.flatMap(u => Object.keys(u.screen.paths)))].map(a => AREA_NAME[a]).filter(Boolean);
-        tags.push({ key: 'no-screen', label: 'Không có trong menu', note: `Menu của vai trò này không có màn hình dùng quyền. Đang dùng ở menu của: ${areas.join(', ')}.` });
-    }
+    const own = ofRole(code, area);
+    const where = API_ONLY_PERMISSIONS[code] || null;
+    // Quyền xem mà một quyền thao tác trong menu cần tới cũng thuộc menu đó.
+    const neededInMenu = Object.keys(PERMISSION_DEPENDENCIES)
+        .some(action => PERMISSION_DEPENDENCIES[action].includes(code) && ofRole(action, area).length > 0);
     return {
-        screens: [...new Set((own.length ? own : all).map(u => u.screen.label))],
-        where: API_ONLY_PERMISSIONS[code] || null,
-        inMenu: area ? own.length > 0 || Boolean(API_ONLY_PERMISSIONS[code]) : all.length > 0,
-        tags,
-        canGrant: !reserved && !inactive,
-        canRevoke: !required,
+        hidden: isFeatureOff(code) || permission.isActive === false || NO_EFFECT.includes(code)
+            || Boolean(roleCode && roleCode !== 'SYSTEM_ADMIN' && SYSTEM_ADMIN_ONLY.includes(code)),
+        inMenu: !area || own.length > 0 || neededInMenu,
+        screens: [...new Set((own.length ? own : ofRole(code)).map(u => u.screen.label))],
+        where,
+        canRevoke: !(roleCode === 'SYSTEM_ADMIN' && SYSTEM_ADMIN_REQUIRED.includes(code)),
     };
 };
 

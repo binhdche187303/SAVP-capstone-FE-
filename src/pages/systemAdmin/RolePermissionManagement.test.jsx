@@ -141,16 +141,21 @@ const save = async () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu cấu hình' })).toBeEnabled());
 };
 
-test('hiện mọi quyền của hệ thống cho mọi vai trò, quyền không gán được thì khóa ô chọn', async () => {
+test('chỉ hiện quyền thuộc menu của vai trò; tính năng đang tắt thì ẩn hẳn', async () => {
     await openRole('Quản lý', ['p1']);
-    more.forEach(p => expect(screen.getByLabelText(p.permissionName)).toBeInTheDocument());
-    expect(screen.getByLabelText('Xóa khu vực')).toBeEnabled();
-    expect(screen.getByLabelText('Tạo cuộc họp')).toBeDisabled();
-    expect(screen.getByLabelText('Xem trực tiếp mọi cuộc họp')).toBeDisabled();
-    expect(screen.getByText('Chỉ Quản trị hệ thống')).toBeInTheDocument();
+    expect(screen.getByLabelText('Xuất báo cáo')).toBeEnabled();
+    ['Xóa khu vực', 'Quản lý quyền hệ thống', 'Tạo cuộc họp', 'Xem trực tiếp mọi cuộc họp'].forEach(t => expect(screen.queryByLabelText(t)).not.toBeInTheDocument());
+    expect(screen.queryByText('Không có trong menu')).not.toBeInTheDocument();
+    expect(screen.queryByText(/menu khác/)).not.toBeInTheDocument();
 });
 
-test('chỉ gửi quyền mới thêm khi lưu; chọn cả nhóm bỏ qua quyền không gán được', async () => {
+test('quyền ngoài menu mà vai trò đang giữ vẫn hiện để gỡ được', async () => {
+    await openRole('Quản lý', ['p1', 'zdel']);
+    expect(screen.getByLabelText('Xóa khu vực')).toBeChecked();
+    expect(screen.getByLabelText('Xóa khu vực')).toBeEnabled();
+});
+
+test('chỉ gửi quyền mới thêm khi lưu, không đụng tới quyền đang ẩn', async () => {
     await openRole('Quản lý', ['p1', 'off']);
     fireEvent.click(screen.getByLabelText('Xuất báo cáo'));
     await save();
@@ -160,7 +165,7 @@ test('chỉ gửi quyền mới thêm khi lưu; chọn cả nhóm bỏ qua quy�
 
 test('gỡ lần lượt, quyền thao tác trước quyền xem', async () => {
     const done = [];
-    await openRole('Quản lý', ['zread', 'zdel']);
+    await openRole(null, ['zread', 'zdel', 'root']);
     api.revokeRolePermission.mockImplementation(async (role, id) => {
         done.push(`bắt đầu ${id}`);
         await Promise.resolve();

@@ -126,3 +126,11 @@ test('tệp xuất ghi đủ các tòa nhà, tầng và nhóm camera đang chọ
     expect(info).toContainEqual(['Nhóm camera', 'Tòa A tầng 1, Tòa B']);
     expect(sheets[2].rows[0].group).toBe('Tòa A tầng 1, Tòa B');
 });
+
+test('mặc định xem lưu lượng hôm nay', async () => {
+    await renderTraffic();
+    expect(screen.getByLabelText('Bộ lọc nhanh')).toHaveValue('day');
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    expect(getZoneTraffic.mock.calls[0][0].from).toBe(start.toISOString());
+});

@@ -77,9 +77,9 @@ const ZoneTrafficAnalytics = () => {
     const [error, setError] = useState(null);
     const [data, setData] = useState({ series: [], heatmap: [] });
 
-    const [preset, setPreset] = useState('week');
-    const [from, setFrom] = useState(presetRange('week').from);
-    const [to, setTo] = useState(presetRange('week').to);
+    const [preset, setPreset] = useState('day');
+    const [from, setFrom] = useState(presetRange('day').from);
+    const [to, setTo] = useState(presetRange('day').to);
     const [building, setBuilding] = useState('');
     const [floor, setFloor] = useState('');
     const [zoneCatalog, setZoneCatalog] = useState([]);

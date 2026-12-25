@@ -18,18 +18,8 @@ import {
 import { describePermission, isBuiltInRole, revokeOrder } from '../../config/permissionVisibility';
 import { PERMISSION_DEPENDENCIES } from '../../config/permissionDependencies';
 
-const TAG_CLASS = {
-    required: 'bg-blue-50 text-action-blue border-blue-200',
-    reserved: 'bg-slate-100 text-slate-700 border-slate-200',
-    inactive: 'bg-slate-100 text-slate-700 border-slate-200',
-    unused: 'bg-slate-100 text-slate-700 border-slate-200',
-    off: 'bg-amber-50 text-amber-800 border-amber-200',
-    'no-screen': 'bg-amber-50 text-amber-800 border-amber-200',
-};
-
 const VIEWS = [
     { key: 'all', label: 'Tất cả' },
-    { key: 'menu', label: 'Trong menu vai trò' },
     { key: 'granted', label: 'Đã cấp' },
     { key: 'missing', label: 'Chưa cấp' },
 ];
@@ -365,7 +355,7 @@ const RolePermissionManagement = () => {
         const target = permissions.find(p => p.id === permissionId);
         const isCurrentlyChecked = rolePermissions.includes(permissionId);
         const info = target && infoById.get(permissionId);
-        if (info && !(isCurrentlyChecked ? info.canRevoke : info.canGrant || originalRolePermissions.includes(permissionId))) return;
+        if (info && isCurrentlyChecked && !info.canRevoke) return;
 
         if (!isCurrentlyChecked) {
             const deps = (target && PERMISSION_DEPENDENCIES[target.permissionCode]) || [];
@@ -397,9 +387,8 @@ const RolePermissionManagement = () => {
     // chọn → kèm quyền xem phụ thuộc (có thể thuộc nhóm khác); bỏ chọn → giữ lại quyền xem
     // mà 1 quyền thao tác ở NGOÀI nhóm vẫn đang cần.
     const handleToggleModule = (modulePermissions) => {
-        const grantable = modulePermissions.filter(p => infoById.get(p.id).canGrant);
-        const allChecked = grantable.length === 0 || grantable.every(p => rolePermissions.includes(p.id));
-        const ids = (allChecked ? modulePermissions.filter(p => infoById.get(p.id).canRevoke) : grantable).map(p => p.id);
+        const allChecked = modulePermissions.every(p => rolePermissions.includes(p.id));
+        const ids = modulePermissions.filter(p => !allChecked || infoById.get(p.id).canRevoke).map(p => p.id);
 
         if (!allChecked) {
             const depIds = modulePermissions
@@ -545,17 +534,17 @@ const RolePermissionManagement = () => {
         return !q || getDisplayPermissionName(p).toLowerCase().includes(q) || p.permissionCode.toLowerCase().includes(q)
             || infoById.get(p.id).screens.some(label => label.toLowerCase().includes(q));
     };
+    const isHeld = (p) => rolePermissions.includes(p.id) || originalRolePermissions.includes(p.id);
+    // Chỉ hiện quyền có màn hình trong menu của vai trò; quyền ngoài menu mà vai trò đang giữ vẫn hiện để gỡ được.
+    const listed = permissions.filter(p => !infoById.get(p.id).hidden && (infoById.get(p.id).inMenu || isHeld(p)));
     // Vừa bật/tắt mà chưa lưu thì dòng vẫn ở lại danh sách "Đã cấp" / "Chưa cấp" để còn sửa lại.
     const inView = {
         all: () => true,
-        menu: (p) => infoById.get(p.id).inMenu,
-        granted: (p) => rolePermissions.includes(p.id) || originalRolePermissions.includes(p.id),
+        granted: isHeld,
         missing: (p) => !rolePermissions.includes(p.id) || !originalRolePermissions.includes(p.id),
     };
     const customRole = Boolean(selectedRole) && !isBuiltInRole(selectedRole.roleCode);
-    const views = VIEWS.filter(v => v.key !== 'menu' || !customRole);
-    const activeView = views.some(v => v.key === permissionView) ? permissionView : 'all';
-    const groupedPermissions = permissions.filter(p => matches(p) && inView[activeView](p)).reduce((acc, curr) => {
+    const groupedPermissions = listed.filter(p => matches(p) && inView[permissionView](p)).reduce((acc, curr) => {
         (acc[curr.moduleCode || 'other'] ||= []).push(curr);
         return acc;
     }, {});
@@ -636,7 +625,7 @@ const RolePermissionManagement = () => {
                 ) : !catalogError && (
                     <PermissionMatrix
                         roles={roles}
-                        permissions={permissions}
+                        permissions={permissions.filter(p => !describePermission(p).hidden)}
                         searchTerm={searchTerm}
                         reloadKey={matrixReloadKey}
                         onEditRole={handleEditFromMatrix}
@@ -706,7 +695,7 @@ const RolePermissionManagement = () => {
                                         Phân quyền: {getDisplayRoleName(selectedRole)}
                                     </h2>
                                     <p className="text-xs text-slate-blue mt-1" aria-live="polite">
-                                        {isDirty ? `Chưa lưu: thêm ${addedCount}, gỡ ${removedCount} quyền` : `Đang có ${rolePermissions.length}/${permissions.length} quyền`}
+                                        {isDirty ? `Chưa lưu: thêm ${addedCount}, gỡ ${removedCount} quyền` : `Đang có ${listed.filter(p => rolePermissions.includes(p.id)).length}/${listed.length} quyền`}
                                     </p>
                                 </div>
                                 <div className="flex gap-3 w-full sm:w-auto">
@@ -733,9 +722,9 @@ const RolePermissionManagement = () => {
                             
                             <div className="px-4 sm:px-6 pt-3 space-y-2">
                                 <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc quyền">
-                                    {views.map(v => (
-                                        <button key={v.key} type="button" aria-pressed={activeView === v.key} onClick={() => setPermissionView(v.key)}
-                                            className={`px-3 py-1.5 rounded-lg border text-sm font-semibold transition-colors ${activeView === v.key
+                                    {VIEWS.map(v => (
+                                        <button key={v.key} type="button" aria-pressed={permissionView === v.key} onClick={() => setPermissionView(v.key)}
+                                            className={`px-3 py-1.5 rounded-lg border text-sm font-semibold transition-colors ${permissionView === v.key
                                                 ? 'border-action-blue bg-action-blue/10 text-action-blue' : 'border-platinum-tint bg-white text-slate-blue hover:text-midnight-indigo'}`}>
                                             {v.label}
                                         </button>
@@ -756,9 +745,8 @@ const RolePermissionManagement = () => {
                                         <div className="space-y-6 flex-1">
                                             {filteredModules.map(module => {
                                                 const visiblePermissions = groupedPermissions[module];
-                                                const grantable = visiblePermissions.filter(p => infoById.get(p.id).canGrant);
                                                 const checkedCount = visiblePermissions.filter(p => rolePermissions.includes(p.id)).length;
-                                                const allChecked = grantable.length > 0 && grantable.every(p => rolePermissions.includes(p.id));
+                                                const allChecked = checkedCount === visiblePermissions.length;
                                                 const someChecked = checkedCount > 0 && !allChecked;
                                                 return (
                                                 <div key={module} className="bg-cloud-mist/20 border border-platinum-tint rounded-xl">
@@ -766,7 +754,7 @@ const RolePermissionManagement = () => {
                                                 <label className={`sticky -top-6 z-10 bg-[#f4f7fb] px-4 py-2 flex items-center gap-3 cursor-pointer rounded-t-xl ${collapsedModules.has(module) ? 'rounded-b-xl' : 'border-b border-platinum-tint'}`}>
                                                     <input
                                                         type="checkbox"
-                                                        disabled={!permissionsReady || Boolean(catalogError) || grantable.length === 0}
+                                                        disabled={!permissionsReady || Boolean(catalogError)}
                                                         className="w-4 h-4 text-action-blue border-platinum-tint rounded focus:ring-action-blue"
                                                         checked={allChecked}
                                                         ref={el => { if (el) el.indeterminate = someChecked; }}
@@ -789,10 +777,10 @@ const RolePermissionManagement = () => {
                                                     {visiblePermissions.map(p => {
                                                         const info = infoById.get(p.id);
                                                         const checked = rolePermissions.includes(p.id);
-                                                        const locked = checked ? !info.canRevoke : !info.canGrant && !originalRolePermissions.includes(p.id);
+                                                        const locked = checked && !info.canRevoke;
                                                         const more = info.screens.length - MAX_SCREENS;
                                                         return (
-                                                        <label key={p.id} title={p.permissionCode} className={`flex items-start space-x-3 group ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+                                                        <label key={p.id} title={locked ? 'Gỡ quyền này thì không ai mở lại được trang phân quyền.' : p.permissionCode} className={`flex items-start space-x-3 group ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                                                             <div className="flex-shrink-0 pt-0.5">
                                                                 <input
                                                                     type="checkbox"
@@ -816,14 +804,6 @@ const RolePermissionManagement = () => {
                                                                         {!info.where && more > 0 && ` (+${more})`}
                                                                     </p>
                                                                 )}
-                                                                {info.tags.length > 0 && (
-                                                                    <span className="mt-1 flex flex-wrap gap-1">
-                                                                        {info.tags.map(tag => (
-                                                                            <span key={tag.key} data-ui-text="badge" title={tag.note}
-                                                                                className={`inline-flex px-2 py-0.5 rounded-full border text-xs font-medium ${TAG_CLASS[tag.key]}`}>{tag.label}</span>
-                                                                        ))}
-                                                                    </span>
-                                                                )}
                                                             </div>
                                                         </label>
                                                         );
@@ -833,7 +813,6 @@ const RolePermissionManagement = () => {
                                                 );
                                             })}
                                         </div>
-                                        
                                     </div>
                                 )}
                             </div>
