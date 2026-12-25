@@ -1,44 +1,57 @@
-import { getVisiblePermissionCodes, filterVisiblePermissions } from './permissionVisibility';
-import { PERMISSION_DEPENDENCIES } from './permissionDependencies';
+import { describePermission, revokeOrder } from './permissionVisibility';
 
-test.each(['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'EMPLOYEE', 'TEACHER', 'GUARD'])(
-    '%s excludes disabled internal booking and meeting documents', role => {
-        const codes = getVisiblePermissionCodes(role);
-        ['meeting.create', 'meeting_request.approve', 'meeting.minutes.read', 'recording.files.read', 'transcript.read']
-            .forEach(code => expect(codes.has(code)).toBe(false));
-    },
-);
+const of = (permissionCode, roleCode, more) => describePermission({ permissionCode, ...more }, roleCode);
+const tags = d => d.tags.map(t => t.key);
 
-test.each([
-    ['EMPLOYEE', 'schedule.read.self', 'report.center.read'],
-    ['TEACHER', 'class.attendance.manage', 'admin.manage_permissions'],
-    ['MANAGER', 'report.center.read', 'report.template.manage'],
-    ['GUARD', 'visitor.desk.use', 'anpr.vehicle.admin_register'],
-    ['BUSINESS_ADMIN', 'report.template.manage', 'admin.manage_permissions'],
-    ['SYSTEM_ADMIN', 'admin.manage_permissions', 'class.attendance.manage'],
-])('%s retains its menu permissions and excludes another role’s menu', (role, included, excluded) => {
-    const codes = getVisiblePermissionCodes(role);
-    expect(codes.has(included)).toBe(true);
-    expect(codes.has(excluded)).toBe(false);
+test('cho biết quyền dùng ở màn nào của vai trò đang chọn', () => {
+    const d = of('audit.system.read', 'SYSTEM_ADMIN');
+    expect(d.screens).toContain('Nhật ký hệ thống');
+    expect(d).toMatchObject({ inMenu: true, canGrant: true, tags: [] });
 });
 
-test.each(['SYSTEM_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'EMPLOYEE', 'GUARD'])('%s keeps dependencies needed for a visible action', role => {
-    const codes = getVisiblePermissionCodes(role);
-    [...codes].forEach(code => (PERMISSION_DEPENDENCIES[code] || []).forEach(dep => expect(codes.has(dep)).toBe(true)));
+test('vai trò không có màn hình dùng quyền: vẫn gán được, có ghi rõ menu nào đang dùng', () => {
+    const d = of('alert_rules.read', 'BUSINESS_ADMIN');
+    expect(d).toMatchObject({ inMenu: false, canGrant: true });
+    expect(tags(d)).toEqual(['no-screen']);
+    expect(d.tags[0].note).toContain('Quản trị hệ thống');
 });
 
-test('custom roles can use the active union catalog', () => {
-    const items = [
-        { permissionCode: 'iot.device.read' },
-        { permissionCode: 'class.attendance.manage' },
-        { permissionCode: 'meeting.create' },
-    ];
-    expect(filterVisiblePermissions(items, 'CUSTOM')).toEqual(items.slice(0, 2));
+test('quyền nền không có màn riêng thì nói dùng để làm gì, không báo thiếu màn hình', () => {
+    const d = of('department.read', 'EMPLOYEE');
+    expect(d.where).toMatch(/bộ lọc/);
+    expect(d.inMenu).toBe(true);
 });
 
-const SYSTEM_ADMIN_ONLY = ['meeting.live.manage', 'attendance.kiosk.manage'];
-test('live và máy điểm danh: chỉ hiện để cấp cho Quản trị hệ thống', () => {
-    SYSTEM_ADMIN_ONLY.forEach(code => expect(getVisiblePermissionCodes('SYSTEM_ADMIN').has(code)).toBe(true));
-    // "Chọn tất cả" ở vai trò tự tạo mà dính quyền này thì máy chủ từ chối lưu cả lượt.
-    ['BUSINESS_ADMIN', 'MANAGER', 'CUSTOM'].forEach(role => SYSTEM_ADMIN_ONLY.forEach(code => expect(getVisiblePermissionCodes(role).has(code)).toBe(false)));
+test('live và máy điểm danh chỉ gán được cho Quản trị hệ thống', () => {
+    ['meeting.live.manage', 'attendance.kiosk.manage'].forEach(code => {
+        expect(of(code, 'SYSTEM_ADMIN').canGrant).toBe(true);
+        ['BUSINESS_ADMIN', 'MANAGER', 'CUSTOM'].forEach(role => {
+            expect(of(code, role).canGrant).toBe(false);
+            expect(tags(of(code, role))).toContain('reserved');
+        });
+    });
+});
+
+test('quản trị hệ thống không tự gỡ được quyền mở trang phân quyền', () => {
+    expect(of('admin.manage_permissions', 'SYSTEM_ADMIN').canRevoke).toBe(false);
+    expect(of('admin.manage_permissions', 'BUSINESS_ADMIN').canRevoke).toBe(true);
+});
+
+test('tính năng đang tắt, quyền ngừng dùng và quyền chưa dùng đều có nhãn riêng', () => {
+    expect(tags(of('recording.files.read', 'EMPLOYEE'))).toEqual(['off']);
+    expect(of('recording.files.read', 'EMPLOYEE').canGrant).toBe(true);
+    expect(tags(of('meeting.create', 'EMPLOYEE', { isActive: false }))).toContain('inactive');
+    expect(of('meeting.create', 'EMPLOYEE', { isActive: false }).canGrant).toBe(false);
+    expect(tags(of('attendance.invalidate', 'MANAGER'))).toContain('unused');
+});
+
+test('vai trò tự tạo không bị gắn cảnh báo thiếu màn hình ở từng quyền', () => {
+    expect(tags(of('alert_rules.read', 'CUSTOM'))).toEqual([]);
+});
+
+test('gỡ quyền thao tác trước quyền xem mà nó cần', () => {
+    const p = code => ({ permissionCode: code });
+    const order = revokeOrder([p('zones.zone.read'), p('zones.zone.create'), p('report.center.read'), p('zones.zone.delete')]).map(x => x.permissionCode);
+    expect(order).toHaveLength(4);
+    expect(order.indexOf('zones.zone.read')).toBeGreaterThan(Math.max(order.indexOf('zones.zone.create'), order.indexOf('zones.zone.delete')));
 });

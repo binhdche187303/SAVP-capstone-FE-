@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 import UserAvatar from '../../components/common/UserAvatar';
 import { AUDIT_ENTITY_VI, formatAuditEntity } from '../../constants/auditEntityLabels';
 import { expandAuditActionSelection, formatAuditAction, formatAuditActionOption, groupAuditActionOptions } from '../../constants/auditActionLabels';
+import AuditLogDetailModal from './AuditLogDetailModal';
 import { getAuditLogs, exportAuditLogs, getUserById, getAuditLogActionTypes } from '../../service/sysAdminServices';
 
 /**
@@ -32,30 +33,6 @@ const normalizeText = (text) => String(text || '')
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/đ/g, 'd');
 
-const TRANSLATED_KEYS = {
-    browser: 'Trình duyệt Web',
-    os: 'Hệ điều hành',
-    sessionLifeMinutes: 'Thời lượng phiên làm việc (phút)',
-    reason: 'Lý do thực hiện',
-    lockedUntil: 'Khóa đến thời gian',
-    deviceCode: 'Mã thiết bị',
-    lastSeen: 'Hoạt động lần cuối',
-    retryCount: 'Số lần kết nối lại',
-    ipAddress: 'Địa chỉ IP thiết bị',
-    deviceName: 'Tên thiết bị',
-    deviceType: 'Chủng loại thiết bị',
-    streamUrl: 'Đường dẫn RTSP stream',
-    filtersUsed: 'Bộ lọc xuất dữ liệu',
-    rowCount: 'Tổng số dòng dữ liệu',
-    email: 'Địa chỉ Email',
-    fullName: 'Họ và tên nhân viên',
-    roleIds: 'Mã nhóm quyền hạn',
-    attempts: 'Số lần thử đăng nhập',
-    before: 'Dữ liệu trước cập nhật',
-    after: 'Dữ liệu sau cập nhật',
-    input: 'Dữ liệu gửi lên'
-};
-
 const formatTimestamp = (isoString) => {
     if (!isoString) return '';
     const date = new Date(isoString);
@@ -66,57 +43,6 @@ const formatTimestamp = (isoString) => {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const yyyy = date.getFullYear();
     return `${hh}:${mm}:${ss} ${dd}/${month}/${yyyy}`;
-};
-
-// eslint-disable-next-line no-unused-vars
-const renderPayloadDetails = (payload) => {
-    if (!payload || typeof payload !== 'object') return null;
-
-    const renderItemValue = (val) => {
-        if (val === null || val === undefined) return 'N/A';
-        if (typeof val === 'object') {
-            return (
-                <div className="pl-3 border-l border-platinum-tint mt-1 space-y-1">
-                    {Object.entries(val).map(([k, v]) => (
-                        <div key={k}>
-                            <span className="font-semibold text-slate-blue">{TRANSLATED_KEYS[k] || k}:</span>{' '}
-                            <span className="text-midnight-indigo font-mono">{renderItemValue(v)}</span>
-                        </div>
-                    ))}
-                </div>
-            );
-        }
-        return String(val);
-    };
-
-    return (
-        <div className="grid grid-cols-1 gap-2 text-sm text-midnight-indigo">
-            {Object.entries(payload).map(([key, val]) => {
-                if (key === 'before' || key === 'after' || key === 'input') {
-                    return (
-                        <div key={key} className="border border-platinum-tint/60 rounded-xl p-3 bg-cloud-mist/20 mt-1">
-                            <span className="block text-xs font-bold text-slate-blue uppercase tracking-wider mb-1">
-                                {TRANSLATED_KEYS[key] || key}
-                            </span>
-                            <div className="font-mono text-xs">
-                                {renderItemValue(val)}
-                            </div>
-                        </div>
-                    );
-                }
-                return (
-                    <div key={key} className="flex flex-col sm:flex-row sm:items-center justify-between py-1.5 border-b border-platinum-tint/30">
-                        <span className="text-xs font-bold text-slate-blue uppercase tracking-wider">
-                            {TRANSLATED_KEYS[key] || key}
-                        </span>
-                        <span className="font-mono text-sm text-midnight-indigo font-semibold sm:text-right">
-                            {renderItemValue(val)}
-                        </span>
-                    </div>
-                );
-            })}
-        </div>
-    );
 };
 
 // Việc hệ thống tự chạy (dọn dữ liệu, nhắc điểm danh…) không có người bấm nên không có IP.
@@ -637,114 +563,17 @@ const AuditLogs = () => {
             </div>
 
             {/* DETAIL LOG MODAL */}
-            {isDetailOpen && selectedLog && createPortal(
-                <div
-                    className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 backdrop-blur-xl p-4"
-                    onClick={(e) => { if (e.target === e.currentTarget) setIsDetailOpen(false); }}
-                >
-                    <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm-2 max-w-2xl w-full overflow-hidden animate-fade-in-up">
-                        {/* Header */}
-                        <div className="px-6 py-4 border-b border-platinum-tint flex items-start justify-between bg-cloud-mist/50 gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${getActionBadge(selectedLog.actionType || selectedLog.action).replace('border', '').replace(/border-\S+/g, '')}`}>
-                                    <Activity className="w-4.5 h-4.5" />
-                                </div>
-                                <div className="min-w-0">
-                                    <h3 className="font-bold text-midnight-indigo text-base leading-tight">Chi tiết nhật ký hoạt động</h3>
-                                    <div className="flex items-center gap-2 mt-1 flex-wrap">
-                                        <span data-ui-text="badge" className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${getActionBadge(selectedLog.actionType || selectedLog.action)}`}>
-                                            {formatActionName(selectedLog.actionType || selectedLog.action, selectedLog.entityType)}
-                                        </span>
-                                        <span data-ui-text="badge" className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadge(selectedLog.severity || selectedLog.status)}`}>
-                                            {getStatusLabel(selectedLog.severity || selectedLog.status)}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setIsDetailOpen(false)}
-                                className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-slate-blue hover:text-midnight-indigo hover:bg-cloud-mist transition-colors"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
-                            {/* Row 1: Thời gian + IP */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="bg-cloud-mist/40 rounded-xl p-3.5 border border-platinum-tint/60">
-                                    <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-1">Thời gian ghi nhận</span>
-                                    <span data-ui-text="primary" className="text-sm font-semibold text-midnight-indigo">{formatTimestamp(selectedLog.createdAt || selectedLog.timestamp)}</span>
-                                </div>
-                                <div className="bg-cloud-mist/40 rounded-xl p-3.5 border border-platinum-tint/60">
-                                    <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-1">Địa chỉ IP thao tác</span>
-                                    <span data-ui-text="primary" className="text-sm font-semibold text-midnight-indigo">{auditIpText(selectedLog)}</span>
-                                </div>
-                            </div>
-
-                            {/* Row 2: Tài khoản + Phân hệ */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="bg-cloud-mist/40 rounded-xl p-3.5 border border-platinum-tint/60">
-                                    <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-1">Tài khoản thực hiện</span>
-                                    <span data-ui-text="primary" className="text-sm font-semibold text-midnight-indigo">{selectedLog.actorName || 'Hệ thống'}</span>
-                                    {selectedLog.actorEmail && (
-                                        <span data-ui-text="secondary" className="block text-xs text-slate-blue break-all mt-0.5">{selectedLog.actorEmail}</span>
-                                    )}
-                                </div>
-                                <div className="bg-cloud-mist/40 rounded-xl p-3.5 border border-platinum-tint/60">
-                                    <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-1">Phân hệ</span>
-                                    <span className="text-sm font-semibold text-midnight-indigo">
-                                        {formatAuditEntity(selectedLog.entityType || selectedLog.entity)}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Description */}
-                            {(selectedLog.reason || selectedLog.payload?.reason ||
-                                (selectedLog.entityType === 'iot_devices' && selectedLog.actionType === 'update')) && (
-                                <div className="bg-cloud-mist/40 rounded-xl p-3.5 border border-platinum-tint/60">
-                                    <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-1">Lý do</span>
-                                    <p className="text-sm text-midnight-indigo whitespace-pre-wrap break-words">
-                                        {typeof (selectedLog.reason || selectedLog.payload?.reason) === 'string'
-                                            ? (selectedLog.reason || selectedLog.payload.reason)
-                                            : 'Chưa ghi nhận lý do'}
-                                    </p>
-                                </div>
-                            )}
-
-                            {selectedLog.description && (
-                                <div className="rounded-xl border border-outline-gray/50 p-4 bg-white">
-                                    <span data-ui-text="label" className="block text-[10px] font-bold text-slate-blue uppercase tracking-wider mb-2">Mô tả hành động</span>
-                                    <p className="text-sm text-midnight-indigo leading-relaxed">{selectedLog.description}</p>
-                                </div>
-                            )}
-
-                            {/* Payload */}
-                            {selectedLog.payload && Object.keys(selectedLog.payload).length > 0 && (
-                                <div className="border border-platinum-tint/70 rounded-2xl overflow-hidden">
-                                    <div className="px-4 py-3 bg-cloud-mist/40 border-b border-platinum-tint/50">
-                                        <span data-ui-text="label" className="text-[10px] font-bold text-slate-blue uppercase tracking-wider">Chi tiết thay đổi thông tin hệ thống</span>
-                                    </div>
-                                    <div className="p-4 space-y-1">
-                                        {renderPayloadDetails(selectedLog.payload)}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="px-6 py-3.5 border-t border-platinum-tint bg-cloud-mist/30 flex justify-end">
-                            <button
-                                onClick={() => setIsDetailOpen(false)}
-                                className="px-5 py-2 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-xs font-bold shadow-sm transition-colors"
-                            >
-                                Đóng
-                            </button>
-                        </div>
-                    </div>
-                </div>,
-                document.body
+            {isDetailOpen && selectedLog && (
+                <AuditLogDetailModal
+                    log={selectedLog}
+                    onClose={() => setIsDetailOpen(false)}
+                    actionLabel={formatActionName(selectedLog.actionType || selectedLog.action, selectedLog.entityType)}
+                    actionClass={getActionBadge(selectedLog.actionType || selectedLog.action)}
+                    statusLabel={getStatusLabel(selectedLog.severity || selectedLog.status)}
+                    statusClass={getStatusBadge(selectedLog.severity || selectedLog.status)}
+                    timeText={formatTimestamp(selectedLog.createdAt || selectedLog.timestamp)}
+                    ipText={auditIpText(selectedLog)}
+                />
             )}
 
             {/* ACTOR USER DETAIL MODAL */}

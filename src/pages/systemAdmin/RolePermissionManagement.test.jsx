@@ -117,21 +117,82 @@ test('deduplicates overlapping permission pages', async () => {
     expect(await screen.findAllByLabelText('Xuất báo cáo')).toHaveLength(1);
 });
 
-test('hides disabled features and scopes the catalog to the selected role without revoking hidden grants', async () => {
-    api.getPermissions.mockResolvedValue({ success: true, data: [...permissions,
-        { id: 'hidden', permissionCode: 'meeting.create', permissionName: 'Tạo cuộc họp', moduleCode: 'meeting' },
-        { id: 'template', permissionCode: 'report.template.manage', permissionName: 'Quản lý mẫu báo cáo', moduleCode: 'reports' },
-    ], meta: { totalPages: 1 } });
-    api.getRolePermissions.mockResolvedValue({ success: true, data: [{ id: 'p1' }, { id: 'hidden' }, { id: 'template' }] });
+const more = [...permissions,
+    { id: 'off', permissionCode: 'meeting.create', permissionName: 'Tạo cuộc họp', moduleCode: 'meeting', isActive: false },
+    { id: 'zread', permissionCode: 'zones.zone.read', permissionName: 'Xem khu vực', moduleCode: 'zones' },
+    { id: 'zdel', permissionCode: 'zones.zone.delete', permissionName: 'Xóa khu vực', moduleCode: 'zones' },
+    { id: 'live', permissionCode: 'meeting.live.manage', permissionName: 'Xem trực tiếp mọi cuộc họp', moduleCode: 'meeting' },
+    { id: 'root', permissionCode: 'admin.manage_permissions', permissionName: 'Quản lý quyền hệ thống', moduleCode: 'accounts' },
+];
+const openRole = async (name, held) => {
+    api.getPermissions.mockResolvedValue({ success: true, data: more, meta: { totalPages: 1 } });
+    api.getRolePermissions.mockResolvedValue({ success: true, data: held.map(id => ({ id })) });
+    api.assignRolePermissions.mockResolvedValue({ success: true });
+    api.revokeRolePermission.mockResolvedValue({ success: true });
     render(<MemoryRouter><RolePermissionManagement /></MemoryRouter>);
-    await screen.findByLabelText('Quản lý mẫu báo cáo');
-    expect(screen.queryByLabelText('Tạo cuộc họp')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('heading', { name: 'Quản lý', exact: true }));
-    await waitFor(() => expect(screen.queryByLabelText('Quản lý mẫu báo cáo')).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByLabelText('Xem Trung tâm báo cáo')).toBeChecked());
-    fireEvent.click(screen.getByLabelText('Xuất báo cáo'));
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
-    await waitFor(() => expect(api.assignRolePermissions).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu cấu hình' })).toBeEnabled());
+    if (name) {
+        fireEvent.click(screen.getByRole('heading', { name, exact: true }));
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu cấu hình' })).toBeEnabled());
+    }
+};
+const save = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu cấu hình' })).toBeEnabled());
+};
+
+test('hiện mọi quyền của hệ thống cho mọi vai trò, quyền không gán được thì khóa ô chọn', async () => {
+    await openRole('Quản lý', ['p1']);
+    more.forEach(p => expect(screen.getByLabelText(p.permissionName)).toBeInTheDocument());
+    expect(screen.getByLabelText('Xóa khu vực')).toBeEnabled();
+    expect(screen.getByLabelText('Tạo cuộc họp')).toBeDisabled();
+    expect(screen.getByLabelText('Xem trực tiếp mọi cuộc họp')).toBeDisabled();
+    expect(screen.getByText('Chỉ Quản trị hệ thống')).toBeInTheDocument();
+});
+
+test('chỉ gửi quyền mới thêm khi lưu; chọn cả nhóm bỏ qua quyền không gán được', async () => {
+    await openRole('Quản lý', ['p1', 'off']);
+    fireEvent.click(screen.getByLabelText('Xuất báo cáo'));
+    await save();
+    expect(api.assignRolePermissions).toHaveBeenCalledWith('manager', ['p2']);
     expect(api.revokeRolePermission).not.toHaveBeenCalled();
+});
+
+test('gỡ lần lượt, quyền thao tác trước quyền xem', async () => {
+    const done = [];
+    await openRole('Quản lý', ['zread', 'zdel']);
+    api.revokeRolePermission.mockImplementation(async (role, id) => {
+        done.push(`bắt đầu ${id}`);
+        await Promise.resolve();
+        done.push(`xong ${id}`);
+        return { success: true };
+    });
+    fireEvent.click(screen.getByLabelText('Xóa khu vực'));
+    fireEvent.click(screen.getByLabelText('Xem khu vực'));
+    expect(screen.getByText('Chưa lưu: thêm 0, gỡ 2 quyền')).toBeInTheDocument();
+    await save();
+    expect(done).toEqual(['bắt đầu zdel', 'xong zdel', 'bắt đầu zread', 'xong zread']);
+});
+
+test('lọc đã cấp / chưa cấp; quản trị hệ thống không gỡ được quyền mở trang này', async () => {
+    await openRole(null, ['p1', 'root']);
+    expect(screen.getByLabelText('Quản lý quyền hệ thống')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Đã cấp' }));
+    expect(screen.getByLabelText('Xem Trung tâm báo cáo')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Xuất báo cáo')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Xem Trung tâm báo cáo'));
+    expect(screen.getByLabelText('Xem Trung tâm báo cáo')).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Chưa cấp' }));
+    expect(screen.getByLabelText('Xuất báo cáo')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Quản lý quyền hệ thống')).not.toBeInTheDocument();
+});
+
+test('đang có thay đổi chưa lưu mà bấm vai trò khác thì hỏi lại', async () => {
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    await openRole(null, ['p1']);
+    fireEvent.click(screen.getByLabelText('Xuất báo cáo'));
+    fireEvent.click(screen.getByRole('heading', { name: 'Quản lý', exact: true }));
+    expect(confirm).toHaveBeenCalled();
+    expect(screen.getByLabelText('Xuất báo cáo')).toBeChecked();
+    confirm.mockRestore();
 });

@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import { SCREENS, API_ONLY_PERMISSIONS, AREA_ROLE, findScreenByPath, getScreenPermission } from './screenRegistry';
-import { getPermissionScreenStatus } from './permissionModuleStatus';
 import { filterStaticNavigation } from '../utils/buildDynamicNavigation';
 
 const routerSource = fs.readFileSync(path.join(__dirname, '..', 'routers', 'index.js'), 'utf8');
@@ -57,15 +56,6 @@ describe('screenRegistry', () => {
         expect(getScreenPermission('/system-admin/audit-logs')).toBe('audit.system.read');
     });
 
-});
-
-describe('permission screen status', () => {
-    it('flags a permission the selected role has no screen for', () => {
-        expect(getPermissionScreenStatus('alert_rules.read', 'BUSINESS_ADMIN')?.status).toBe('partial');
-        expect(getPermissionScreenStatus('alert_rules.read', 'SYSTEM_ADMIN')).toBeNull();
-        expect(getPermissionScreenStatus('not.a.real.permission')?.status).toBe('missing');
-        expect(getPermissionScreenStatus('accounts.user.list', 'STUDENT')).toBeNull();
-    });
 });
 
 describe('filterStaticNavigation with registry', () => {

@@ -272,6 +272,9 @@ export const getAuditLogs = async (params = {}) => {
     return await get(`/audit-logs${query}`);
 };
 
+/** Chi tiết một dòng nhật ký: đối tượng, thiết bị, kết quả, trước/sau. */
+export const getAuditLogDetail = (id) => get(`/audit-logs/${id}`);
+
 /**
  * Xuất tệp Excel nhật ký kiểm toán hệ thống
  * @param {object} params - { action, entity, startDate, endDate, severity }

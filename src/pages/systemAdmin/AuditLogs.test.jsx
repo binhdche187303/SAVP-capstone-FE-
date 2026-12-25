@@ -1,11 +1,11 @@
 import { changeFilter } from '../../testUtils/filterSelection';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AuditLogs from './AuditLogs';
-import { getAuditLogs, getAuditLogActionTypes } from '../../service/sysAdminServices';
+import { getAuditLogs, getAuditLogActionTypes, getAuditLogDetail } from '../../service/sysAdminServices';
 
 jest.mock('../../service/sysAdminServices', () => ({
-    getAuditLogs: jest.fn(), getAuditLogActionTypes: jest.fn(), exportAuditLogs: jest.fn(), getUserById: jest.fn(),
+    getAuditLogs: jest.fn(), getAuditLogDetail: jest.fn(), getAuditLogActionTypes: jest.fn(), exportAuditLogs: jest.fn(), getUserById: jest.fn(),
 }));
 const result = total => ({ success: true, data: [], meta: { page: 1, limit: 10, total, totalPages: Math.max(1, Math.ceil(total / 10)) } });
 const renderPage = () => render(<MemoryRouter initialEntries={['/system-admin/audit-logs']}><AuditLogs /></MemoryRouter>);
@@ -13,6 +13,7 @@ beforeEach(() => {
     jest.clearAllMocks();
     getAuditLogActionTypes.mockResolvedValue({ success: true, data: [{ actionType: 'auth.login', count: 3 }] });
     getAuditLogs.mockResolvedValue(result(0));
+    getAuditLogDetail.mockResolvedValue({ success: true, data: { actorRoleCodes: [], request: null, changes: [], details: [] } });
 });
 
 test('filters automatically and clears criteria without sending the previous filters again', async () => {
@@ -109,4 +110,52 @@ test('cột IP: việc hệ thống tự chạy ghi rõ, việc của người d
     renderPage();
     expect(await screen.findByText('Hệ thống tự động')).toBeInTheDocument();
     expect(screen.getAllByText('Chưa cung cấp')).toHaveLength(1);
+});
+
+const openDetail = async (log, detail) => {
+    getAuditLogs.mockResolvedValue({ ...result(1), data: [{ id: 'n1', severity: 'info', createdAt: '2026-12-24T01:00:00Z', ...log }] });
+    getAuditLogDetail.mockResolvedValue({ success: true, data: { actorRoleCodes: [], request: null, changes: [], details: [], ...detail } });
+    renderPage();
+    fireEvent.click(await screen.findByTitle('Xem chi tiết nhật ký'));
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByText('Thông tin kỹ thuật')).toBeInTheDocument());
+    return within(dialog);
+};
+
+test('chi tiết cho biết đơn vị, vai trò, thiết bị, đối tượng và nội dung trước → sau', async () => {
+    const dialog = await openDetail(
+        { actionType: 'system_config_update', entityType: 'system_configs', actorUserId: 'u1', actorName: 'Nguyễn A', ipAddress: '10.0.0.5' },
+        {
+            actorEmail: 'a@uel.edu.vn', actorDepartmentName: 'Phòng CNTT', actorRoleCodes: ['SYSTEM_ADMIN'], device: 'Chrome 126 · Windows', targetName: 'Phòng A102',
+            changes: [{ key: 'value', before: '5', after: '6' }], details: [{ key: 'key', value: 'grace_minutes' }, { key: 'rowCount', value: 9 }, { key: 'szUid', value: 'abc' }],
+        },
+    );
+    expect(getAuditLogDetail).toHaveBeenCalledWith('n1');
+    ['a@uel.edu.vn', 'Phòng CNTT', 'Quản trị hệ thống', 'Chrome 126 · Windows', 'Phòng A102', 'Thời gian ân hạn (phút)'].forEach(t => expect(dialog.getByText(t)).toBeInTheDocument());
+    const changes = within(dialog.getByRole('region', { name: 'Nội dung thay đổi' }));
+    expect(changes.getByText('Thời gian ân hạn (phút)')).toBeInTheDocument();
+    expect(changes.getByText('5')).toBeInTheDocument();
+    expect(changes.getByText('6')).toBeInTheDocument();
+    // Trường chưa có nhãn không lẫn vào phần đọc được.
+    expect(within(dialog.getByRole('region', { name: 'Thông tin kèm theo' })).queryByText('szUid')).not.toBeInTheDocument();
+    expect(dialog.getByText('szUid')).toBeInTheDocument();
+});
+
+test('thao tác không thành công thì chi tiết nói rõ vì sao', async () => {
+    const dialog = await openDetail({ actionType: 'zones_delete', entityType: 'zones', severity: 'warning' }, {
+        request: { method: 'DELETE', path: '/api/v1/zones/1', status: 409, error: 'Kênh camera 201 đang gán vào khu vực này.' },
+    });
+    expect(dialog.getByText('Không thực hiện được')).toBeInTheDocument();
+    expect(dialog.getByText('Kênh camera 201 đang gán vào khu vực này.')).toBeInTheDocument();
+});
+
+test('tải chi tiết lỗi thì báo lỗi và thử lại được', async () => {
+    getAuditLogs.mockResolvedValue({ ...result(1), data: [{ id: 'n1', actionType: 'login', severity: 'info', createdAt: '2026-12-24T01:00:00Z' }] });
+    getAuditLogDetail.mockRejectedValueOnce({ error: { message: 'Mất kết nối.' } });
+    renderPage();
+    fireEvent.click(await screen.findByTitle('Xem chi tiết nhật ký'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mất kết nối.');
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('Thông tin kỹ thuật')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

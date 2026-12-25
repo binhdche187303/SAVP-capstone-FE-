@@ -7,7 +7,7 @@
 //      `paths[area]` sẽ tự ẩn khi user thiếu `permission`.
 //   2. Route (routers/ProtectedRoute): vào thẳng URL của màn mà thiếu `permission` → /403.
 //   3. Vai trò & Phân quyền của SysAdmin (pages/systemAdmin/RolePermissionManagement.jsx) và
-//      config/permissionModuleStatus.js: quyền không nằm trong `permission`/`covers` của màn nào
+//      config/permissionVisibility.js: quyền không nằm trong `permission`/`covers` của màn nào
 //      và không có trong API_ONLY_PERMISSIONS sẽ bị gắn cờ "chưa có màn hình".
 //
 // Quy ước:
@@ -144,7 +144,8 @@ export const SCREENS = [
     // ---------- Chuyên cần ----------
     { key: 'attendance-analytics', label: 'Tỷ lệ đúng giờ', paths: { 'business-admin': '/business-admin/attendance-analytics', 'system-admin': '/system-admin/attendance-analytics', manager: '/manager/attendance-analytics' }, permission: 'analytics.attendance.read' },
     { key: 'meeting-attendance', label: 'Chuyên cần phòng ban', paths: { 'business-admin': '/business-admin/meeting-attendance', 'system-admin': '/system-admin/meeting-attendance', manager: '/manager/meeting-attendance' }, permission: null },
-    { key: 'attendance-points', label: 'Điểm chuyên cần cuộc họp', paths: { 'business-admin': '/business-admin/attendance-points', 'system-admin': '/system-admin/attendance-points', manager: '/manager/attendance-points', employee: '/employee/attendance-points', teacher: '/teacher/attendance-points' }, permission: null },
+    { key: 'attendance-points', label: 'Điểm chuyên cần cuộc họp', paths: { 'business-admin': '/business-admin/attendance-points', 'system-admin': '/system-admin/attendance-points', manager: '/manager/attendance-points', employee: '/employee/attendance-points', teacher: '/teacher/attendance-points' }, permission: null,
+        covers: ['attendance.report.read.all', 'attendance.report.read.unit', 'attendance.manage.any'] },
     { key: 'personal-statistics', label: 'Thống kê cá nhân', paths: { employee: '/employee/personal-statistics', manager: '/manager/personal-statistics', teacher: '/teacher/personal-statistics' }, permission: null },
     { key: 'attendance-config', label: 'Cấu hình điểm danh', paths: { 'business-admin': '/business-admin/attendance-config', 'system-admin': '/system-admin/attendance-config' }, permission: 'attendance.violation_rule.manage' },
     { key: 'class-attendance.admin', label: 'Chuyên cần lớp học', paths: { 'business-admin': '/business-admin/class-attendance', 'system-admin': '/system-admin/class-attendance' }, permission: 'class.attendance.stats.read',
@@ -178,6 +179,7 @@ export const API_ONLY_PERMISSIONS = {
     'iot.device.read': 'Dữ liệu nền cho các màn hạ tầng và trạng thái camera trong phòng họp.',
     'admin.manage_config': 'Cấu hình hệ thống và đồng bộ UEL.',
     'room.detail.read': 'Chi tiết phòng khi đặt lịch / xem sơ đồ.',
+    'hgvision.camera.write': 'Thêm camera sang máy chủ HGVision, chưa có nút trên giao diện.',
     'gate.access.read': 'Đọc lịch sử ra vào trong màn trực cổng.',
 };
 
