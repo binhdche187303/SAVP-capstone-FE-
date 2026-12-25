@@ -115,6 +115,57 @@ test('lịch tự nhảy: hết giờ thì tắt webcam, tới cuộc sau thì b
     expect(screen.getByRole('heading', { name: 'Họp khoa' })).toBeInTheDocument();
 });
 
+describe('chế độ nghỉ', () => {
+    const MINUTE = 60000;
+    const sleeping = () => screen.queryByRole('button', { name: 'Chạm để bật sáng màn hình' });
+    const see = async (hint) => { useFaceTrigger.mockReturnValue({ hint }); await flush(15000); };
+
+    test('không có họp: 1 phút thì tối, chạm vào thì sáng, tới giờ nhận điểm danh thì tự sáng', async () => {
+        getKioskState.mockResolvedValue(state({ openMeetingIds: [], meetings: [chieu] }));
+        await show();
+        await flush(MINUTE - 1000);
+        expect(sleeping()).toBeNull();
+        await flush(1000);
+        expect(sleeping()).toHaveTextContent('Phòng A101');
+        expect(sleeping()).toHaveTextContent('14:00');
+        fireEvent.click(sleeping());
+        expect(sleeping()).toBeNull();
+        await flush(MINUTE);
+        expect(sleeping()).toBeInTheDocument();
+        getKioskState.mockResolvedValue(state({ openMeetingIds: ['m2'], meetings: [chieu] }));
+        await flush(15000);
+        expect(sleeping()).toBeNull();
+        expect(getUserMedia).toHaveBeenCalledTimes(1);
+    });
+
+    test('đang họp: 5 phút không ai tới gần thì tối nhưng vẫn dò; có người tới gần thì sáng ngay', async () => {
+        await show();
+        await flush(4 * MINUTE);
+        expect(sleeping()).toBeNull();
+        await flush(MINUTE);
+        expect(sleeping()).toHaveTextContent('Đứng trước màn hình để điểm danh');
+        expect(track.stop).not.toHaveBeenCalled();
+        expect(trigger().active).toBe(true);
+        await see('too_far'); // người ngồi họp ở xa không làm sáng màn hình
+        expect(sleeping()).toBeInTheDocument();
+        await see('hold');
+        expect(sleeping()).toBeNull();
+        await flush(6 * MINUTE);
+        expect(sleeping()).toBeNull();
+    });
+
+    test('webcam hỏng hay mất kết nối thì luôn sáng để người ta thấy lời báo', async () => {
+        getUserMedia.mockRejectedValue(Object.assign(new Error('x'), { name: 'NotFoundError' }));
+        await show();
+        await flush(6 * MINUTE);
+        expect(sleeping()).toBeNull();
+        expect(screen.getByRole('alert')).toHaveTextContent('Không thấy webcam');
+        getKioskState.mockRejectedValue(new Error('mạng'));
+        await flush(6 * MINUTE);
+        expect(sleeping()).toBeNull();
+    });
+});
+
 describe('toàn màn hình', () => {
     let element;
     const change = (el) => act(async () => { element = el; document.dispatchEvent(new Event('fullscreenchange')); });

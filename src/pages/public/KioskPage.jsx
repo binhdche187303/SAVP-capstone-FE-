@@ -12,6 +12,9 @@ const STATE_TIMEOUT_MS = 10000;
 const SCAN_TIMEOUT_MS = 15000;
 const RESULT_MS = 3000;
 const CAMERA_RETRY_MS = 5000;
+/** Chế độ nghỉ: không có họp thì tối sau 1 phút; đang họp thì sau 5 phút không ai tới gần. */
+const SLEEP_FREE_MS = 60 * 1000;
+const SLEEP_MEETING_MS = 5 * 60 * 1000;
 /** Máy bật nhiều ngày: tải lại lúc rảnh để nhận bản giao diện mới. */
 const MAX_UPTIME_MS = 12 * 3600 * 1000;
 /** Có trong KEEP_ON_LOGOUT (utils/request.js): đăng xuất tài khoản không được làm mất khóa máy. */
@@ -148,6 +151,46 @@ const Clock = ({ offset }) => {
     return <span className="text-3xl font-black tabular-nums text-midnight-indigo">{hm(Date.now() + offset)}</span>;
 };
 
+/** true: màn hình đang nghỉ. `busy` hay `wakeKey` đổi, hoặc có người chạm thì sáng lại và đếm từ đầu. */
+const useSleep = (busy, delay, wakeKey) => {
+    const [asleep, setAsleep] = useState(false);
+    const [touches, setTouches] = useState(0);
+    useEffect(() => {
+        // Đợi tới click: sáng ngay lúc vừa chạm thì cú chạm đó bấm luôn vào nút nằm dưới.
+        const touch = () => setTouches((n) => n + 1);
+        document.addEventListener('click', touch);
+        return () => document.removeEventListener('click', touch);
+    }, []);
+    useEffect(() => {
+        setAsleep(false);
+        if (busy) return undefined;
+        const timer = setTimeout(() => setAsleep(true), delay);
+        return () => clearTimeout(timer);
+    }, [busy, delay, wakeKey, touches]);
+    return asleep && !busy;
+};
+
+/** Màn đen với giờ và tên phòng mờ. Mỗi phút chữ đổi chỗ để màn hình bật cả đêm không bị lưu hình. */
+const SleepScreen = ({ offset, roomName, children }) => {
+    const [, tick] = useState(0);
+    useEffect(() => {
+        const timer = setInterval(() => tick((n) => n + 1), 1000);
+        return () => clearInterval(timer);
+    }, []);
+    const now = Date.now() + offset;
+    const minute = Math.floor(now / 60000);
+    const move = `translate(${((minute * 2) % 5 - 2) * 5}vw, ${((minute * 3) % 7 - 3) * 8}vh)`;
+    return (
+        <button type="button" aria-label="Chạm để bật sáng màn hình" className="fixed inset-0 z-50 grid place-items-center overflow-hidden cursor-none" style={{ background: '#000', color: '#6b7280' }}>
+            <span className="flex flex-col items-center gap-[8px] max-w-[70vw] text-center" style={{ transform: move }}>
+                <span className="text-6xl font-black tabular-nums">{hm(now)}</span>
+                {roomName && <span translate="no" className="text-2xl font-bold break-words max-w-full">{roomName}</span>}
+                {children}
+            </span>
+        </button>
+    );
+};
+
 const TONE = {
     good: ['bg-green-700', CheckCircle2],
     warn: ['bg-amber-700', AlertTriangle],
@@ -266,6 +309,9 @@ const KioskPage = () => {
         return !retry;
     };
     const { hint } = useFaceTrigger({ videoRef, active: camera.ready && !offline && !fatal, onFace });
+    // Người ngồi họp ở xa (too_far) không tính là có người tới máy. Đang lỗi thì luôn sáng để thấy lời báo.
+    const nobody = camera.ready && ['no_face', 'too_far'].includes(hint) && !sending && !result;
+    const asleep = useSleep(!data || offline || Boolean(current && !nobody), current ? SLEEP_MEETING_MS : SLEEP_FREE_MS, current?.id);
 
     if (fatal) return <main className="min-h-screen bg-cloud-mist p-[24px] grid place-items-center"><FullscreenButton className="fixed top-[16px] right-[16px]" /><Notice role="alert">{fatal}</Notice></main>;
     if (!data) return <main className="min-h-screen bg-cloud-mist p-[24px] grid place-items-center"><FullscreenButton className="fixed top-[16px] right-[16px]" />{offline ? <Notice>Mất kết nối, đang thử lại</Notice> : <LoadingState label="Đang mở máy điểm danh..." />}</main>;
@@ -274,6 +320,13 @@ const KioskPage = () => {
     const [toneClass, ToneIcon] = TONE[text?.tone] || TONE.good;
     return (
         <main className="min-h-screen bg-cloud-mist p-[16px] landscape:lg:p-[24px]">
+            {/* Phủ lên trên, không gỡ phần dưới: webcam phải chạy tiếp để thấy người tới. */}
+            {asleep && (
+                <SleepScreen offset={offset} roomName={data.roomName}>
+                    {current && <span className="text-xl">{HINT.no_face}</span>}
+                    {!current && rest.length > 0 && <span className="text-xl"><span>Cuộc họp tiếp theo</span> <span className="tabular-nums">{hm(rest[0].startTime)}</span></span>}
+                </SleepScreen>
+            )}
             {/* Màn đứng rộng từ 1000px: Chrome đang bật "Trang web cho máy tính" nên applyKioskViewport không có tác dụng. */}
             <div className="max-w-[720px] landscape:lg:max-w-7xl portrait:min-[1000px]:[zoom:1.45] mx-auto flex flex-col gap-[16px]">
                 <header className="flex flex-wrap items-center justify-between gap-[12px]">

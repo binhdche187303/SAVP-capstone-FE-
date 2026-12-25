@@ -344,6 +344,7 @@ const en = {
     "Không tải được bộ nhận diện khuôn mặt. Đang thử lại…": "Could not load face detection. Trying again…",
     "Mất kết nối, đang thử lại": "Connection lost, trying again",
     "Máy chưa được gắn phòng": "No room assigned to this kiosk",
+    "Chạm để bật sáng màn hình": "Tap to wake the screen",
     "Hôm nay phòng không còn cuộc họp nào": "No more meetings in this room today",
     "Máy nhận điểm danh từ 30 phút trước giờ họp": "Check-in opens 30 minutes before the meeting",
     "Đang mở máy điểm danh...": "Opening the check-in kiosk...",
