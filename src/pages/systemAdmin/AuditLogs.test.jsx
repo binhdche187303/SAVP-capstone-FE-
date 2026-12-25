@@ -103,7 +103,7 @@ test('cột IP: việc hệ thống tự chạy ghi rõ, việc của người d
     getAuditLogs.mockResolvedValue({
         ...result(2),
         data: [
-            { id: '1', actionType: 'data_retention.purge', createdAt: '2026-12-24T01:00:00Z', severity: 'info' },
+            { id: '1', actionType: 'data_retention.purge', actorUserId: null, actorName: 'Hệ thống', createdAt: '2026-12-24T01:00:00Z', severity: 'info' },
             { id: '2', actionType: 'biometric.download', actorUserId: 'u1', actorName: 'Nguyễn A', createdAt: '2026-12-24T01:00:00Z', severity: 'info' },
         ],
     });

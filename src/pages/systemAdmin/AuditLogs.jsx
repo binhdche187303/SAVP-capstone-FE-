@@ -45,9 +45,9 @@ const formatTimestamp = (isoString) => {
     return `${hh}:${mm}:${ss} ${dd}/${month}/${yyyy}`;
 };
 
-// Việc hệ thống tự chạy (dọn dữ liệu, nhắc điểm danh…) không có người bấm nên không có IP.
+// Việc hệ thống tự chạy (dọn dữ liệu, nhắc điểm danh…) không có người bấm nên không có IP. BE vẫn trả actorName = "Hệ thống".
 const auditIpText = (log) => log.ipAddress
-    || (log.actorUserId || log.actorId || log.actorName || log.actorEmail ? 'Chưa cung cấp' : 'Hệ thống tự động');
+    || (log.actorUserId || log.actorId ? 'Chưa cung cấp' : 'Hệ thống tự động');
 
 const AuditLogs = () => {
     // States
