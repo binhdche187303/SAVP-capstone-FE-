@@ -267,7 +267,7 @@ const RoomUsageAnalytics = () => {
             {rangeError && <p role="status" className="text-sm text-amber-700">{rangeError}</p>}
 
             {error && (
-                <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl flex items-start text-sm">
+                <div role="alert" className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl flex items-start text-sm">
                     <Info className="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
                     <p>{error}</p>
                 </div>

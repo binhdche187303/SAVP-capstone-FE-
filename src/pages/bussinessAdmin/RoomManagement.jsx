@@ -2,6 +2,7 @@ import LoadingState from '../../components/common/LoadingState';
 import { totalOf, useFacetCounts } from '../../hooks/useFilterCounts';
 import { filterValue, filterValues } from '../../utils/filterSelection';
 import { meetingDateTimeRange } from '../../utils/meetingDays';
+import { hasPermission } from '../../utils/permissionUtils';
 import FilterMultiSelect from '../../components/common/FilterMultiSelect';
 import './RoomManagement.css';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
@@ -169,10 +170,16 @@ const RoomManagement = ({ readOnly = false }) => {
     const [detailRoom, setDetailRoom] = useState(null);
     const [loadingDetail, setLoadingDetail] = useState(false);
     const [savingAdminStatus, setSavingAdminStatus] = useState(false);
+    // Lịch họp và trạng thái hành chính cần quyền riêng; người khác xem phần đã có trong danh sách.
+    const canReadDetail = hasPermission('room.detail.read');
+    const detailStatus = !detailRoom ? null
+        : detailRoom.isActive === undefined ? STATUS_CONFIG[getStatus(detailRoom)]
+            : detailRoom.isActive ? { label: 'Đang hoạt động', cls: STATUS_CONFIG.available.cls } : { label: 'Tạm dừng', cls: 'bg-red-50 text-red-700 border-red-200' };
 
     const openRoomDetail = async (room) => {
         const roomId = room.id || room.roomId;
         setDetailRoom(room);
+        if (!canReadDetail) return;
         setLoadingDetail(true);
         setError(null);
         try {
@@ -469,7 +476,7 @@ const RoomManagement = ({ readOnly = false }) => {
                 </div>
             )}
             {error && (
-                <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2">
+                <div role="alert" className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 flex-shrink-0" /><span>{error}</span>
                 </div>
             )}
@@ -666,7 +673,7 @@ const RoomManagement = ({ readOnly = false }) => {
 
                         <form onSubmit={handleFormSubmit} className="p-6 space-y-4 overflow-y-auto">
                             {error && (
-                                <div data-ui-text="badge" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2">
+                                <div role="alert" data-ui-text="badge" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2">
                                     <AlertCircle className="w-4 h-4 shrink-0" />{error}
                                 </div>
                             )}
@@ -823,9 +830,8 @@ const RoomManagement = ({ readOnly = false }) => {
                                     <DoorOpen className="w-5 h-5 text-action-blue" />
                                     {detailRoom.roomName}
                                 </h3>
-                                <span data-ui-text="badge" className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${detailRoom.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'
-                                    }`}>
-                                    {detailRoom.isActive ? 'Đang hoạt động' : 'Tạm dừng'}
+                                <span data-ui-text="badge" className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${detailStatus?.cls || ''}`}>
+                                    {detailStatus?.label}
                                 </span>
                             </div>
                             {/* <button onClick={() => setDetailRoom(null)} className="text-slate-blue hover:text-midnight-indigo">
@@ -853,8 +859,8 @@ const RoomManagement = ({ readOnly = false }) => {
                                         { label: 'Tòa nhà / Cơ sở', value: detailRoom.siteName || 'Chưa cung cấp' },
                                         { label: 'Tầng / Khu vực', value: detailRoom.areaName || 'Chưa cung cấp' },
                                         { label: 'Vị trí chi tiết', value: detailRoom.locationDescription || 'Chưa cung cấp' },
-                                        { label: 'Trạng thái hành chính', value: ADMIN_STATUS_LABELS[detailRoom.administrativeStatus] || detailRoom.administrativeStatus || '—' }
-                                    ].map(({ label, value }) => (
+                                        canReadDetail && { label: 'Trạng thái hành chính', value: ADMIN_STATUS_LABELS[detailRoom.administrativeStatus] || detailRoom.administrativeStatus || '—' }
+                                    ].filter(Boolean).map(({ label, value }) => (
                                         <div key={label} className="flex justify-between text-xs">
                                             <span className="font-bold text-slate-blue uppercase">{label}</span>
                                             <span className="font-semibold text-midnight-indigo">{value}</span>
@@ -888,7 +894,7 @@ const RoomManagement = ({ readOnly = false }) => {
                             </div>
 
                             {/* Upcoming Meetings Panel */}
-                            <div className="bg-slate-50/50 rounded-2xl border border-platinum-tint p-5 space-y-3.5">
+                            {canReadDetail && <div className="bg-slate-50/50 rounded-2xl border border-platinum-tint p-5 space-y-3.5">
                                 <h4 className="text-xs font-extrabold text-midnight-indigo uppercase tracking-wider border-b border-platinum-tint pb-2 flex items-center gap-2">
                                     <Calendar className="w-3.5 h-3.5 text-action-blue" />
                                     Lịch họp sắp tới
@@ -900,7 +906,7 @@ const RoomManagement = ({ readOnly = false }) => {
                                             <p data-ui-text="label" className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide mb-0.5">Đang diễn ra</p>
                                             <p data-ui-text="primary" className="font-bold text-midnight-indigo text-xs truncate">{detailRoom.occupancyStatus.currentBooking.title || 'Cuộc họp'}</p>
                                             <p data-ui-text="secondary" className="text-[11px] text-slate-blue mt-0.5">
-                                                {detailRoom.occupancyStatus.currentBooking.hostName ? `Chủ trì: ${detailRoom.occupancyStatus.currentBooking.hostName} · ` : ''}
+                                                {detailRoom.occupancyStatus.currentBooking.hostName && <>Chủ trì: {detailRoom.occupancyStatus.currentBooking.hostName} · </>}
                                                 {meetingDateTimeRange(detailRoom.occupancyStatus.currentBooking.reservedStartTime, detailRoom.occupancyStatus.currentBooking.reservedEndTime)}
                                             </p>
                                         </div>
@@ -919,7 +925,7 @@ const RoomManagement = ({ readOnly = false }) => {
                                                 <div className="min-w-0">
                                                     <p data-ui-text="primary" className="font-bold text-midnight-indigo text-xs truncate">{booking.title || 'Cuộc họp'}</p>
                                                     <p data-ui-text="secondary" className="text-[11px] text-slate-blue mt-0.5">
-                                                        {booking.hostName ? `Chủ trì: ${booking.hostName} · ` : ''}
+                                                        {booking.hostName && <>Chủ trì: {booking.hostName} · </>}
                                                         {meetingDateTimeRange(booking.reservedStartTime, booking.reservedEndTime)}
                                                     </p>
                                                 </div>
@@ -936,7 +942,7 @@ const RoomManagement = ({ readOnly = false }) => {
                                         <p className="text-xs text-slate-blue text-center py-4">Chưa có lịch họp nào sắp tới cho phòng này.</p>
                                     )
                                 )}
-                            </div>
+                            </div>}
                         </div>
 
                         {/* Footer */}

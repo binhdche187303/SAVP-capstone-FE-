@@ -1,3 +1,4 @@
+import AccountStatusBadge from '../../components/common/AccountStatusBadge';
 import LoadingState from '../../components/common/LoadingState';
 import PaginatedCollection from '../../components/common/PaginatedCollection';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
@@ -33,6 +34,7 @@ import useRefreshState from '../../hooks/useRefreshState';
 import { displayDepartmentCode } from '../../utils/departmentCode';
 import fetchAllPages from '../../utils/fetchAllPages';
 import { buildDepartmentTree, subtreeTotals, visibleRows } from '../../utils/departmentTree';
+import { fmtCount } from '../../utils/campusKpi';
 
 /**
  * DepartmentManagement Component
@@ -167,7 +169,7 @@ const DepartmentManagement = () => {
     };
 
     const memberCountLabel = (dept) => (dept.studentCount
-        ? `${dept.staffCount || 0} cán bộ · ${dept.studentCount} SV`
+        ? `${fmtCount(dept.staffCount)} cán bộ · ${fmtCount(dept.studentCount)} SV`
         : `${dept.staffCount || 0} cán bộ`);
 
     // Phòng ban hiển thị theo cây (đơn vị nằm trong đơn vị) ⇒ cần đủ danh sách, không phân trang;
@@ -687,7 +689,7 @@ const DepartmentManagement = () => {
                 </div>
             )}
             {error && (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-3">
+                <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-3">
                     <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
@@ -1169,12 +1171,7 @@ const DepartmentManagement = () => {
                                                         </div>
                                                     </td>
                                                     <td className="py-4 px-6 whitespace-nowrap">
-                                                        <span data-ui-text="badge" className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${(user.accountStatus === 'locked' || user.locked)
-                                                            ? 'bg-red-50 text-red-700'
-                                                            : 'bg-green-50 text-green-700'
-                                                            }`}>
-                                                            {(user.accountStatus === 'locked' || user.locked) ? 'Bị khóa' : 'Hoạt động'}
-                                                        </span>
+                                                        <AccountStatusBadge user={user} />
                                                     </td>
                                                     <td className="py-4 px-6 text-right space-x-2 whitespace-nowrap">
                                                         <button
@@ -1620,11 +1617,7 @@ const DepartmentManagement = () => {
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                                             <div>
                                                 <span className="text-slate-blue block text-xs">Trạng thái hoạt động:</span>
-                                                <span data-ui-text="badge" className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold mt-1 ${
-                                                    selectedUserDetail.accountStatus === 'active' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
-                                                }`}>
-                                                    {selectedUserDetail.accountStatus === 'active' ? 'Hoạt động' : 'Bị khóa'}
-                                                </span>
+                                                <AccountStatusBadge user={selectedUserDetail} className="mt-1" />
                                             </div>
                                             <div>
                                                 <span className="text-slate-blue block text-xs">Đăng nhập cuối:</span>

@@ -150,7 +150,7 @@ const ZoneTypesModal = ({ types, onClose, onChanged }) => {
                                 <input type="number" min="0" max="9999" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: e.target.value })} className={inputCls} />
                             </div>
                         </div>
-                        {error && <p className="text-xs text-red-600">{error}</p>}
+                        {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
                         <div className="flex justify-end gap-2">
                             {editing && <button type="button" onClick={resetForm} className="px-4 py-2 border border-platinum-tint text-slate-blue hover:bg-cloud-mist rounded-xl text-xs font-bold">Huỷ sửa</button>}
                             <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 px-4 py-2 bg-action-blue hover:bg-glacier-blue text-white rounded-xl text-xs font-bold disabled:opacity-50">

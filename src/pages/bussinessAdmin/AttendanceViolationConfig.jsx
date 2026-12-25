@@ -156,7 +156,7 @@ const AttendanceViolationConfig = () => {
             </div>
 
             {notice && (
-                <div className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium ${
+                <div role={notice.type === 'success' ? 'status' : 'alert'} className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium ${
                     notice.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
                 }`}>
                     {notice.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
@@ -197,17 +197,17 @@ const AttendanceViolationConfig = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <label className="block text-xs font-semibold text-slate-600 mb-1">Vào sớm hợp lệ: trước giờ bắt đầu tối đa (phút)</label>
-                        <input type="number" min={0} max={120} value={earlyCheckin} disabled={loading}
+                        <input aria-label="Vào sớm hợp lệ: trước giờ bắt đầu tối đa (phút)" type="number" min={0} max={120} value={earlyCheckin} disabled={loading}
                             onChange={(e) => setEarlyCheckin(e.target.value)} className={inputCls} />
                     </div>
                     <div>
                         <label className="block text-xs font-semibold text-slate-600 mb-1">Đi trễ: vào sau giờ bắt đầu quá (phút)</label>
-                        <input type="number" min={0} max={120} value={lateGrace} disabled={loading}
+                        <input aria-label="Đi trễ: vào sau giờ bắt đầu quá (phút)" type="number" min={0} max={120} value={lateGrace} disabled={loading}
                             onChange={(e) => setLateGrace(e.target.value)} className={inputCls} />
                     </div>
                     <div>
                         <label className="block text-xs font-semibold text-slate-600 mb-1">Về sớm: ra trước giờ kết thúc quá (phút)</label>
-                        <input type="number" min={0} max={240} value={earlyLeave} disabled={loading}
+                        <input aria-label="Về sớm: ra trước giờ kết thúc quá (phút)" type="number" min={0} max={240} value={earlyLeave} disabled={loading}
                             onChange={(e) => setEarlyLeave(e.target.value)} className={inputCls} />
                     </div>
                 </div>
@@ -358,7 +358,7 @@ const AttendanceViolationConfig = () => {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-600 mb-1.5">Điểm trừ</label>
-                                    <input
+                                    <input aria-label="Điểm trừ"
                                         type="number"
                                         min={-100}
                                         max={100}

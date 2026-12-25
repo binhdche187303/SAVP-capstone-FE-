@@ -57,8 +57,8 @@ const Stat = ({ label, value, note }) => (
     </div>
 );
 
-const Notice = ({ children, detail, action }) => (
-    <div role="status" className="bg-white border border-platinum-tint rounded-2xl px-[20px] py-10 text-center text-midnight-indigo font-semibold">
+const Notice = ({ children, detail, action, role = 'status' }) => (
+    <div role={role} className="bg-white border border-platinum-tint rounded-2xl px-[20px] py-10 text-center text-midnight-indigo font-semibold">
         <p>{children}</p>
         {detail && <p className="mt-2 text-sm font-normal text-slate-blue">{detail}</p>}
         {action && <div className="mt-4">{action}</div>}
@@ -187,7 +187,7 @@ const LiveMeetingView = ({ meetingId, viewerToken = null, onSessionLost, forbidd
     if (waiting) return <Notice detail={startsAt !== 'unknown' ? `Bắt đầu lúc ${hm(startsAt)}` : undefined}>Chưa đến giờ họp</Notice>;
     if (!summary) {
         return offline
-            ? <Notice detail="Trang sẽ tự thử lại.">{offline}</Notice>
+            ? <Notice role="alert" detail="Trang sẽ tự thử lại.">{offline}</Notice>
             : <LoadingState label="Đang mở trang trực tiếp..." />;
     }
 

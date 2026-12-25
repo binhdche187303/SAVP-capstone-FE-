@@ -3469,8 +3469,8 @@
     "Cuộc họp lặp lại · áp dụng cho:": "Recurring meeting · apply to:",
     "Cuộc họp này không yêu cầu điểm danh.": "This meeting does not require attendance.",
     "Đã bắt đầu chạy Speech to Text cho bản ghi này.": "Speech to Text started for this recording.",
-    "Đã cập nhật thông tin cuộc họ p thành công.": "Meeting information updated successfully.",
-    "Đã gửi yêu cầu thay đổi. Do cuộc họ p đã được xếp lịch, thay đổi giờ/phòng cần được Manager phê duyệt lại.": "Change request submitted. Since the meeting is already scheduled, time/room changes need Manager re-approval.",
+    "Đã cập nhật thông tin cuộc họp thành công.": "Meeting information updated successfully.",
+    "Đã gửi yêu cầu thay đổi. Do cuộc họp đã được xếp lịch, thay đổi giờ/phòng cần được Manager phê duyệt lại.": "Change request submitted. Since the meeting is already scheduled, time/room changes need Manager re-approval.",
     "Đã hủy cuộc họp thành công.": "Meeting cancelled successfully.",
     "Đã xếp lịch": "Scheduled",
     "Đã xóa bản ghi âm thành công.": "Recording deleted successfully.",
@@ -3487,7 +3487,7 @@
     "Không có dữ liệu hiện diện nào cho cuộc họp này.": "No presence data for this meeting.",
     "Không có mô tả cuộc họp": "No meeting description",
     "Không có thông tin thời gian cuộc họp để hiển thị biểu đồ.": "No meeting time information to display the chart.",
-    "Không thể cập nhật cuộc họ p. Vui lòng thử lại.": "Could not update the meeting. Please try again.",
+    "Không thể cập nhật cuộc họp. Vui lòng thử lại.": "Could not update the meeting. Please try again.",
     "Không thể hủy cuộc họp.": "Could not cancel the meeting.",
     "Không thể khởi tạo Speech to Text.": "Could not start Speech to Text.",
     "Không thể lấy link tải file.": "Could not get the file download link.",
@@ -5725,7 +5725,7 @@
     "Độ giống khuôn mặt do AI trả về (%)": "Face similarity returned by AI (%)",
     "Độ tin cậy (%)": "Confidence (%)",
     "Đối soát an ninh dựa trên camera nhận diện khuôn mặt": "Security reconciliation based on face recognition cameras",
-    "Đối soát an ninh ra/vào dựa trên API camera nhận diện khuôn mặt": "Entry/exit security reconciliation based on the face recognition camera API",
+    "Lượt ra vào phòng do camera nhận diện khuôn mặt ghi lại": "Room entries and exits recorded by the face recognition cameras",
     "Đúng người, đúng bối cảnh": "Right person, right context",
     "Ghi nhận qua camera AI": "Recorded by AI camera",
     "Hệ thống VISMA — camera nhận diện khuôn mặt tại cửa phòng": "VISMA System — face recognition cameras at room doors",
@@ -10132,8 +10132,8 @@
       "Recording_{0}"
     ],
     [
-      "Bật camera để test luồng API camera nhận diện FaceID tự động cho lượt {0}.",
-      "Turn on the camera to test the automatic Face ID recognition camera API flow for the {0} pass."
+      "Bật camera để tự động điểm danh bằng khuôn mặt cho lượt {0}.",
+      "Turn on the camera to check people in by face automatically for the {0} pass."
     ],
     [
       "Camera ảo - {0}",

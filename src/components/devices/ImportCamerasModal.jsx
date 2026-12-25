@@ -256,7 +256,7 @@ const ImportCamerasModal = ({ open, onClose, onDone }) => {
                         {busy && <Loader2 className="w-4 h-4 animate-spin text-action-blue" />}
                     </div>
 
-                    {error && <div className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</div>}
+                    {error && <div role="alert" className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</div>}
 
                     {s && (
                         <div className="text-sm flex flex-wrap gap-3">

@@ -1,5 +1,6 @@
 import toast from './toast';
 import { backendReady, getApiBaseUrl } from './backendResolver';
+import { translateServerMessage } from './serverMessages';
 
 // Giữ nguyên là export mutable (live binding ES module) vì vài file khác (DeviceManagement.jsx,
 // sysAdminServices.js, EventSnapshotModal.jsx, ThumbnailImage.jsx, UserAvatar.jsx) import trực
@@ -55,18 +56,6 @@ export const clearAppStorage = () => {
     } catch { /* trình duyệt chặn storage */ }
 };
 
-let isRefreshing = false;
-let refreshSubscribers = [];
-
-const subscribeTokenRefresh = (cb) => {
-    refreshSubscribers.push(cb);
-};
-
-const onRefreshed = (token) => {
-    refreshSubscribers.map((cb) => cb(token));
-    refreshSubscribers = [];
-};
-
 /**
  * Xây dựng query string từ object, lọc bỏ các giá trị undefined, null, chuỗi rỗng
  * @param {Object} params - Tham số truy vấn
@@ -100,6 +89,51 @@ const isPublicEndpoint = (path) => {
     const normalizedPath = path.startsWith('/') ? path : '/' + path;
     return publicPaths.some(p => normalizedPath.startsWith(p));
 };
+
+const failure = (message, code) => ({ success: false, message, error: { message, code, requestId: null }, requestId: null });
+
+// Yêu cầu đã hủy (rời trang) thì không báo.
+const notifyError = (message, { skipToast, signal, method = 'GET' }) => {
+    if (!skipToast && !signal?.aborted) toast.requestError(message, { load: method === 'GET' });
+};
+
+const expireSession = () => {
+    clearTokens();
+    window.dispatchEvent(new Event('auth-expired'));
+    return failure('Phiên làm việc hết hạn. Vui lòng đăng nhập lại.', 'AUTH_EXPIRED');
+};
+
+const OTHER_TAB_WAIT_MS = 2000;
+
+/**
+ * Xin phiên mới, trả về access token. Máy chủ chỉ nhận mỗi refresh token một lần: mở nhiều thẻ thì thẻ
+ * đến sau bị từ chối, khi đó dùng phiên thẻ kia vừa lưu. Mất mạng hay máy chủ đang khởi động lại thì
+ * báo lỗi kết nối, không đăng xuất.
+ */
+const refreshSession = async () => {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) throw expireSession();
+    const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+    });
+    const result = await response.json();
+    if (response.ok && result.success) {
+        setTokens(result.data.accessToken, result.data.refreshToken);
+        return result.data.accessToken;
+    }
+    if (response.status !== 401 && response.status !== 403) throw new Error('refresh unavailable');
+    if ((result.error?.code || result.code) === 'REFRESH_TOKEN_REVOKED') {
+        for (const until = Date.now() + OTHER_TAB_WAIT_MS; Date.now() < until;) {
+            if (getRefreshToken() && getRefreshToken() !== refreshToken) return getAccessToken();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+    }
+    throw expireSession();
+};
+
+let refreshing = null; // lần xin phiên mới đang chạy, dùng chung cho mọi yêu cầu của thẻ này
 
 export const request = async (path, options = {}) => {
     // Chờ 1 lần dò backend CHÍNH lúc app khởi động (đã cache, các lần gọi sau await promise
@@ -136,131 +170,29 @@ export const request = async (path, options = {}) => {
         config.body = isFormData ? body : JSON.stringify(body);
     }
 
+    let response;
     try {
-        const response = await fetch(url, config);
+        response = await fetch(url, config);
 
-        // Handle 401 Unauthorized for non-public endpoints
         if (response.status === 401 && !isPublic) {
-            const refreshToken = getRefreshToken();
-            if (refreshToken) {
-                if (!isRefreshing) {
-                    isRefreshing = true;
-                    try {
-                        const refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh`, {
-                            method: 'POST',
-                            headers: {
-                                'Accept': 'application/json',
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify({ refreshToken }),
-                        });
-                        const refreshResult = await refreshResponse.json();
-
-                        if (refreshResponse.ok && refreshResult.success) {
-                            const { accessToken: newAccess, refreshToken: newRefresh } = refreshResult.data;
-                            setTokens(newAccess, newRefresh);
-                            isRefreshing = false;
-                            onRefreshed(newAccess);
-
-                            // Retry this initiating request immediately with the new token
-                            config.headers['Authorization'] = `Bearer ${newAccess}`;
-                            const retriedResponse = await fetch(url, config);
-                            return handleResponse(retriedResponse);
-                        } else {
-                            isRefreshing = false;
-                            clearTokens();
-                            window.dispatchEvent(new Event('auth-expired'));
-                            throw {
-                                success: false,
-                                error: {
-                                    message: 'Phiên làm việc hết hạn. Vui lòng đăng nhập lại.',
-                                    code: 'AUTH_EXPIRED',
-                                    requestId: refreshResult.requestId !== 'unknown' ? refreshResult.requestId : null
-                                },
-                                requestId: refreshResult.requestId !== 'unknown' ? refreshResult.requestId : null
-                            };
-                        }
-                    } catch (refreshErr) {
-                        isRefreshing = false;
-                        clearTokens();
-                        window.dispatchEvent(new Event('auth-expired'));
-                        throw refreshErr;
-                    }
-                } else {
-                    // Queue original request until refresh is done
-                    const retryOriginalRequest = new Promise((resolve) => {
-                        subscribeTokenRefresh((newToken) => {
-                            config.headers['Authorization'] = `Bearer ${newToken}`;
-                            resolve(fetch(url, config));
-                        });
-                    });
-                    const retriedResponse = await retryOriginalRequest;
-                    return handleResponse(retriedResponse);
-                }
-            } else {
-                clearTokens();
-                window.dispatchEvent(new Event('auth-expired'));
-                throw {
-                    success: false,
-                    error: {
-                        message: 'Phiên làm việc hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.',
-                        code: 'AUTH_EXPIRED',
-                        requestId: null
-                    },
-                    requestId: null
-                };
+            // Yêu cầu khác hoặc thẻ khác đã làm mới phiên rồi thì chỉ cần gọi lại bằng phiên mới.
+            let fresh = getAccessToken();
+            if (!fresh || fresh === token) {
+                refreshing = refreshing || refreshSession().finally(() => { refreshing = null; });
+                fresh = await refreshing;
             }
+            config.headers['Authorization'] = `Bearer ${fresh}`;
+            response = await fetch(url, config);
         }
-
-        return handleResponse(response, options);
     } catch (error) {
-        if (error.success === false && error.error) {
-            if (!options.skipToast) toast.error(error.error.message);
-            throw error;
-        }
-        const connError = {
-            success: false,
-            error: {
-                message: 'Lỗi mạng: Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại đường truyền.',
-                code: 'CONNECTION_ERROR',
-                requestId: null
-            },
-            requestId: null
-        };
-        if (!options.skipToast) toast.error(connError.error.message);
-        throw connError;
+        const failed = error?.success === false && error.error
+            ? error
+            : failure('Lỗi mạng: Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại đường truyền.', 'CONNECTION_ERROR');
+        notifyError(failed.error.message, options);
+        throw failed;
     }
-};
 
-const ERROR_TRANSLATIONS = {
-    // Attendance list errors
-    'attendance list is not open yet': 'Danh sách điểm danh chưa được mở. Vui lòng quay lại khi cuộc họp bắt đầu.',
-    'please come back when the meeting starts': 'Danh sách điểm danh chưa được mở. Vui lòng quay lại khi cuộc họp bắt đầu.',
-    
-    // Auth & Account errors
-    'unauthorized': 'Phiên làm việc không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.',
-    'forbidden': 'Bạn không có quyền thực hiện hành động này.',
-    'invalid credentials': 'Tài khoản hoặc mật khẩu không chính xác.',
-    'email is already in use': 'Email này đã được đăng ký sử dụng bởi người dùng khác.',
-    'username is already in use': 'Tên đăng nhập này đã được đăng ký sử dụng.',
-    
-    // Meeting & Booking errors
-    'meeting has already ended': 'Cuộc họp này đã kết thúc.',
-    'room is already booked during this time range': 'Phòng họp đã được đặt trong khung giờ này. Vui lòng chọn phòng khác.',
-    'pdpa consent is required': 'Bạn phải đồng ý với cam kết bảo vệ dữ liệu cá nhân (PDPA) khi kích hoạt ghi âm/ghi hình.',
-    'cannot book meeting in the past': 'Không thể đặt cuộc họp trong quá khứ.',
-    'meeting time range is invalid': 'Khung giờ cuộc họp không hợp lệ.',
-};
-
-const translateErrorMessage = (msg) => {
-    if (!msg || typeof msg !== 'string') return msg;
-    const cleanMsg = msg.toLowerCase().trim();
-    for (const [eng, vie] of Object.entries(ERROR_TRANSLATIONS)) {
-        if (cleanMsg.includes(eng)) {
-            return vie;
-        }
-    }
-    return msg;
+    return handleResponse(response, options);
 };
 
 const handleResponse = async (response, options = {}) => {
@@ -282,7 +214,7 @@ const handleResponse = async (response, options = {}) => {
                 data: blob
             };
         } catch (e) {
-            console.error('Lỗi đọc blob:', e);
+            if (!options.signal?.aborted) console.error('Lỗi đọc blob:', e);
         }
     }
 
@@ -293,22 +225,16 @@ const handleResponse = async (response, options = {}) => {
         const parsed = JSON.parse(rawBody);
         result = decodeUnicodeEscapes(parsed);
     } catch (e) {
-        console.error('[request] Invalid JSON response', {
-            url: response.url,
-            status: response.status,
-            contentType,
-            reason: e?.message,
-        });
-        const parseError = {
-            success: false,
-            error: {
-                message: `Lỗi hệ thống: Phản hồi không hợp lệ từ máy chủ (${response.status})`,
-                code: 'INVALID_RESPONSE',
-                requestId: null
-            },
-            requestId: null
-        };
-        if (!options.skipToast) toast.error(parseError.error.message);
+        if (!options.signal?.aborted) {
+            console.error('[request] Invalid JSON response', {
+                url: response.url,
+                status: response.status,
+                contentType,
+                reason: e?.message,
+            });
+        }
+        const parseError = failure(`Lỗi hệ thống: Phản hồi không hợp lệ từ máy chủ (${response.status})`, 'INVALID_RESPONSE');
+        notifyError(parseError.error.message, options);
         throw parseError;
     }
 
@@ -332,7 +258,7 @@ const handleResponse = async (response, options = {}) => {
             } else if (response.status === 404 && message.includes('Not Found')) {
                 message = 'Lỗi hệ thống: Không tìm thấy dữ liệu yêu cầu.';
             } else {
-                message = translateErrorMessage(message);
+                message = translateServerMessage(message);
             }
         }
 
@@ -342,6 +268,7 @@ const handleResponse = async (response, options = {}) => {
 
         const errorObj = {
             success: false,
+            message,
             error: {
                 message: message,
                 code: code,
@@ -352,9 +279,7 @@ const handleResponse = async (response, options = {}) => {
             requestId: requestId
         };
 
-        if (!options.skipToast) {
-            toast.error(message);
-        }
+        notifyError(message, options);
 
         throw errorObj;
     }

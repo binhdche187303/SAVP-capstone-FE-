@@ -1,4 +1,5 @@
 import DateInput from '../common/DateInput';
+import { dateKey } from '../../utils/calendarRange';
 import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
@@ -563,7 +564,7 @@ const PartnerTab = ({ onSuccess }) => {
     const [missing, setMissing] = useState([]);
     const [defaultExpiry, setDefaultExpiry] = useState('');
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = dateKey(new Date());
 
     const reset = () => {
         setFile(null); setPhotos([]); setZip(null); setConsent(false);

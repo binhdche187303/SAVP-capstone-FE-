@@ -19,6 +19,7 @@ import {
 import { emitNotificationsRead } from '../../utils/notificationRead';
 import NoShowInlineAction from '../../components/common/NoShowInlineAction';
 import { sanitizeHtml } from '../../utils/richText';
+import { fmtCount } from '../../utils/campusKpi';
 
 
 // Render notification body as HTML (BE intentionally sends <b>, <br/> markup).
@@ -214,7 +215,7 @@ const NotificationItem = ({ noti, onMarkRead }) => {
                                 <p key={c.bookingId || idx}>
                                     {c.meetingTitle || 'Cuộc họp khác'} — {c.roomName || ''}
                                     {' · '}{formatTime(c.startTime)}-{formatTime(c.endTime)}
-                                    {c.hostName ? ` · Chủ trì: ${c.hostName}` : ''}
+                                    {c.hostName && <> · Chủ trì: {c.hostName}</>}
                                 </p>
                             ))}
                             {noti.payloadJson?.suggestedAlternatives?.length > 0 && (
@@ -354,7 +355,7 @@ const NotificationGroupRow = ({ group, filters, reloadKey, onChanged }) => {
                         </span>
                     </div>
                     <p data-ui-text="secondary" className="text-xs font-semibold text-slate-blue">
-                        {allRead ? `${group.total} thông báo · đã đọc hết` : `${group.total} thông báo · ${group.unread} chưa đọc`}
+                        {allRead ? `${fmtCount(group.total)} thông báo · đã đọc hết` : `${fmtCount(group.total)} thông báo · ${fmtCount(group.unread)} chưa đọc`}
                     </p>
                     {latestText && (
                         <p className="text-xs text-slate-blue truncate" title={latestText}>
@@ -369,7 +370,7 @@ const NotificationGroupRow = ({ group, filters, reloadKey, onChanged }) => {
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-action-blue bg-blue-50 hover:bg-blue-100"
                         >
                             {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                            {open ? 'Thu gọn' : `Xem ${group.total} thông báo`}
+                            {open ? 'Thu gọn' : `Xem ${fmtCount(group.total)} thông báo`}
                         </button>
                         {!allRead && (
                             <button

@@ -237,7 +237,7 @@ const RecordingScheduleModal = ({ device, recording, onClose, onSaved }) => {
 
         <div className="px-6 py-4 flex items-center justify-end gap-3 border-t border-platinum-tint shrink-0">
           {error && (
-            <p data-ui-text="secondary" className="mr-auto text-xs text-red-600 font-medium">{error}</p>
+            <p role="alert" data-ui-text="secondary" className="mr-auto text-xs text-red-600 font-medium">{error}</p>
           )}
           <button
             type="button"

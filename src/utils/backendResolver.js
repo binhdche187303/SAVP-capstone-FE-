@@ -58,11 +58,10 @@ const pingPrimary = async () => {
 
 const resolveBackend = async () => {
     const primaryOk = await pingPrimary();
-    const wasOnBackup = currentApiBaseUrl === BACKUP_API_BASE_URL && BACKUP_API_BASE_URL !== PRIMARY_API_BASE_URL;
+    const wasOnBackup = currentApiBaseUrl === BACKUP_API_BASE_URL;
     currentApiBaseUrl = primaryOk ? PRIMARY_API_BASE_URL : BACKUP_API_BASE_URL;
     currentWsUrl = primaryOk ? PRIMARY_WS_URL : BACKUP_WS_URL;
 
-    if (BACKUP_API_BASE_URL === PRIMARY_API_BASE_URL) return primaryOk; // không có backup thật
     if (!primaryOk && !wasOnBackup) {
         console.warn('[backendResolver] Backend CHÍNH không phản hồi, đã chuyển sang BACKUP:', BACKUP_API_BASE_URL);
     } else if (primaryOk && wasOnBackup) {
@@ -73,11 +72,13 @@ const resolveBackend = async () => {
 
 // Dò ngay khi module được load (app khởi động). request()/getSocket() chờ promise
 // này trước khi gọi lần đầu để không bao giờ bắn nhầm request vào domain đã chết.
-export const backendReady = resolveBackend();
+// Không có backup thật thì dò cũng không đổi được gì: bỏ qua để trang khỏi phải chờ thêm một lượt gọi.
+const HAS_BACKUP = BACKUP_API_BASE_URL !== PRIMARY_API_BASE_URL;
+export const backendReady = HAS_BACKUP ? resolveBackend() : Promise.resolve(true);
 
 // Dò lại định kỳ để tự phục hồi về CHÍNH khi nó sống lại, hoặc phát hiện CHÍNH
 // chết giữa session (không chỉ lúc khởi động).
-setInterval(resolveBackend, RECHECK_INTERVAL_MS);
+if (HAS_BACKUP) setInterval(resolveBackend, RECHECK_INTERVAL_MS);
 
 export const getApiBaseUrl = () => currentApiBaseUrl;
 export const getWsBaseUrl = () => currentWsUrl;

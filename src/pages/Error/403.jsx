@@ -1,5 +1,12 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { clearTokens } from "../../utils/request";
+
+// Trang đăng nhập tự đưa người còn phiên về trang của họ, nên muốn đổi tài khoản phải bỏ phiên cũ trước.
+const forgetSession = () => {
+    clearTokens();
+    localStorage.removeItem('user');
+};
 
 export const Error403 = () => {
     return (
@@ -30,19 +37,21 @@ export const Error403 = () => {
                 </h1>
 
                 <p className="font-sans font-normal text-[#144E8C] text-sm md:text-base leading-relaxed mb-8">
-                    Tài khoản của bạn không có quyền truy cập vào tài nguyên này. Vui lòng đăng nhập lại bằng tài khoản được ủy quyền.
+                    Tài khoản của bạn không có quyền xem trang này. Nếu cần dùng, hãy liên hệ quản trị hệ thống.
                 </p>
 
                 <Link
-                    to="/login"
+                    to="/"
                     className="flex items-center justify-center gap-2 px-6 py-3.5 w-full bg-[#144E8C] hover:bg-[#0F3D70] active:scale-[0.98] text-white rounded-lg font-sans font-semibold text-sm transition-all shadow-[0px_4px_12px_rgba(0,107,255,0.15)] focus:outline-none focus:ring-2 focus:ring-[#144E8C] focus:ring-offset-2"
                 >
                     <svg className="w-4 h-4 text-white fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                        <polyline points="16 17 21 12 16 7"></polyline>
-                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
                     </svg>
-                    Đăng nhập lại
+                    Về trang chủ
+                </Link>
+                <Link to="/login" onClick={forgetSession} className="mt-4 text-sm font-medium text-[#144E8C] hover:underline">
+                    Đăng nhập tài khoản khác
                 </Link>
             </div>
         </main>

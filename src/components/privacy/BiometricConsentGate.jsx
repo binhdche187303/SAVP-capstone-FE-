@@ -80,7 +80,7 @@ const BiometricConsentGate = () => {
                         Tài khoản của bạn đang có dữ liệu khuôn mặt để nhận diện tự động. Vui lòng đọc và cho biết bạn có đồng ý hay không.
                     </p>
                     <BiometricConsentTerms version={consent.termsVersion} />
-                    {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+                    {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
                 </div>
                 <div className="flex flex-col-reverse gap-2 border-t border-platinum-tint px-6 py-4 sm:flex-row sm:justify-end">
                     <button type="button" disabled={busy} onClick={() => setConfirmWithdraw(true)} className="rounded-xl border border-platinum-tint px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60">

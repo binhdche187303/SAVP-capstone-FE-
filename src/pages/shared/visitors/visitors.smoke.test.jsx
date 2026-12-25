@@ -277,6 +277,7 @@ describe('VisitorHistory', () => {
     });
 
     test.each(['system-admin', 'business-admin'])('%s dùng cùng bộ lọc và hộp xuất báo cáo', async (area) => {
+        localStorage.setItem('user', JSON.stringify({ permissions: ['report.center.export'] }));
         const path = `/${area}/visitors/history`;
         renderAt(path, <Route path={path} element={<VisitorHistory />} />);
         await screen.findByText(/^Hiển thị \d+–\d+ \/ \d+ lượt khách$/);
@@ -290,6 +291,7 @@ describe('VisitorHistory', () => {
         ['Excel', 'PDF', 'Word'].forEach(name => expect(within(formats).getByRole('radio', { name })).toBeInTheDocument());
         expect(within(dialog).getByText('Bản thường', { exact: false })).toBeInTheDocument();
         expect(within(dialog).getByText('Bản quy chuẩn', { exact: false })).toBeInTheDocument();
+        localStorage.removeItem('user');
     });
 
     test('tra theo tên khách và xem các lượt của một khách', async () => {

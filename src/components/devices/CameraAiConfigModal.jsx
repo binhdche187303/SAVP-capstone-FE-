@@ -73,7 +73,7 @@ const CameraAiConfigModal = ({ device, onClose, onSaved }) => {
         <form onSubmit={handleSubmit}>
           <div className="p-6 space-y-4">
             {error && (
-              <p data-ui-text="badge" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+              <p role="alert" data-ui-text="badge" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
                 {error}
               </p>
             )}

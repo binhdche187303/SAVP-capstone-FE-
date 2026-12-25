@@ -1,5 +1,5 @@
 import { changeFilter } from '../../testUtils/filterSelection';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import RoomManagement from './RoomManagement';
 import { getRooms, getRoomDetail, getRoomFilterOptions, createRoom } from '../../service/businessAdminServices';
@@ -48,6 +48,35 @@ test('one location field filters by building or by a specific floor across the w
     expect(screen.queryByLabelText('Sức chứa')).not.toBeInTheDocument();
 });
 
+
+describe('xem chi tiết phòng', () => {
+    const openDetail = async permissions => {
+        localStorage.setItem('user', JSON.stringify({ id: 'u1', permissions }));
+        getRoomDetail.mockReset().mockResolvedValue({ success: true, data: { ...rooms[0], isActive: true, administrativeStatus: 'available', upcomingBookings: [] } });
+        getRoomFilterOptions.mockResolvedValue({ success: true, data: [] });
+        getRooms.mockResolvedValue({ success: true, data: [rooms[0]], meta: { total: 1, totalPages: 1 } });
+        render(<MemoryRouter><RoomManagement readOnly /></MemoryRouter>);
+        fireEvent.click(await screen.findByTitle('Xem chi tiết'));
+        return (await screen.findByText('Thông tin phòng')).closest('.fixed');
+    };
+    afterEach(() => localStorage.clear());
+
+    test('không có quyền đọc chi tiết: dùng dữ liệu của danh sách, không gọi máy chủ để rồi báo lỗi', async () => {
+        const dialog = within(await openDetail(['room.read']));
+        expect(getRoomDetail).not.toHaveBeenCalled();
+        expect(dialog.getByText('Đang trống')).toBeInTheDocument();
+        expect(dialog.queryByText('Tạm dừng')).not.toBeInTheDocument();
+        expect(dialog.queryByText('Lịch họp sắp tới')).not.toBeInTheDocument();
+        expect(dialog.queryByText('Trạng thái hành chính')).not.toBeInTheDocument();
+    });
+
+    test('có quyền: tải chi tiết và lịch họp sắp tới', async () => {
+        const dialog = within(await openDetail(['room.detail.read']));
+        expect(await dialog.findByText('Đang hoạt động')).toBeInTheDocument();
+        expect(getRoomDetail).toHaveBeenCalledWith('a1');
+        expect(dialog.getByText('Lịch họp sắp tới')).toBeInTheDocument();
+    });
+});
 
 test('creates a room without forcing the RM prefix', async () => {
     getRoomFilterOptions.mockResolvedValue({ success: true, data: [] });
@@ -103,6 +132,7 @@ test('merges board_room into meeting_room and omits board_room and open_space op
 });
 
 test('chi tiết phòng hiện đủ lịch VPĐT (không có mã đặt phòng) và ghi cả hai ngày khi họp nhiều ngày', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 'u1', permissions: ['room.detail.read'] }));
     const room = rooms[0];
     getRoomFilterOptions.mockResolvedValue({ success: true, data: rooms });
     getRooms.mockResolvedValue({ success: true, data: [room], meta: { total: 1, totalPages: 1 } });
@@ -120,4 +150,5 @@ test('chi tiết phòng hiện đủ lịch VPĐT (không có mã đặt phòng)
     expect(screen.getByText('08:00 – 09:30 · 27/12/2026')).toBeInTheDocument();
     expect(errors.mock.calls.filter(([msg]) => /same key|unique "key"/.test(String(msg)))).toEqual([]);
     errors.mockRestore();
+    localStorage.clear();
 });

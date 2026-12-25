@@ -271,7 +271,7 @@ const RealtimeRoomMonitor = () => {
 
             {/* Error state */}
             {error && (
-                <div className="p-6 bg-red-50 border border-red-200 rounded-2xl flex flex-col items-center gap-3 text-center">
+                <div role="alert" className="p-6 bg-red-50 border border-red-200 rounded-2xl flex flex-col items-center gap-3 text-center">
                     <WifiOff className="w-8 h-8 text-red-400" />
                     <p className="text-red-700 text-sm font-semibold">{error}</p>
                     <button

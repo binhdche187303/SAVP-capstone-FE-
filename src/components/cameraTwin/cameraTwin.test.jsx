@@ -42,6 +42,11 @@ const mz = (zoneId, ids, open = 0) => ({ zoneId, cameras: ids.map((deviceId) => 
 const mapZones = [mz('z1', ['d1']), mz('z3', ['d4']), mz('z4', ['d9'], 1), mz('g1', ['d10'])];
 
 describe('twinData', () => {
+    test('camera mất tín hiệu nằm trong khu vực có cảnh báo vẫn được đếm là mất tín hiệu', () => {
+        const lost = devices.map((d) => (d.id === 'd9' ? { ...d, status: 'offline' } : d));
+        expect(buildTwin({ zones, rooms, devices: lost, mapZones }).stats).toMatchObject({ offline: 2, alert: 1 });
+    });
+
     test('matchBuilding nhận nhiều cách viết tên tòa', () => {
         expect(matchBuilding('KTL.A1')).toBe('A1');
         expect(matchBuilding('Tòa nhà B1')).toBe('B1');

@@ -27,6 +27,7 @@ import {
 import { useDebouncedValue, useInstantFilter } from '../../hooks/useInstantSearch';
 import { CATEGORY_MAP, EXCUSE_MAP, excuseText } from '../../constants/attendanceLabels';
 import { meetingTimeRange, spansDays } from '../../utils/meetingDays';
+import { fmtCount } from '../../utils/campusKpi';
 
 export { CATEGORY_MAP };
 
@@ -500,7 +501,7 @@ const AttendancePenaltyReport = () => {
                 </div>
             )}
 
-            {error && <div data-ui-text="badge" className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium">{error}</div>}
+            {error && <div role="alert" data-ui-text="badge" className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium">{error}</div>}
             {isAdminArea && scope === null && !loading && (
                 <div className="p-6 text-center text-sm text-slate-blue bg-white rounded-2xl border border-platinum-tint">Bạn không có quyền xem bảng tổng hợp.</div>
             )}
@@ -586,12 +587,12 @@ const AttendancePenaltyReport = () => {
                                     <tfoot className="bg-cloud-mist/40 text-sm font-bold text-midnight-indigo">
                                         <tr>
                                             <td className="px-4 py-3">Tổng ({summary.totals.people} người)</td>
-                                            <td className="px-3 py-3 text-center tabular-nums">{(summaryRows || []).reduce((n, row) => n + Number(row.totalMeetings || 0), 0)}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums">{(summaryRows || []).reduce((n, row) => n + Number(row.present || 0), 0)}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums text-amber-700">{summary.totals.late}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums text-orange-700">{summary.totals.leftEarly}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums text-rose-700">{summary.totals.absent}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums text-sky-700">{summary.totals.excused}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums">{fmtCount((summaryRows || []).reduce((n, row) => n + Number(row.totalMeetings || 0), 0))}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums">{fmtCount((summaryRows || []).reduce((n, row) => n + Number(row.present || 0), 0))}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums text-amber-700">{fmtCount(summary.totals.late)}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums text-orange-700">{fmtCount(summary.totals.leftEarly)}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums text-rose-700">{fmtCount(summary.totals.absent)}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums text-sky-700">{fmtCount(summary.totals.excused)}</td>
                                             <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${pointsCls(summary.totals.totalPoints)}`}>{fmtPoints(summary.totals.totalPoints)}</td>
                                         </tr>
                                     </tfoot>
@@ -663,7 +664,7 @@ const AttendancePenaltyReport = () => {
                                         <tr key={r.meetingId} onClick={() => openMeetingDetail(r)} className="hover:bg-cloud-mist/30 cursor-pointer">
                                             <td className="px-4 py-3">
                                                 <p data-ui-text="primary" className="font-semibold text-sm text-midnight-indigo">{r.title}<PhaseBadge phase={r.phase} /></p>
-                                                <p data-ui-text="secondary" className="text-xs text-slate-blue mt-0.5">{[r.roomName, r.hostName && `Chủ trì: ${r.hostName}`].filter(Boolean).join(' • ')}</p>
+                                                <p data-ui-text="secondary" className="text-xs text-slate-blue mt-0.5">{r.roomName}{r.roomName && r.hostName && ' • '}{r.hostName && <>Chủ trì: {r.hostName}</>}</p>
                                             </td>
                                             <td className="px-3 py-3 whitespace-nowrap text-sm text-midnight-indigo">
                                                 {fmtDate(r.startTime)}
@@ -690,12 +691,12 @@ const AttendancePenaltyReport = () => {
                                         <tr>
                                             <td className="px-4 py-3">Tổng ({meetingSummary.totals.meetings} cuộc họp)</td>
                                             <td />
-                                            <td className="px-3 py-3 text-center tabular-nums">{meetingSummary.totals.invited}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums">{(meetingRows || []).reduce((n, row) => n + Number(row.present || 0), 0)}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums text-amber-700">{meetingSummary.totals.late}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums text-orange-700">{meetingSummary.totals.leftEarly}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums text-rose-700">{meetingSummary.totals.absent}</td>
-                                            <td className="px-3 py-3 text-center tabular-nums text-sky-700">{meetingSummary.totals.excused}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums">{fmtCount(meetingSummary.totals.invited)}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums">{fmtCount((meetingRows || []).reduce((n, row) => n + Number(row.present || 0), 0))}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums text-amber-700">{fmtCount(meetingSummary.totals.late)}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums text-orange-700">{fmtCount(meetingSummary.totals.leftEarly)}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums text-rose-700">{fmtCount(meetingSummary.totals.absent)}</td>
+                                            <td className="px-3 py-3 text-center tabular-nums text-sky-700">{fmtCount(meetingSummary.totals.excused)}</td>
                                             <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${pointsCls(meetingSummary.totals.totalPoints)}`}>{fmtPoints(meetingSummary.totals.totalPoints)}</td>
                                         </tr>
                                     </tfoot>
@@ -719,8 +720,8 @@ const AttendancePenaltyReport = () => {
                             subtitle={<>
                                 {fmtDateTime(meetingDetail.row.startTime)}
                                 {meetingDetail.row.roomName ? ` • ${meetingDetail.row.roomName}` : ''}
-                                {meetingDetail.data?.meeting?.hostName ? ` • Chủ trì: ${meetingDetail.data.meeting.hostName}` : ''}
-                                {meetingDetail.data?.meeting?.secretaryName ? ` • Thư ký: ${meetingDetail.data.meeting.secretaryName}` : ''}
+                                {meetingDetail.data?.meeting?.hostName && <> • Chủ trì: {meetingDetail.data.meeting.hostName}</>}
+                                {meetingDetail.data?.meeting?.secretaryName && <> • Thư ký: {meetingDetail.data.meeting.secretaryName}</>}
                             </>}
                             onClose={() => setMeetingDetail(null)}
                         >

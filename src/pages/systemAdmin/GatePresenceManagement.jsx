@@ -191,8 +191,8 @@ const GatePresenceManagement = () => {
                     <h2 className="text-sm font-bold text-midnight-indigo mb-4">Thời gian hiện diện theo nhóm đối tượng</h2>
                     <div className="h-40">
                         <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={presenceChartData} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
-                                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#4f6b91', fontWeight: 600 }} axisLine={false} tickLine={false} interval={0} />
+                            <BarChart data={presenceChartData} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
+                                <XAxis dataKey="name" height={58} tick={{ fontSize: 12, fill: '#4f6b91', fontWeight: 600, width: 72 }} axisLine={false} tickLine={false} interval={0} />
                                 <Tooltip cursor={{ fill: '#eff6ff' }} formatter={value => [formatMinutes(value), 'Thời gian']}
                                     labelStyle={{ color: '#144E8C', fontWeight: 700 }} contentStyle={{ borderRadius: 12, borderColor: '#d8e3ef', fontSize: 12 }} />
                                 <Bar dataKey="minutes" fill="#007BFF" radius={[6, 6, 0, 0]} maxBarSize={36} />

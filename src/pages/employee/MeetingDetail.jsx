@@ -8,7 +8,7 @@ import { Activity, AlertTriangle, Calendar, Check, Clock, Download, Edit3, FileT
 import { RichTextView } from '../../components/common/RichTextEditor';
 import { useState, useEffect, useCallback } from 'react';
 
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import DatePicker from '../../components/common/AppDatePicker';
 import "react-datepicker/dist/react-datepicker.css";
@@ -36,6 +36,7 @@ import MeetingPrepPanel from '../../components/meeting/MeetingPrepPanel';
 import { hasPermission } from '../../utils/permissionUtils';
 import { MEETING_FEATURES_ENABLED } from '../../config/featureFlags';
 import { meetingPlace } from '../../utils/meetingPlace';
+import { btnGhost, btnPrimary } from '../../components/common/uiClasses';
 
 // BE MeetingStatus enum (meeting.entity.ts) có đủ 6 giá trị — trước đây thiếu draft/pending_approval
 // khiến 2 trạng thái này rơi vào nhánh else và bị hiển thị nhầm thành "Đã hủy".
@@ -84,6 +85,7 @@ const EmployeeMeetingDetail = () => {
     const [meeting, setMeeting] = useState(null);
     const [currentUser, setCurrentUser] = useState(null);
     const [error, setError] = useState(null);
+    const [loadError, setLoadError] = useState(null);
     const [successMsg, setSuccessMsg] = useState(null);
     const [confirm, setConfirm] = useState(null);
     const [mediaFiles, setMediaFiles] = useState([]);
@@ -283,6 +285,7 @@ const EmployeeMeetingDetail = () => {
     const fetchMeeting = useCallback(async () => {
         setLoading(true);
         setError(null);
+        setLoadError(null);
         try {
             // Load user context
             const localUserStr = localStorage.getItem('user');
@@ -322,8 +325,8 @@ const EmployeeMeetingDetail = () => {
                 throw new Error(res?.error?.message || res?.message || 'Không thể tải chi tiết cuộc họp.');
             }
         } catch (err) {
-            const msg = err?.error?.message || err?.message || 'Lỗi kết nối máy chủ. Vui lòng thử lại.';
-            setError(msg);
+            setLoadError(err?.error?.message || err?.message || 'Lỗi kết nối máy chủ. Vui lòng thử lại.');
+            setMeeting(prev => (prev?.id === id ? prev : null));
         } finally {
             setLoading(false);
         }
@@ -592,14 +595,14 @@ const EmployeeMeetingDetail = () => {
 
             if (successCount > 0 || (new Date(startISO).getTime() === new Date(meeting.startTime).getTime() && new Date(endISO).getTime() === new Date(meeting.endTime).getTime() && editRoomId === meeting.room?.id && editRecordingEnabled === meeting.recordingEnabled && editTitle === meeting.title)) {
                 if (pendingApproval) {
-                    setSuccessMsg('Đã gửi yêu cầu thay đổi. Do cuộc họ p đã được xếp lịch, thay đổi giờ/phòng cần được Manager phê duyệt lại.');
+                    setSuccessMsg('Đã gửi yêu cầu thay đổi. Do cuộc họp đã được xếp lịch, thay đổi giờ/phòng cần được Manager phê duyệt lại.');
                 } else {
-                    setSuccessMsg('Đã cập nhật thông tin cuộc họ p thành công.');
+                    setSuccessMsg('Đã cập nhật thông tin cuộc họp thành công.');
                 }
                 setIsEditModalOpen(false);
                 fetchMeeting();
             } else {
-                setError('Không thể cập nhật cuộc họ p. Vui lòng thử lại.');
+                setError('Không thể cập nhật cuộc họp. Vui lòng thử lại.');
             }
         } catch (err) {
             const errorCode = err?.error?.code || '';
@@ -728,7 +731,7 @@ const EmployeeMeetingDetail = () => {
                         toast.error('Không thể xóa file.');
                     }
                 } catch (e) {
-                    toast.error('Lỗi khi xóa file.');
+                    toast.error(e?.error?.message || 'Lỗi khi xóa file.');
                 }
             },
         });
@@ -749,7 +752,7 @@ const EmployeeMeetingDetail = () => {
                 toast.error('Không thể lấy link tải file.');
             }
         } catch (e) {
-            toast.error('Lỗi khi lấy link tải file.');
+            toast.error(e?.error?.message || 'Lỗi khi lấy link tải file.');
         }
     };
 
@@ -791,7 +794,7 @@ const EmployeeMeetingDetail = () => {
                         toast.error(res?.message || 'Không thể xóa bản ghi âm.');
                     }
                 } catch (err) {
-                    toast.error(err?.message || 'Có lỗi xảy ra khi xóa bản ghi âm.');
+                    toast.error(err?.error?.message || err?.message || 'Có lỗi xảy ra khi xóa bản ghi âm.');
                 }
             }
         });
@@ -810,7 +813,7 @@ const EmployeeMeetingDetail = () => {
                         toast.error(res?.message || 'Xóa thất bại.');
                     }
                 } catch (err) {
-                    toast.error('Lỗi hệ thống khi xóa.');
+                    toast.error(err?.error?.message || 'Lỗi hệ thống khi xóa.');
                 }
             },
         });
@@ -830,7 +833,7 @@ const EmployeeMeetingDetail = () => {
                         toast.error(res?.message || 'Xóa thất bại.');
                     }
                 } catch (err) {
-                    toast.error('Lỗi hệ thống khi xóa khách.');
+                    toast.error(err?.error?.message || 'Lỗi hệ thống khi xóa khách.');
                 }
             },
         });
@@ -888,8 +891,14 @@ const EmployeeMeetingDetail = () => {
 
     if (!meeting) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[450px]">
-                <p className="text-red-500 font-semibold">Không tìm thấy thông tin cuộc họp hoặc có lỗi xảy ra.</p>
+            <div role="alert" className="flex flex-col items-center justify-center min-h-[450px] gap-3 px-4 text-center">
+                <AlertTriangle className="w-9 h-9 text-red-500" />
+                <p className="text-base font-semibold text-midnight-indigo">Không mở được cuộc họp</p>
+                {loadError && <p className="text-sm text-slate-blue max-w-md">{loadError}</p>}
+                <div className="flex flex-wrap justify-center gap-2 pt-2">
+                    <button type="button" className={btnGhost} onClick={fetchMeeting}>Thử lại</button>
+                    <Link to={`/${window.location.pathname.split('/')[1]}`} className={btnPrimary}>Về trang chủ</Link>
+                </div>
             </div>
         );
     }
@@ -1059,8 +1068,9 @@ const EmployeeMeetingDetail = () => {
     const showAttendance = ['scheduled', 'in_progress', 'completed'].includes(effectiveStatus);
     // BE chỉ cho thêm người tham dự khi status là 'scheduled' hoặc 'in_progress'.
     // Nếu giờ kết thúc đã qua nhưng DB chưa kịp cron update, FE vẫn khóa thao tác theo effectiveStatus.
-    const canAddParticipants = canEditInfo && (effectiveStatus === 'scheduled' || effectiveStatus === 'in_progress');
-    const canAddExternalParticipant = canAddParticipants
+    const canEditParticipants = canEditInfo && (effectiveStatus === 'scheduled' || effectiveStatus === 'in_progress');
+    const canAddParticipants = canEditParticipants && hasPermission('meeting.participant.add.internal');
+    const canAddExternalParticipant = canEditParticipants
         && (isHost || isOrganizer || hasPermission('meeting.participant.add.external'));
 
     const videoMedia = mediaFiles.find(m => m.type === 'VIDEO');
@@ -1451,7 +1461,7 @@ const EmployeeMeetingDetail = () => {
                                                                     <span data-ui-text="primary" className="text-xs font-bold text-midnight-indigo block truncate">{p.fullName || p.full_name}</span>
                                                                 </div>
                                                             </div>
-                                                            {canEditInfo && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && (
+                                                            {canEditInfo && hasPermission('meeting.participant.remove') && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && (
                                                                 <button
                                                                     onClick={(e) => { e.stopPropagation(); handleRemoveInternalParticipant(p); }}
                                                                     className="p-1.5 text-slate-blue hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all shrink-0"
@@ -1515,7 +1525,7 @@ const EmployeeMeetingDetail = () => {
                                                                 <span data-ui-text="secondary" className="text-[10px] text-slate-blue block truncate">{p.email}</span>
                                                             </div>
                                                         </div>
-                                                        {canEditInfo && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && (
+                                                        {canEditInfo && hasPermission('meeting.participant.remove') && effectiveStatus !== 'cancelled' && effectiveStatus !== 'completed' && (
                                                             <button
                                                                 onClick={(e) => { e.stopPropagation(); handleRemoveExternalParticipant(p); }}
                                                                 className="p-1.5 text-slate-blue hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all shrink-0"

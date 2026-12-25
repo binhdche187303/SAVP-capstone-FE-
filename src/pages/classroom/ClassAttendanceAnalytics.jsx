@@ -18,6 +18,7 @@ import { exportSemesterClassAttendanceCsv, fetchClassAttendanceClasses, fetchTea
 import ClassStudentAttendanceModal from './ClassStudentAttendanceModal';
 import AttendanceWarningsPanel from './AttendanceWarningsPanel';
 import Pagination from '../../components/common/Pagination';
+import { fmtCount } from '../../utils/campusKpi';
 
 // Bảng "Danh sách chuyên cần" phân trang theo môn học (mỗi môn là một nút cha của cây).
 
@@ -213,7 +214,7 @@ const SubjectTreeRows = ({ group, expanded, onToggle, onOpenClass }) => {
                 <td className="px-5 py-3 text-xs font-semibold text-slate-blue whitespace-nowrap">
                     {group.adminClassCount > 0 ? `${group.adminClassCount} lớp SV` : '—'}
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-midnight-indigo">{group.enrolled}</td>
+                <td className="px-4 py-3 text-right font-bold text-midnight-indigo">{fmtCount(group.enrolled)}</td>
                 <SessionCountCell totalSessions={group.totalSessions} sessionsHeld={group.sessionsHeld} unmarkedSessions={group.unmarkedSessions} />
                 <td className="px-4 py-3 text-right font-bold text-emerald-700">{group.attended}</td>
                 <td className="px-4 py-3 text-right font-bold text-amber-700">{group.late}</td>
@@ -377,7 +378,7 @@ const ClassAttendanceAnalytics = ({ mode = 'admin' }) => {
             key: 'all',
             label: 'Lượt cần điểm danh',
             value: report.totals.totalSessions,
-            hint: `Sĩ số × buổi đã diễn ra (${report.totals.sessionsHeld} buổi)${report.totals.unmarkedSessions ? ` · ${report.totals.unmarkedSessions} buổi chưa điểm danh, không tính` : ''}`,
+            hint: `Sĩ số × buổi đã diễn ra (${fmtCount(report.totals.sessionsHeld)} buổi)${report.totals.unmarkedSessions ? ` · ${fmtCount(report.totals.unmarkedSessions)} buổi chưa điểm danh, không tính` : ''}`,
             icon: BookOpen,
             tone: 'blue',
             active: cardFilter === 'all',
@@ -661,7 +662,7 @@ const ClassAttendanceAnalytics = ({ mode = 'admin' }) => {
                         {barData.length > 0
                             ? <><span className={belowTargetCount ? 'font-bold text-red-600' : 'font-bold text-emerald-700'}>{belowTargetCount}/{barData.length} lớp</span> dưới ngưỡng {ATTENDANCE_TARGET}% có mặt · thấp nhất ở trên · bấm cột để xem chi tiết</>
                             : 'Theo khoảng thời gian đang chọn'}
-                        {hiddenBarCount > 0 ? ` · ẩn ${hiddenBarCount} lớp chưa có buổi` : ''}
+                        {hiddenBarCount > 0 ? ` · ẩn ${fmtCount(hiddenBarCount)} lớp chưa có buổi` : ''}
                     </p>
                     {barData.length > 0 ? (
                         <>

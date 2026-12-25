@@ -159,7 +159,7 @@ const ReportViewer = () => {
             <ReportFilterBar definition={definition} lookups={lookups} value={draft} onChange={setDraft} onApply={apply} loading={loading} />
             {type === 'student-attendance' && Array.isArray(lookups.classSections) && !lookups.classSections.length && <p className="text-sm text-slate-blue">Chưa có lớp học phần đã đồng bộ từ UEL. Cần đồng bộ lớp học phần, đăng ký học phần và lịch học để có dữ liệu chuyên cần thực tế.</p>}
 
-            {error && <div className={errorBoxCls}>{error}</div>}
+            {error && <div role="alert" className={errorBoxCls}>{error}</div>}
 
             {!error && !data && (
                 <div className="flex items-center justify-center h-64">
@@ -170,6 +170,11 @@ const ReportViewer = () => {
             {!error && data && (
                 <>
                     <KpiTiles items={kpiItems} maxVisible={4} ariaLabel="Chỉ số báo cáo" />
+                    {data.notes?.length > 0 && (
+                        <ul aria-label="Cách tính số liệu" className="list-disc pl-[20px] space-y-1 text-xs leading-relaxed text-slate-blue">
+                            {data.notes.map((note) => <li key={note}>{note}</li>)}
+                        </ul>
+                    )}
                     <div className="grid lg:grid-cols-2 gap-6">
                         {definition.charts.map((config) => (
                             <ReportChart key={config.key} config={config} data={data.charts.find((c) => c.key === config.key)?.data || []} />

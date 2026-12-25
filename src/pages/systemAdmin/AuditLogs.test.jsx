@@ -31,6 +31,19 @@ test('filters automatically and clears criteria without sending the previous fil
     expect(screen.getByLabelText('Tìm kiếm từ khóa')).toHaveValue('');
 });
 
+test('trước 7 giờ sáng vẫn chọn được ngày hôm nay', async () => {
+    // 01:30 ngày 26/12 giờ Việt Nam, giờ quốc tế vẫn là 25/12.
+    jest.useFakeTimers('modern').setSystemTime(new Date('2026-12-25T18:30:00Z'));
+    try {
+        await act(async () => { renderPage(); });
+        const to = screen.getByLabelText('Đến ngày');
+        fireEvent.change(to, { target: { value: to.type === 'date' ? '2026-12-26' : '26/12/2026' } });
+        await act(async () => { jest.advanceTimersByTime(1000); });
+        expect(getAuditLogs).toHaveBeenLastCalledWith(expect.objectContaining({ endDate: expect.stringContaining('2026-12-26') }));
+        expect(to).toHaveAttribute('max', '2026-12-26');
+    } finally { jest.useRealTimers(); }
+});
+
 test('a slow response for old criteria cannot replace the results after clearing', async () => {
     let resolveOld;
     getAuditLogs.mockImplementation(params => params.severity === 'warning'

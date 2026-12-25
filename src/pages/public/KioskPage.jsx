@@ -222,6 +222,14 @@ const Notice = ({ role = 'status', children }) => (
     <p role={role} className="bg-white border border-platinum-tint rounded-2xl p-[20px] text-center text-lg font-semibold text-midnight-indigo">{children}</p>
 );
 
+const noCheckIn = (m) => m.attendanceEnabled === false;
+/** Lời ở giữa màn hình khi không có cuộc họp nào đang diễn ra. */
+const idleText = (next, roomName) => {
+    if (!roomName) return 'Hãy báo quản trị chọn phòng cho máy này';
+    if (next.length === 0) return 'Hôm nay phòng không còn cuộc họp nào';
+    return next.every(noCheckIn) ? 'Hôm nay không còn cuộc họp nào cần điểm danh' : 'Máy nhận điểm danh từ 30 phút trước giờ họp';
+};
+
 const MeetingTime = ({ m }) => <span className="tabular-nums">{`${hm(m.startTime)} đến ${hm(m.actualEndTime || m.endTime)}`}</span>;
 
 /**
@@ -284,7 +292,11 @@ const KioskPage = () => {
 
     const open = (data?.openMeetingIds || []).map((id) => data.meetings.find((m) => m.id === id)).filter(Boolean);
     const [current] = open;
-    const rest = (data?.meetings || []).filter((m) => m !== current && new Date(m.actualEndTime || m.endTime).getTime() > Date.now() + offset);
+    const now = Date.now() + offset;
+    const rest = (data?.meetings || []).filter((m) => m !== current && m.status !== 'completed' && new Date(m.actualEndTime || m.endTime).getTime() > now);
+    // Đang họp mà máy không quét (VPĐT không gửi danh sách người dự) thì phải nói rõ, không xếp vào lịch sắp tới.
+    const ongoing = rest.filter((m) => new Date(m.startTime).getTime() <= now);
+    const next = rest.filter((m) => !ongoing.includes(m));
     const camera = useWebcam(videoRef, !fatal && Boolean(current));
 
     /** true: đã xong người này. Chưa nhận ra hay máy chủ lỗi thì đợi hết lời báo rồi cho quét lại. */
@@ -324,7 +336,7 @@ const KioskPage = () => {
             {asleep && (
                 <SleepScreen offset={offset} roomName={data.roomName}>
                     {current && <span className="text-xl">{HINT.no_face}</span>}
-                    {!current && rest.length > 0 && <span className="text-xl"><span>Cuộc họp tiếp theo</span> <span className="tabular-nums">{hm(rest[0].startTime)}</span></span>}
+                    {!current && next.length > 0 && <span className="text-xl"><span>Cuộc họp tiếp theo</span> <span className="tabular-nums">{hm(next[0].startTime)}</span></span>}
                 </SleepScreen>
             )}
             {/* Màn đứng rộng từ 1000px: Chrome đang bật "Trang web cho máy tính" nên applyKioskViewport không có tác dụng. */}
@@ -339,7 +351,8 @@ const KioskPage = () => {
                 </header>
                 {offline && <p role="status" className="flex items-center justify-center gap-2 rounded-xl bg-amber-100 text-amber-900 font-semibold p-[12px]"><WifiOff className="w-5 h-5" aria-hidden="true" /> <span>Mất kết nối, đang thử lại</span></p>}
 
-                <div className="grid gap-[16px] landscape:lg:grid-cols-2 items-start">
+                {/* Không quét thì chỉ có một cột chữ: để giữa màn hình ngang, không dồn sang trái. */}
+                <div className={`grid gap-[16px] items-start ${current ? 'landscape:lg:grid-cols-2' : 'w-full max-w-[720px] mx-auto'}`}>
                     {current && (
                         <section aria-label="Điểm danh" className="relative w-full aspect-square landscape:lg:max-h-[calc(100vh-120px)] rounded-2xl overflow-hidden bg-midnight-indigo">
                             <video ref={videoRef} muted playsInline autoPlay className="absolute inset-0 w-full h-full object-cover -scale-x-100" />
@@ -373,20 +386,29 @@ const KioskPage = () => {
                                     <p className="text-sm text-slate-blue">Đã đến</p>
                                 </div>
                             </section>
-                        ) : (
+                        ) : ongoing.length === 0 && (
                             <section className="bg-white border border-platinum-tint rounded-2xl px-[20px] py-[48px] text-center">
                                 <ScanFace className="w-16 h-16 mx-auto text-slate-blue" aria-hidden="true" />
-                                <p className="mt-3 text-lg font-semibold text-midnight-indigo">{rest.length > 0 ? 'Máy nhận điểm danh từ 30 phút trước giờ họp' : 'Hôm nay phòng không còn cuộc họp nào'}</p>
+                                <p className="mt-3 text-lg font-semibold text-midnight-indigo">{idleText(next, data.roomName)}</p>
                             </section>
                         )}
-                        {rest.length > 0 && (
+                        {ongoing.map((m) => (
+                            <section key={m.id} className="bg-white border border-platinum-tint rounded-2xl p-[20px]">
+                                <p className="text-sm font-semibold text-slate-blue">Đang họp</p>
+                                <h2 translate="no" className="text-2xl font-black text-midnight-indigo break-words">{m.title}</h2>
+                                <p className="text-lg text-midnight-indigo"><MeetingTime m={m} /></p>
+                                {noCheckIn(m) && <p className="mt-[12px] rounded-xl bg-amber-100 text-amber-900 text-base font-semibold p-[12px]">{m.total > 0 ? 'Cuộc họp này không bật điểm danh' : 'Cuộc họp này không điểm danh vì chưa có danh sách người dự'}</p>}
+                            </section>
+                        ))}
+                        {next.length > 0 && (
                             <section className="bg-white border border-platinum-tint rounded-2xl p-[20px]">
                                 <p className="text-sm font-semibold text-slate-blue">Cuộc họp tiếp theo</p>
                                 <ul className="divide-y divide-platinum-tint">
-                                    {rest.map((m) => (
+                                    {next.map((m) => (
                                         <li key={m.id} className="py-[12px]">
                                             <p translate="no" className="text-lg font-bold text-midnight-indigo break-words">{m.title}</p>
                                             <p className="text-base text-slate-blue"><MeetingTime m={m} /></p>
+                                            {noCheckIn(m) && <p className="text-base font-semibold text-amber-800">Không điểm danh</p>}
                                         </li>
                                     ))}
                                 </ul>

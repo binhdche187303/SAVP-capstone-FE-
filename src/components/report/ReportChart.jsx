@@ -4,6 +4,8 @@ import {
 } from 'recharts';
 import { cardCls } from '../common/uiClasses';
 
+const fmtTick = (v) => (typeof v === 'number' ? v.toLocaleString('vi-VN') : v);
+
 const COLORS = ['#144E8C', '#22c55e', '#f59e0b', '#ef4444', '#8247f5', '#06b6d4'];
 const AXIS = { fontSize: 11, fill: '#144E8C' };
 
@@ -15,7 +17,7 @@ const renderChart = (config, data) => {
                 <Pie data={data} dataKey={valueKey} nameKey={config.xKey} innerRadius={55} outerRadius={95} paddingAngle={2} isAnimationActive={false}>
                     {data.map((entry, i) => <Cell key={entry[config.xKey]} fill={COLORS[i % COLORS.length]} />)}
                 </Pie>
-                <Tooltip />
+                <Tooltip formatter={fmtTick} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
             </PieChart>
         );
@@ -25,8 +27,8 @@ const renderChart = (config, data) => {
         <Chart data={data} margin={{ top: 8, right: 16, left: -8, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#E7EDF6" />
             <XAxis dataKey={config.xKey} tick={AXIS} interval="preserveStartEnd" />
-            <YAxis tick={AXIS} allowDecimals={false} />
-            <Tooltip />
+            <YAxis tick={AXIS} allowDecimals={false} tickFormatter={fmtTick} />
+            <Tooltip formatter={fmtTick} />
             {config.series.length > 1 && <Legend wrapperStyle={{ fontSize: 11 }} />}
             {config.series.map((s, i) => (config.kind === 'line'
                 ? <Line key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={COLORS[i % COLORS.length]} strokeWidth={2} dot={false} isAnimationActive={false} />

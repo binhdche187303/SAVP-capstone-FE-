@@ -96,7 +96,7 @@ const EmployeeMeetingHistoryCard = ({
                 </Link>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-[20px] space-y-4">
                 {/* Summary chips when available */}
                 {(attendanceStats || penaltySummary) && (
                     <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100">

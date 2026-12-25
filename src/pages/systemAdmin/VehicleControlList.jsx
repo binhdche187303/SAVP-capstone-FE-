@@ -341,7 +341,7 @@ const VehicleControlList = () => {
                     </motion.div>
                 )}
                 {error && (
-                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2">
+                    <motion.div role="alert" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0" />
                         <span className="font-semibold">{error}</span>
                     </motion.div>
@@ -357,7 +357,7 @@ const VehicleControlList = () => {
                 <div data-filter-grid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="camai-filter-field space-y-1.5">
                         <label className="text-xs font-bold text-slate-blue uppercase tracking-wider">Tìm biển số</label>
-                        <input
+                        <input aria-label="Tìm biển số"
                             type="text"
                             placeholder="Nhập biển số..."
                             value={filters.plate}
@@ -367,7 +367,7 @@ const VehicleControlList = () => {
                     </div>
                     <div className="camai-filter-field space-y-1.5">
                         <label className="text-xs font-bold text-slate-blue uppercase tracking-wider">Phân loại</label>
-                        <FilterMultiSelect singleSelect counts={list_typeCounts}
+                        <FilterMultiSelect aria-label="Phân loại" singleSelect counts={list_typeCounts}
                             value={filters.list_type}
                             onChange={(e) => handleFilterChange('list_type', e.target.value)}
                             className="w-full p-2.5 bg-cloud-mist border border-platinum-tint rounded-xl text-sm text-midnight-indigo focus:ring-2 focus:ring-action-blue/20 focus:border-action-blue outline-none transition-all"
@@ -380,7 +380,7 @@ const VehicleControlList = () => {
 
                     <div className="camai-filter-field space-y-1.5">
                         <label className="text-xs font-bold text-slate-blue uppercase tracking-wider">Loại xe</label>
-                        <FilterMultiSelect counts={vehicle_typeCounts}
+                        <FilterMultiSelect aria-label="Loại xe" counts={vehicle_typeCounts}
                             value={filters.vehicle_type}
                             onChange={(e) => handleFilterChange('vehicle_type', e.target.value)}
                             className="w-full p-2.5 bg-cloud-mist border border-platinum-tint rounded-xl text-sm text-midnight-indigo focus:ring-2 focus:ring-action-blue/20 focus:border-action-blue outline-none transition-all"
@@ -394,7 +394,7 @@ const VehicleControlList = () => {
 
                     <div className="camai-filter-field space-y-1.5">
                         <label className="text-xs font-bold text-slate-blue uppercase tracking-wider">Trạng thái</label>
-                        <FilterMultiSelect singleSelect counts={activeCounts}
+                        <FilterMultiSelect aria-label="Trạng thái" singleSelect counts={activeCounts}
                             value={filters.active}
                             onChange={(e) => handleFilterChange('active', e.target.value)}
                             className="w-full p-2.5 bg-cloud-mist border border-platinum-tint rounded-xl text-sm text-midnight-indigo focus:ring-2 focus:ring-action-blue/20 focus:border-action-blue outline-none transition-all"
@@ -567,7 +567,7 @@ const VehicleControlList = () => {
                             <form id="vehicle-form" onSubmit={handleSave} className="space-y-5">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Biển số xe (Thô) <span className="text-red-500">*</span></label>
-                                    <input
+                                    <input aria-label="Biển số xe (Thô)"
                                         type="text"
                                         placeholder="Nhập biển số xe (VD: 29A-12345)..."
                                         value={formData.plate_raw}
@@ -582,7 +582,7 @@ const VehicleControlList = () => {
 
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Phân loại <span className="text-red-500">*</span></label>
-                                    <select
+                                    <select aria-label="Phân loại"
                                         value={formData.list_type}
                                         onChange={(e) => setFormData({ ...formData, list_type: e.target.value })}
                                         disabled={modal.type === 'edit'} // BE spec PATCH only updates reason & active
@@ -595,7 +595,7 @@ const VehicleControlList = () => {
 
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Loại phương tiện</label>
-                                    <select
+                                    <select aria-label="Loại phương tiện"
                                         value={formData.vehicle_type}
                                         onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value })}
                                         className="w-full px-4 py-2.5 bg-slate-50 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue focus:bg-white transition-colors"

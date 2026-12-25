@@ -656,7 +656,7 @@ const MeetingApprovals = () => {
                     </motion.div>
                 )}
                 {error && (
-                    <motion.div
+                    <motion.div role="alert"
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
@@ -1465,7 +1465,7 @@ const MeetingApprovals = () => {
                                 })()}
 
                                 {error && (
-                                    <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                                    <div role="alert" className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
                                         <AlertTriangle className="w-4 h-4 shrink-0" />
                                         <span>{error}</span>
                                     </div>
@@ -1528,7 +1528,7 @@ const MeetingApprovals = () => {
                                 </p>
 
                                 {error && (
-                                    <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                                    <div role="alert" className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
                                         <AlertTriangle className="w-4 h-4 shrink-0" />
                                         <span>{error}</span>
                                     </div>

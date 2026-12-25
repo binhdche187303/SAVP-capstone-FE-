@@ -4,6 +4,13 @@ import './StatisticCard.css';
 
 const STANDARD_AREAS = new Set(['system-admin', 'business-admin', 'manager', 'employee', 'guard']);
 
+/** Dấu chấm ngăn hàng nghìn, dấu phẩy cho số lẻ: 4.687 và 29,5%. */
+const shown = (value) => {
+    if (typeof value === 'number') return value.toLocaleString('vi-VN');
+    if (typeof value === 'string') return value.replace(/^(-?\d+)\.(\d{1,2})(?=\D*$)/, '$1,$2');
+    return value ?? '—';
+};
+
 const Card = ({ label, value, helper, icon: Icon, tone = 'default', iconClassName = '', valueClassName = '', valueProps, loading = false, selected, onClick, to, title, compactValue = false, extraPosition = 'body', children, ...props }) => {
     const interactive = !!(onClick || to);
     const hasExtras = Children.toArray(children).some(child => typeof child !== 'string' || child.trim());
@@ -29,7 +36,7 @@ const Card = ({ label, value, helper, icon: Icon, tone = 'default', iconClassNam
                 {Icon && <Icon className={`camai-stat-icon ${iconClassName}`} aria-hidden="true" />}
             </div>
             {showSkeleton ? <div className="camai-stat-skeleton animate-pulse" aria-label="Đang tải" />
-                : <div {...valueProps} className={`camai-stat-value ${compactValue ? 'camai-stat-value-text' : ''} ${valueClassName}${loading ? ' camai-stat-value-refreshing' : ''}`}>{value ?? '—'}</div>}
+                : <div {...valueProps} className={`camai-stat-value ${compactValue ? 'camai-stat-value-text' : ''} ${valueClassName}${loading ? ' camai-stat-value-refreshing' : ''}`}>{shown(value)}</div>}
             {helper && <div className="camai-stat-helper">{helper}</div>}
             {hasExtras && <div className="camai-stat-extra" data-position={extraPosition}>{children}</div>}
         </Tag>

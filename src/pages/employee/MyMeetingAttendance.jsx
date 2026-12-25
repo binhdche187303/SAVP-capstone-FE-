@@ -169,7 +169,7 @@ const MyMeetingAttendance = () => {
 
             <div className="bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden">
 
-            {error && <div className="m-5 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>}
+            {error && <div role="alert" className="m-5 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>}
 
             {!error && !loading && rows.length === 0 && (
                 <p className="py-12 text-center text-sm text-slate-blue">Không có cuộc họp nào khớp với bộ lọc trong khoảng thời gian này.</p>

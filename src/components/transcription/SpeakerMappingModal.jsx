@@ -198,7 +198,7 @@ const SpeakerMappingModal = ({ isOpen, onClose, transcriptId, meetingId, onMappi
                         ) : (
                             <div className="space-y-4">
                                 {errorMsg && (
-                                    <div data-ui-text="badge" className="bg-red-50 text-red-600 p-3 rounded-xl text-xs font-semibold border border-red-100 flex items-center gap-2">
+                                    <div role="alert" data-ui-text="badge" className="bg-red-50 text-red-600 p-3 rounded-xl text-xs font-semibold border border-red-100 flex items-center gap-2">
                                         <AlertCircle className="w-4 h-4 flex-shrink-0" />
                                         {errorMsg}
                                     </div>

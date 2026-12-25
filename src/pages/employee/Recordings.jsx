@@ -303,7 +303,7 @@ const EmployeeRecordings = () => {
                     </motion.div>
                 )}
                 {errorMsg && (
-                    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                    <motion.div role="alert" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                         className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-3">
                         <AlertCircle className="w-5 h-5 flex-shrink-0" /><span>{errorMsg}</span>
                     </motion.div>

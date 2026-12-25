@@ -26,7 +26,8 @@ const renderAt = (path) => render(
 );
 const outlineOrder = () => screen.getAllByTestId(/^outline-/).map((el) => el.dataset.testid.replace('outline-', ''));
 
-beforeEach(() => resetTemplates());
+beforeEach(() => { resetTemplates(); localStorage.setItem('user', JSON.stringify({ permissions: ['report.center.export'] })); });
+afterEach(() => localStorage.clear());
 
 describe('ReportTemplates', () => {
     test('liệt kê mẫu chuẩn', async () => {

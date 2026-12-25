@@ -282,7 +282,7 @@ const GuardPlayback = () => {
 
             {camError && <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{errorMessage(camError)}</div>}
 
-            <FilterBar as="form" onSubmit={search} data-filter-grid variant="card" className="grid gap-4">
+            <FilterBar as="form" onSubmit={search} variant="card" className="grid gap-4 items-end md:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_auto]">
                 <div className="camai-filter-field">
                     <label htmlFor="guard-playback-camera">Camera</label>
                     <select id="guard-playback-camera" value={camera} onChange={(e) => { setCamera(e.target.value); setFormError(''); }}>
@@ -305,9 +305,9 @@ const GuardPlayback = () => {
                     <input id="guard-playback-to" type="datetime-local" value={toInput} min={fromInput} onChange={(e) => { setToInput(e.target.value); setFormError(''); }} />
                 </div>
                 <div className="camai-filter-field">
-                    <span className="block">Chọn nhanh</span>
+                    <span data-filter-label className="block">Chọn nhanh</span>
                     <div className="flex items-center gap-2">
-                        <div className="flex rounded-xl border border-platinum-tint overflow-hidden" role="group" aria-label="Chọn nhanh khoảng thời gian">
+                        <div className="flex shrink-0 rounded-xl border border-platinum-tint overflow-hidden" role="group" aria-label="Chọn nhanh khoảng thời gian">
                             {QUICK_RANGES.map((q) => (
                                 <button
                                     key={q.ms}

@@ -20,7 +20,7 @@ import {
 } from '../../service/sysAdminServices';
 import { getSecurityAlerts } from '../../service/securityAlertService';
 import { getBusinessAdminSummary } from '../../service/campusService';
-import { alertsSub, campusKpi, gateVehicleSub, vehicleControlSub } from '../../utils/campusKpi';
+import { alertsSub, campusKpi, fmtCount, gateVehicleSub, vehicleControlSub } from '../../utils/campusKpi';
 import { getAlertTypeLabel, getAlertSubject, getAlertPlace, formatAlertTime } from '../../constants/alertType';
 import ZonePresenceTable from '../../components/campus/ZonePresenceTable';
 import DeviceStatusModal from '../../components/campus/DeviceStatusModal';
@@ -278,8 +278,8 @@ const ActiveSlice = (props) => {
     );
 };
 
-const EmptyState = ({ message = 'Không có dữ liệu' }) => (
-    <div className="h-full flex flex-col items-center justify-center gap-2 py-6"
+const EmptyState = ({ message = 'Không có dữ liệu', role }) => (
+    <div role={role} className="h-full flex flex-col items-center justify-center gap-2 py-6"
          style={{ color: D.muted2 }}>
         <ShieldAlert className="w-8 h-8 opacity-30" />
         <p className="text-xs">{message}</p>
@@ -300,7 +300,7 @@ const DonutLegend = ({ data }) => (
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: d.color, flexShrink: 0 }} />
                 <span style={{ fontSize: 11, fontWeight: 600, color: D.text }}>
                     {d.name}&nbsp;
-                    <span style={{ fontWeight: 400, color: D.muted }}>({d.value})</span>
+                    <span style={{ fontWeight: 400, color: D.muted }}>({Number(d.value).toLocaleString('vi-VN')})</span>
                 </span>
             </div>
         ))}
@@ -684,7 +684,7 @@ const DashBoard = () => {
             {/* ── Error banner ─────────────────────────────────────────────── */}
             {error && (
                 <ScrollReveal delay={0}>
-                    <div style={{
+                    <div role="alert" style={{
                         padding: '14px 18px',
                         background: '#FFF5F5', border: `1px solid #FECACA`,
                         borderRadius: 12, color: '#DC2626', fontSize: 13,
@@ -757,7 +757,7 @@ const DashBoard = () => {
                                             {severityData.map(e => <Cell key={e.name} fill={e.color} />)}
                                         </Pie>
                                         <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle">
-                                            <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total}</tspan>
+                                            <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total.toLocaleString('vi-VN')}</tspan>
                                         </text>
                                         <text x="50%" y="57%" textAnchor="middle" dominantBaseline="middle">
                                             <tspan style={{ fontSize: 10, fill: D.muted }}>Tổng cảnh báo</tspan>
@@ -776,7 +776,7 @@ const DashBoard = () => {
                     sub="Sự kiện phương tiện hôm nay; thẻ tổng gồm mọi lượt vào và ra trong nhật ký cổng."
                     renderChart={(visible) => {
                         if (!visible || loading) return <PulseSkeleton />;
-                        if (trafficError) return <EmptyState message="Chưa tải được lưu lượng phương tiện. Vui lòng làm mới để thử lại." />;
+                        if (trafficError) return <EmptyState role="alert" message="Chưa tải được lưu lượng phương tiện. Vui lòng làm mới để thử lại." />;
                                 if (!trafficData.some(row => row['Vào'] > 0 || row['Ra'] > 0 || row['Chưa rõ hướng'] > 0)) return <EmptyState message="Chưa có sự kiện phương tiện hôm nay. Lượt trong nhật ký cổng được thống kê riêng ở thẻ tổng." />;
                         return (
                             <ResponsiveContainer width="100%" height={240}>
@@ -818,7 +818,7 @@ const DashBoard = () => {
                 <GChartCard
                     accent={D.red} delay={0}
                     title="Xu hướng cảnh báo an ninh 7 ngày"
-                    sub={`Tổng ${alertTrendTotal} sự kiện · phân loại theo loại cảnh báo`}
+                    sub={`Tổng ${fmtCount(alertTrendTotal)} sự kiện · phân loại theo loại cảnh báo`}
                     loading={loading}
                     empty={!alertTrendGCData || alertTrendGCData.length <= 1}
                     emptyMsg="Không có dữ liệu xu hướng cảnh báo"
@@ -920,7 +920,7 @@ const DashBoard = () => {
                                             {attendanceData.map(e => <Cell key={e.name} fill={e.color} />)}
                                         </Pie>
                                         <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle">
-                                            <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total}</tspan>
+                                            <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total.toLocaleString('vi-VN')}</tspan>
                                         </text>
                                         <text x="50%" y="57%" textAnchor="middle" dominantBaseline="middle">
                                             <tspan style={{ fontSize: 10, fill: D.muted }}>Người tham dự</tspan>
@@ -987,7 +987,7 @@ const DashBoard = () => {
                                             {deviceStatusData.map(e => <Cell key={e.name} fill={e.color} />)}
                                         </Pie>
                                         <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle">
-                                            <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total}</tspan>
+                                            <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total.toLocaleString('vi-VN')}</tspan>
                                         </text>
                                         <text x="50%" y="57%" textAnchor="middle" dominantBaseline="middle">
                                             <tspan style={{ fontSize: 10, fill: D.muted }}>Tổng thiết bị</tspan>

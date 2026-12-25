@@ -309,7 +309,7 @@ const VisitorAlerts = () => {
                 <RefreshButton type="button" onClick={load} disabled={loading} busy={loading} />
             </div>
 
-            {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>}
+            {error && <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>}
             <DemoDataBanner onReset={load} />
 
             <StatisticGrid columns={4} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

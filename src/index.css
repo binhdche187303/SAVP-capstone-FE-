@@ -127,5 +127,11 @@ textarea {
   pointer-events: none;
 }
 
+/* Bootstrap và Tailwind trùng tên lớp: cỡ 5 của Bootstrap là 48px, trên điện thoại mất một phần tư bề ngang. */
+@media (max-width: 640px) {
+  .p-5 { padding: 1.25rem !important; }
+  .px-5 { padding-left: 1.25rem !important; padding-right: 1.25rem !important; }
+}
+
 /* Đang tải lại dữ liệu đã có: giữ nội dung cũ, làm mờ, chặn bấm nhầm (xem hooks/useRefreshState). */
 .camai-refreshing { opacity: .55; pointer-events: none; transition: opacity .15s ease; }

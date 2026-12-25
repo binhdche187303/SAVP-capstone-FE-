@@ -304,7 +304,7 @@ const ANPRManagement = ({ guardMode = false, guardView = 'history' }) => {
     const [unknownStats, setUnknownStats] = useState(null);
     // Số đếm cạnh từng lựa chọn của ô lọc (giống Nhật ký hệ thống: "Nhãn (số)").
     const [unknownFacets, setUnknownFacets] = useState(null);
-    const withCount = (label, count) => (count == null ? label : `${label} (${count})`);
+    const withCount = (label, count) => (count == null ? label : `${label} (${count.toLocaleString('vi-VN')})`);
     const updateUnknownFilter = (setter) => (value) => { setter(value); setUnknownPage(1); };
     const clearUnknownFilters = () => {
         setUnknownSearch('');

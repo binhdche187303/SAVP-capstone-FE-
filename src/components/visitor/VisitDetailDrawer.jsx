@@ -132,7 +132,7 @@ const VisitDetailDrawer = ({ visitId, zones = [], onClose, onChanged, deskMode =
                 </header>
 
                 <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 py-5 space-y-6">
-                    {loadError && <div className={errorBoxCls}>{loadError}</div>}
+                    {loadError && <div role="alert" className={errorBoxCls}>{loadError}</div>}
                     {!loadError && !visit && <div className="flex justify-center py-16"><Loader2 className={spinnerCls} /></div>}
 
                     {visit && (

@@ -360,7 +360,7 @@ const MeetingAttendanceBoard = ({ roomName, meetingId }) => {
                         Chi tiết điểm danh
                     </h3>
                     <div className="flex flex-wrap items-center gap-2">
-                        <select
+                        <select aria-label="Trạng thái điểm danh"
                             value={statusFilter}
                             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
                             className="px-3 py-1.5 border border-platinum-tint rounded-lg text-xs font-semibold text-midnight-indigo focus:outline-none focus:border-action-blue"

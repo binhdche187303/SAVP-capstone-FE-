@@ -480,7 +480,7 @@ const GuardLive = () => {
                     </FilterMultiSelect>
                 </div>
                 <div className="camai-filter-field">
-                    <span className="block">Bố cục</span>
+                    <span data-filter-label className="block">Bố cục</span>
                     <div className="flex items-center gap-2">
                         <div className="flex rounded-xl border border-platinum-tint overflow-hidden" role="group" aria-label="Bố cục">
                             <button type="button" title="1 camera" aria-pressed={layout === 'single'} onClick={() => setLayout('single')} className={`h-10 w-10 flex items-center justify-center ${layout === 'single' ? 'bg-action-blue text-white' : 'bg-white text-slate-blue'}`}><Square className="w-4 h-4" /></button>

@@ -255,7 +255,7 @@ const VehicleRegistrations = () => {
             }
             setBulkReviewItems(null);
             await Promise.all([reloadApprovals(), fetchRegistrations(filters, true)]);
-        } catch (err) { toast.error(err?.message || 'Không duyệt được hàng loạt.'); }
+        } catch (err) { if (!err?.error) toast.error(err?.message || 'Không duyệt được hàng loạt.'); }
         finally { setApprovalBusy(false); }
     };
 
@@ -684,7 +684,7 @@ const VehicleRegistrations = () => {
             {/* ── Error ── */}
             <AnimatePresence>
                 {error && (
-                    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                    <motion.div role="alert" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                         className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />
                         <span className="font-semibold">{error}</span>

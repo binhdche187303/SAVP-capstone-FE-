@@ -21,7 +21,7 @@ const PublicShell = ({ title, subtitle, children }) => (
                 {subtitle && <p className="text-sm text-slate-blue">{subtitle}</p>}
             </header>
             {children}
-            <p className="text-center text-[11px] text-slate-blue">Smart AI Vision Platform · Quản lý khách đến làm việc</p>
+            <p className="text-center text-[11px] text-slate-blue">VISMA IVA · Quản lý khách đến làm việc</p>
         </div>
     </div>
 );

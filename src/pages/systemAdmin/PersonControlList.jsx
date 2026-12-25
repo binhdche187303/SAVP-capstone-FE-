@@ -403,7 +403,7 @@ const PersonControlList = () => {
                     </motion.div>
                 )}
                 {error && (
-                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2">
+                    <motion.div role="alert" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0" />
                         <span className="font-semibold">{error}</span>
                     </motion.div>
@@ -419,7 +419,7 @@ const PersonControlList = () => {
                 <div data-filter-grid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="camai-filter-field space-y-1.5">
                         <label className="text-xs font-bold text-slate-blue uppercase tracking-wider">Phân loại</label>
-                        <FilterMultiSelect singleSelect counts={list_typeCounts} value={filters.list_type} onChange={(e) => handleFilterChange('list_type', e.target.value)} className={inputCls}>
+                        <FilterMultiSelect aria-label="Phân loại" singleSelect counts={list_typeCounts} value={filters.list_type} onChange={(e) => handleFilterChange('list_type', e.target.value)} className={inputCls}>
                             <option value="">Tất cả phân loại</option>
                             <option value="blocklist">Danh sách đen</option>
                             <option value="watchlist">Danh sách theo dõi</option>
@@ -427,7 +427,7 @@ const PersonControlList = () => {
                     </div>
                     <div className="camai-filter-field space-y-1.5">
                         <label className="text-xs font-bold text-slate-blue uppercase tracking-wider">Trạng thái</label>
-                        <FilterMultiSelect singleSelect counts={activeCounts} value={filters.active} onChange={(e) => handleFilterChange('active', e.target.value)} className={inputCls}>
+                        <FilterMultiSelect aria-label="Trạng thái" singleSelect counts={activeCounts} value={filters.active} onChange={(e) => handleFilterChange('active', e.target.value)} className={inputCls}>
                             <option value="">Tất cả trạng thái</option>
                             <option value="true">Đang hoạt động</option>
                             <option value="false">Vô hiệu hóa</option>
@@ -630,7 +630,7 @@ const PersonControlList = () => {
 
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Tên hiển thị <span className="text-red-500">*</span></label>
-                                    <input
+                                    <input aria-label="Tên hiển thị"
                                         type="text"
                                         placeholder="Tên hiển thị trong cảnh báo..."
                                         value={formData.display_name}
@@ -643,14 +643,14 @@ const PersonControlList = () => {
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Phân loại <span className="text-red-500">*</span></label>
-                                        <select value={formData.list_type} onChange={(e) => setFormData({ ...formData, list_type: e.target.value })} className={formSelectCls}>
+                                        <select aria-label="Phân loại" value={formData.list_type} onChange={(e) => setFormData({ ...formData, list_type: e.target.value })} className={formSelectCls}>
                                             <option value="watchlist">Danh sách theo dõi</option>
                                             <option value="blocklist">Danh sách đen</option>
                                         </select>
                                     </div>
                                     <div>
                                         <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Mức độ cảnh báo <span className="text-red-500">*</span></label>
-                                        <select value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value })} className={formSelectCls}>
+                                        <select aria-label="Mức độ cảnh báo" value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value })} className={formSelectCls}>
                                             <option value="low">Thấp</option>
                                             <option value="medium">Trung bình</option>
                                             <option value="high">Cao</option>

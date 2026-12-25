@@ -231,7 +231,7 @@ const EmployeeHomePage = ({ view = 'overview' }) => {
                         {analyticsRangeError ? null : analyticsLoading ? (
                             <LoadingState compact />
                         ) : analyticsError ? (
-                            <div className="flex flex-col items-center justify-center min-h-[360px] bg-white rounded-2xl border border-platinum-tint shadow-sm p-10 text-center">
+                            <div role="alert" className="flex flex-col items-center justify-center min-h-[360px] bg-white rounded-2xl border border-platinum-tint shadow-sm p-10 text-center">
                                 <AlertCircle className="w-10 h-10 text-red-400 mb-3" />
                                 <h3 className="text-sm font-bold text-midnight-indigo mb-1">Không thể tải thống kê</h3>
                                 <p className="text-xs text-slate-blue max-w-xs leading-relaxed mb-5">{analyticsError}</p>

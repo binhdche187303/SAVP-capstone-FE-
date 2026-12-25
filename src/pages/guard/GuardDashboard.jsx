@@ -248,7 +248,7 @@ const GuardDashboard = () => {
             <DashboardBanner roleName="Bảo vệ" compact />
 
             <div className="guard-home-root space-y-6" data-typography-preserve>
-                {error && <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-medium text-rose-700">{error}</div>}
+                {error && <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-medium text-rose-700">{error}</div>}
                 {notice && (
                     <div role="status" className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-semibold text-emerald-700 flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 shrink-0" />

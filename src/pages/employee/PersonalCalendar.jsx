@@ -432,7 +432,7 @@ const PersonalCalendar = () => {
                 {/* Calendar Body (2/3 width) */}
                 <div className="lg:col-span-2 bg-white rounded-2xl border border-platinum-tint shadow-sm overflow-hidden flex flex-col">
                     {error && (
-                        <div className="m-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-center justify-between">
+                        <div role="alert" className="m-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <AlertTriangle className="w-5 h-5" />
                                 <span className="text-sm font-semibold">{error}</span>

@@ -78,7 +78,7 @@ const ReportCenter = () => {
 
             <DemoDataBanner onReset={load} />
 
-            {error && <div className={errorBoxCls}>{error}</div>}
+            {error && <div role="alert" className={errorBoxCls}>{error}</div>}
             {!error && !catalog && <div className="flex items-center justify-center h-64"><Loader2 className={spinnerCls} /></div>}
 
             {catalog && (

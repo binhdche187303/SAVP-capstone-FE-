@@ -199,7 +199,7 @@ const VisitorDesk = () => {
 
             <DemoDataBanner onReset={load} />
 
-            {error && <div className={errorBoxCls}>{error}</div>}
+            {error && <div role="alert" className={errorBoxCls}>{error}</div>}
             {!error && !desk && <div className="flex items-center justify-center h-64"><Loader2 className={spinnerCls} /></div>}
 
             {desk && (

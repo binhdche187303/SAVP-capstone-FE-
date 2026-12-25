@@ -250,7 +250,7 @@ const DashboardBanner = ({ roleName = 'bạn', compact = false, titleAs: TitleTa
                     {/* Text panel trái — CHỈ text, không có controls */}
                     <div
                         className={`camai-banner-text absolute left-0 top-0 bottom-0 flex flex-col justify-center pl-8 pr-4 ${compact ? 'pt-3 pb-12' : 'py-7'}`}
-                        style={{ zIndex: 2, width: '52%', pointerEvents: 'none' }}
+                        style={{ zIndex: 4, width: '52%', pointerEvents: 'none' }}
                     >
                         <div
                             className={compact ? 'space-y-2' : 'space-y-3'}
@@ -278,7 +278,7 @@ const DashboardBanner = ({ roleName = 'bạn', compact = false, titleAs: TitleTa
                                     style={{ fontSize: '1.15rem', textShadow: '0 2px 12px rgba(0,0,0,0.6)' }}
                                 >
                                     Xin chào,&nbsp;
-                                    <span style={{ color: slide.accent, filter: `drop-shadow(0 0 8px ${slide.accent})` }}>
+                                    <span style={{ color: '#A9D2FF' }}>
                                         {userName || roleName}
                                     </span>!
                                 </span>
@@ -311,11 +311,13 @@ const DashboardBanner = ({ roleName = 'bạn', compact = false, titleAs: TitleTa
                         </div>
                     </div>
 
+                    {/* Điện thoại: chữ nằm gần kín bề ngang nên phủ tối đều cả ảnh. */}
+                    <div className="absolute inset-0 pointer-events-none sm:hidden bg-black/35" style={{ zIndex: 3 }} />
                     {/* Vignette trái */}
                     <div
-                        className="absolute inset-y-0 left-0 pointer-events-none"
+                        className="absolute inset-y-0 left-0 pointer-events-none w-full sm:w-[56%]"
                         style={{
-                            zIndex: 3, width: '56%',
+                            zIndex: 3,
                             background: 'linear-gradient(to right, rgba(0,0,0,0.44) 0%, rgba(0,0,0,0.06) 75%, transparent 100%)',
                         }}
                     />

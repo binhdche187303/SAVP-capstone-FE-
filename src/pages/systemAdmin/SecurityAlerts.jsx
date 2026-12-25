@@ -591,7 +591,7 @@ const SecurityAlerts = () => {
 
             {/* MESSAGES */}
             {(error || successMessage) && (
-                <div className={`p-4 rounded-xl border flex items-center ${error ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-700'}`}>
+                <div role={error ? 'alert' : 'status'} className={`p-4 rounded-xl border flex items-center ${error ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-700'}`}>
                     {error ? <AlertTriangle className="w-5 h-5 mr-3 shrink-0" /> : <CheckCircle className="w-5 h-5 mr-3 shrink-0" />}
                     <p className="text-sm font-medium">{error || successMessage}</p>
                 </div>

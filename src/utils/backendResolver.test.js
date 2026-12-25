@@ -47,7 +47,12 @@ describe('chế độ cùng địa chỉ (REACT_APP_API_BASE_URL=/api/v1)', () =
         expect(m.SAME_ORIGIN_MODE).toBe(true);
         expect(m.getApiBaseUrl()).toBe('http://localhost/api/v1');
         expect(m.getWsBaseUrl()).toBe('http://localhost');
-        expect(global.fetch).toHaveBeenCalledWith('http://localhost/api/v1/health', expect.any(Object));
+    });
+
+    it('không có máy chủ dự phòng → không dò trước, trang gọi API được ngay', async () => {
+        await load({ REACT_APP_API_BASE_URL: '/api/v1' });
+        jest.advanceTimersByTime(10 * 60 * 1000);
+        expect(global.fetch).not.toHaveBeenCalled();
     });
 
     it('backend chập chờn → vẫn ở địa chỉ hiện tại, KHÔNG nhảy sang domain mặc định', async () => {
@@ -96,6 +101,9 @@ describe('chế độ cũ (URL đầy đủ) — hành vi giữ nguyên', () => 
         expect(m.getApiBaseUrl()).toBe('https://backup.example.vn/api/v1');
         expect(m.getWsBaseUrl()).toBe('https://backup.example.vn');
         expect(console.warn).toHaveBeenCalled();
+        global.fetch.mockResolvedValue({ ok: true });
+        await jest.advanceTimersByTime(2 * 60 * 1000);
+        expect(global.fetch).toHaveBeenLastCalledWith('https://api.example.vn/api/v1/health', expect.any(Object));
     });
 
     it('không khai gì → domain production mặc định', async () => {

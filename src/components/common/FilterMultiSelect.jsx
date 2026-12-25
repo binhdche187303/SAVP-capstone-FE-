@@ -20,7 +20,7 @@ const countOf = (counts, value) => {
     // Có counts mà không có khoá → lựa chọn này không có bản ghi nào.
     return typeof n === 'number' ? n : 0;
 };
-const withCount = (label, n) => (n === undefined ? label : `${label} (${n})`);
+const withCount = (label, n) => (n === undefined ? label : `${label} (${n.toLocaleString('vi-VN')})`);
 
 const Select = ({ standard, singleSelect = false, counts, children, value = '', onChange, id, className, style, ...props }) => {
     const generated = useId();

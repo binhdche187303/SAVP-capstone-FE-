@@ -1,3 +1,4 @@
+import AccountStatusBadge from '../../components/common/AccountStatusBadge';
 import LoadingState from '../../components/common/LoadingState';
 import { User } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -66,7 +67,7 @@ const Profile = () => {
         defaultMockTitle = "Trưởng bộ phận Vận hành";
     } else if (path.startsWith("/business-admin")) {
         rolePath = "/business-admin";
-        roleLabel = "Quản trị doanh nghiệp";
+        roleLabel = "Quản trị nghiệp vụ";
         defaultMockCode = "NV004";
         defaultMockEmail = "business@smartracking.com";
         defaultMockTitle = "Quản trị viên Doanh nghiệp";
@@ -110,6 +111,7 @@ const Profile = () => {
     const [updating, setUpdating] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [error, setError] = useState(null);
+    const [loadError, setLoadError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
     
     // Biometric ID photo status
@@ -139,6 +141,7 @@ const Profile = () => {
     const fetchProfileData = useCallback(async () => {
         setLoading(true);
         setError(null);
+        setLoadError(null);
         try {
             const localUserStr = localStorage.getItem("user");
             if (!localUserStr) throw new Error("Không tìm thấy thông tin phiên làm việc.");
@@ -161,6 +164,7 @@ const Profile = () => {
                 throw new Error("Không thể tải thông tin hồ sơ.");
             }
         } catch (err) {
+            setLoadError(err?.error?.message || err?.message || 'Không thể tải thông tin hồ sơ.');
             const localUserStr = localStorage.getItem("user");
             let localUser = {};
             if (localUserStr) { try { localUser = JSON.parse(localUserStr); } catch (e) {} }
@@ -355,12 +359,12 @@ const Profile = () => {
                     <span>{successMessage}</span>
                 </div>
             )}
-            {error && (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-3 animate-pulse-soft">
+            {(error || loadError) && (
+                <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-3 animate-pulse-soft">
                     <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
-                    <span>{error}</span>
+                    <span>{error || loadError}</span>
                 </div>
             )}
 
@@ -460,7 +464,7 @@ const Profile = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Họ và tên <span className="text-red-500">*</span></label>
-                                    <input
+                                    <input aria-label="Họ và tên"
                                         type="text"
                                         disabled={!editMode || updating}
                                         value={formData.fullName}
@@ -471,7 +475,7 @@ const Profile = () => {
                                 </div>
                                 {!isStudentProfile && (<div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Số điện thoại</label>
-                                    <input
+                                    <input aria-label="Số điện thoại"
                                         type="text"
                                         disabled={!editMode || updating}
                                         value={formData.phone}
@@ -551,7 +555,7 @@ const Profile = () => {
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
                             <div>
                                 <span className="block text-xs font-bold text-slate-blue uppercase">Trạng thái tài khoản</span>
-                                <span data-ui-text="badge" className={"inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mt-1.5 " + (profile?.accountStatus === "active" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700")}>{profile?.accountStatus === "active" ? "Hoạt động" : "Bị khóa"}</span>
+                                <AccountStatusBadge user={profile} className="mt-1.5" />
                             </div>
                             <div>
                                 <span className="block text-xs font-bold text-slate-blue uppercase">Đăng nhập cuối cùng</span>

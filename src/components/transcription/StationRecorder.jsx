@@ -124,7 +124,7 @@ const StationRecorder = ({ meetingId, meetingTitle, participants, onUploadSucces
 
             {/* Error Message */}
             {error && (
-                <div data-ui-text="badge" className="text-red-500 text-[10px] font-semibold bg-red-50 px-2.5 py-1.5 rounded border border-red-100">
+                <div role="alert" data-ui-text="badge" className="text-red-500 text-[10px] font-semibold bg-red-50 px-2.5 py-1.5 rounded border border-red-100">
                     {error}
                 </div>
             )}

@@ -150,13 +150,15 @@ export const buildTwin = ({ zones = [], rooms = [], devices = [], mapZones = [] 
     b.floorList = Object.values(b.floorMap).sort((x, y) => x.order - y.order);
   });
 
+  // Đếm theo tín hiệu thật: camera mất tín hiệu trong khu vực có cảnh báo vẫn phải tính là mất.
+  const lostIds = new Set(cameras.filter((d) => d.status !== "online").map((d) => d.id));
   const stateById = Object.fromEntries(cameras.map((d) => [d.id, cameraState(d, alertDeviceIds)]));
   const summarize = (ids) => {
     const list = [...ids].filter((id) => id in stateById);
     return {
       total: list.length,
       ai: list.filter((id) => cameraKind(cameras.find((c) => c.id === id)) === "ai").length,
-      offline: list.filter((id) => stateById[id] === "offline").length,
+      offline: list.filter((id) => lostIds.has(id)).length,
       alert: list.filter((id) => stateById[id] === "alert").length,
     };
   };

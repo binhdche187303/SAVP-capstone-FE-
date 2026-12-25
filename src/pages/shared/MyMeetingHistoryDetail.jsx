@@ -40,7 +40,7 @@ export default function MyMeetingHistoryDetail() {
     return <div className={pageCls} data-page-surface="wide">
         <Link to={`${basePath}/meeting-history`} className="inline-flex items-center gap-2 text-sm font-semibold text-action-blue"><ArrowLeft className="w-4 h-4" />Lịch sử cuộc họp</Link>
         <div className="flex items-start justify-between gap-3">
-            <PageHeading as="h1" icon={<CalendarDays className="w-5 h-5" />}>Chi tiết lịch sử cuộc họp</PageHeading>
+            <PageHeading as="h1" badge="Cuộc họp" icon={<CalendarDays className="w-5 h-5" />}>Chi tiết lịch sử cuộc họp</PageHeading>
             <div className="flex flex-shrink-0 items-center gap-2">
                 <ReportExportAction forceStandard format="xlsx" label="Xuất Excel" disabled={loading || !people.length}
                     onClick={() => downloadReport(buildMeetingHistoryDetailReport({ meeting: data.meeting, items: people }))}

@@ -160,7 +160,7 @@ const ParticipantDetailModal = ({ isOpen, onClose, participant, isExternal = fal
                             </h2>
                             <p className="text-sm font-semibold text-slate-blue/80">
                                 {isInternal 
-                                    ? (detail?.positionTitle || 'Nhân viên')
+                                    ? (detail?.positionTitle || 'Cán bộ, viên chức')
                                     : 'Khách mời (External)'}
                             </p>
                         </div>
@@ -171,7 +171,7 @@ const ParticipantDetailModal = ({ isOpen, onClose, participant, isExternal = fal
                         ) : (
                             <div className="space-y-4">
                                 {error && (
-                                    <p data-ui-text="badge" className="text-xs text-amber-600 bg-amber-50 p-2 rounded-lg border border-amber-200">
+                                    <p role="alert" data-ui-text="badge" className="text-xs text-amber-600 bg-amber-50 p-2 rounded-lg border border-amber-200">
                                         {error}
                                     </p>
                                 )}

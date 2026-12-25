@@ -823,7 +823,7 @@ const SystemSettings = () => {
 
     if (loadError) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center px-4">
+            <div role="alert" className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center px-4">
                 <svg className="w-12 h-12 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
@@ -892,7 +892,7 @@ const SystemSettings = () => {
                 </div>
             )}
             {error && (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-3">
+                <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-3">
                     <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
@@ -983,7 +983,7 @@ const SystemSettings = () => {
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Ngưỡng phát hiện vắng mặt</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Thời gian không check-in kể từ giờ họp trước khi bị đánh dấu no-show (phút).</span>
                                         <div className="mt-3 flex min-w-0 items-center gap-[12px]">
-                                            <input
+                                            <input aria-label="Ngưỡng phát hiện vắng mặt"
                                                 type="number"
                                                 min="1"
                                                 max="1440"
@@ -1000,7 +1000,7 @@ const SystemSettings = () => {
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Trễ gửi cảnh báo</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Sau khi đã tính No-Show, trễ thêm bấy nhiêu phút thì gửi cảnh báo (0 = gửi ngay khi đạt ngưỡng).</span>
                                         <div className="mt-3 flex min-w-0 items-center gap-[12px]">
-                                            <input
+                                            <input aria-label="Trễ gửi cảnh báo"
                                                 type="number"
                                                 min="0"
                                                 max="60"
@@ -1017,7 +1017,7 @@ const SystemSettings = () => {
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Thời gian chờ phản hồi</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Thời gian cho phép Host xác nhận trước khi nhả phòng (phút). <span className="italic">Cần đủ dài để người tổ chức có cơ hội thực sự phản hồi cảnh báo trước khi phòng bị thu hồi.</span></span>
                                         <div className="mt-3 flex min-w-0 items-center gap-[12px]">
-                                            <input
+                                            <input aria-label="Thời gian chờ phản hồi"
                                                 type="number"
                                                 min="1"
                                                 max="1440"
@@ -1034,7 +1034,7 @@ const SystemSettings = () => {
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Thời gian có mặt tối thiểu để xác nhận tham dự</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Số giây cảm biến phát hiện có mặt liên tục trước khi hệ thống xác nhận check-in.</span>
                                         <div className="mt-3 flex min-w-0 items-center gap-[12px]">
-                                            <input
+                                            <input aria-label="Thời gian có mặt tối thiểu để xác nhận tham dự"
                                                 type="number"
                                                 min="1"
                                                 max="300"
@@ -1051,7 +1051,7 @@ const SystemSettings = () => {
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Độ trễ chấp nhận nhiễu cảm biến</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Khoảng thời gian cảm biến mất tín hiệu ngắn được coi là nhiễu và không làm gián đoạn xác nhận có mặt (giây).</span>
                                         <div className="mt-3 flex min-w-0 items-center gap-[12px]">
-                                            <input
+                                            <input aria-label="Độ trễ chấp nhận nhiễu cảm biến"
                                                 type="number"
                                                 min="0"
                                                 max="60"
@@ -1069,7 +1069,7 @@ const SystemSettings = () => {
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Thời gian gia hạn khi bấm "Tôi vẫn đến"</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Khi host/organizer xác nhận "Tôi vẫn đến" (trong app hoặc qua link email), phòng được giữ thêm bấy nhiêu phút trước khi hệ thống xét lại.</span>
                                         <div className="mt-3 flex min-w-0 items-center gap-[12px]">
-                                            <input
+                                            <input aria-label='Thời gian gia hạn khi bấm "Tôi vẫn đến"'
                                                 type="number"
                                                 min="1"
                                                 max="1440"
@@ -1105,7 +1105,7 @@ const SystemSettings = () => {
                                             Nếu một cảnh báo không xảy ra lại trong khoảng thời gian này, hệ thống coi là đã kết thúc và tự động đóng — lần vi phạm tiếp theo sẽ tạo cảnh báo mới thay vì gộp vào cảnh báo cũ.
                                         </span>
                                         <div className="mt-3 flex min-w-0 items-center gap-[12px]">
-                                            <input
+                                            <input aria-label="Thời gian tự động đóng cảnh báo không tái phát"
                                                 type="number"
                                                 min="1"
                                                 max="1440"
@@ -1243,7 +1243,7 @@ const SystemSettings = () => {
                                             ? 'Hệ thống lấy giờ bắt đầu theo thời khóa biểu của từng buổi học. Giờ này chỉ dùng khi buổi học không có giờ trên thời khóa biểu.'
                                             : 'Giờ vào học riêng cho lớp này — thay cho giờ trên thời khóa biểu.'}
                                     </span>
-                                    <input
+                                    <input aria-label="Giờ bắt đầu vào học"
                                         type="time"
                                         value={classAttendanceConfig.classStartTime}
                                         disabled={classSettingsLoading || !!classSettingsError || saving}
@@ -1257,7 +1257,7 @@ const SystemSettings = () => {
                                         Số phút cho phép sau giờ bắt đầu trước khi đánh dấu sinh viên đi muộn.
                                     </span>
                                     <div className="mt-3 flex min-w-0 items-center gap-[12px]">
-                                        <input
+                                        <input aria-label="Ngưỡng đi muộn"
                                             type="number"
                                             min="0"
                                             max="240"
@@ -1275,7 +1275,7 @@ const SystemSettings = () => {
                                         Thời gian tải lại danh sách điểm danh khi đang xem lớp học. Tốc độ quét camera được cấu hình tại HGVision.
                                     </span>
                                     <div className="mt-3 flex min-w-0 items-center gap-[12px]">
-                                        <input
+                                        <input aria-label="Chu kỳ cập nhật điểm danh"
                                             type="number"
                                             min="2"
                                             max="300"
@@ -1437,7 +1437,7 @@ const SystemSettings = () => {
                                 <div className="p-4 bg-white border border-platinum-tint rounded-xl space-y-2">
                                     <label className="block text-xs font-bold text-slate-blue uppercase">Ngưỡng Hiện Diện (s)</label>
                                     <span className="text-xs text-steel-gray mt-0.5 block">Thời gian tối đa ngắt quãng để vẫn tính là đang hiện diện (giây).</span>
-                                    <input
+                                    <input aria-label="Ngưỡng Hiện Diện (s)"
                                         type="number" min="1"
                                         value={channelMaps['ivss.presence.gap_threshold_seconds']}
                                         onChange={(e) => setChannelMaps({...channelMaps, 'ivss.presence.gap_threshold_seconds': e.target.value})}
@@ -1447,7 +1447,7 @@ const SystemSettings = () => {
                                 <div className="p-4 bg-white border border-platinum-tint rounded-xl space-y-2">
                                     <label className="block text-xs font-bold text-slate-blue uppercase">Ngưỡng Hành Trình (s)</label>
                                     <span className="text-xs text-steel-gray mt-0.5 block">Thời gian tối đa giữa các lần xuất hiện để nối hành trình (giây).</span>
-                                    <input
+                                    <input aria-label="Ngưỡng Hành Trình (s)"
                                         type="number" min="1"
                                         value={channelMaps['campus.journey.gap_threshold_seconds']}
                                         onChange={(e) => setChannelMaps({...channelMaps, 'campus.journey.gap_threshold_seconds': e.target.value})}
@@ -1457,7 +1457,7 @@ const SystemSettings = () => {
                                 <div className="p-4 bg-white border border-platinum-tint rounded-xl space-y-2">
                                     <label className="block text-xs font-bold text-slate-blue uppercase">Ân hạn Đi Muộn (phút)</label>
                                     <span className="text-xs text-steel-gray mt-0.5 block">Thời gian cho phép đi muộn không bị đánh dấu vi phạm (phút).</span>
-                                    <input
+                                    <input aria-label="Ân hạn Đi Muộn (phút)"
                                         type="number" min="0"
                                         value={channelMaps['attendance.late_grace_minutes']}
                                         onChange={(e) => setChannelMaps({...channelMaps, 'attendance.late_grace_minutes': e.target.value})}
@@ -1577,7 +1577,7 @@ const SystemSettings = () => {
                     <div className="px-6 py-5 space-y-4 overflow-y-auto">
                         {/* Lỗi inline trong modal */}
                         {error && (
-                            <div data-ui-text="badge" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium">
+                            <div role="alert" data-ui-text="badge" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium">
                                 {error}
                             </div>
                         )}
@@ -1585,7 +1585,7 @@ const SystemSettings = () => {
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1.5">
                                 <label className="block text-xs font-bold text-slate-blue uppercase">ID Kênh</label>
-                                <input
+                                <input aria-label="ID Kênh"
                                     type="text"
                                     value={channelEditor.channelId}
                                     onChange={(e) => handleChannelEditorFieldChange('channelId', e.target.value)}
@@ -1625,7 +1625,7 @@ const SystemSettings = () => {
                         {(channelEditor.role === 'checkin_out' || channelEditor.role === 'headcount') && (
                             <div className="space-y-1.5">
                                 <label className="block text-xs font-bold text-slate-blue uppercase">Phòng họp</label>
-                                <select
+                                <select aria-label="Phòng họp"
                                     value={channelEditor.roomId}
                                     onChange={(e) => handleChannelEditorFieldChange('roomId', e.target.value)}
                                     className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium focus:outline-none focus:border-action-blue"

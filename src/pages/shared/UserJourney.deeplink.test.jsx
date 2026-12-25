@@ -15,7 +15,7 @@ jest.mock('../../components/journey/JourneyEventViewer', () => jest.fn(() => nul
 
 beforeEach(() => {
     jest.clearAllMocks();
-    localStorage.setItem('user', JSON.stringify({ id: 'admin', fullName: 'Quản trị', roles: ['SYSTEM_ADMIN'] }));
+    localStorage.setItem('user', JSON.stringify({ id: 'admin', fullName: 'Quản trị', roles: ['SYSTEM_ADMIN'], permissions: ['zones.gate_log.read', 'hgvision.camera.read'] }));
     // 50 người đầu (A→Z) không có người được mở qua link — DB thật có ~26.000 tài khoản.
     getUsers.mockResolvedValue({ success: true, data: [{ id: 'u-a', fullName: 'A Thị Kim Hoa' }], meta: { total: 25981 } });
     getUserById.mockResolvedValue({ success: true, data: { id: 'u-target', fullName: 'Nguyễn Văn Luân', email: 'luannv@uel.edu.vn' } });
@@ -86,6 +86,15 @@ describe('phiên phòng họp gộp nhiều lượt camera', () => {
         expect(lastViewer().subtitle).toContain('14:39:58');
         fireEvent.click(screen.getByRole('button', { name: 'Xem hành trình lúc 14:34:28' }));
         expect(lastViewer()).toMatchObject({ eventId: 'luot-34', initialTab: 'trajectory' });
+    });
+
+    test('người không có quyền xem camera: không hiện nút video, hành trình vì bấm vào sẽ bị từ chối', async () => {
+        localStorage.setItem('user', JSON.stringify({ id: 'nv', fullName: 'Nhân viên', roles: ['EMPLOYEE'], permissions: ['zones.gate_log.read'] }));
+        await open(meeting([
+            { eventId: 'luot-34', time: `${today}T07:34:28.000Z` },
+            { eventId: 'luot-39', time: `${today}T07:39:58.000Z` },
+        ]), '14:39:58');
+        expect(screen.queryByRole('button', { name: /Xem video|Xem hành trình/ })).toBeNull();
     });
 
     test('chỉ có một lượt thì chỉ một ảnh, không có ô "Lúc rời" trống', async () => {

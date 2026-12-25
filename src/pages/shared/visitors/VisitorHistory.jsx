@@ -173,7 +173,7 @@ const VisitorHistory = () => {
                 </div>
             </FilterBar>
 
-            {error && <div className={errorBoxCls}>{error}</div>}
+            {error && <div role="alert" className={errorBoxCls}>{error}</div>}
 
             <div className={`${cardCls} overflow-hidden`}>
                 <div className="visitor-history-results">

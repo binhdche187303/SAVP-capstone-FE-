@@ -238,10 +238,59 @@ test('hôm nay không có họp', async () => {
     expect(getUserMedia).not.toHaveBeenCalled();
 });
 
+describe('cuộc họp không điểm danh', () => {
+    const LY_DO = 'Cuộc họp này không điểm danh vì chưa có danh sách người dự';
+    const tat = { attendanceEnabled: false, arrived: 0, total: 0 };
+
+    test('đang diễn ra: ghi "Đang họp" kèm lý do không quét, không gọi là cuộc họp tiếp theo', async () => {
+        getKioskState.mockResolvedValue(state({ openMeetingIds: [], meetings: [meeting({ ...tat, status: 'in_progress' }), chieu] }));
+        await show();
+        expect(screen.getByRole('heading', { name: 'Họp giao ban' }).closest('section')).toHaveTextContent('Đang họp');
+        expect(screen.getByText(LY_DO)).toBeInTheDocument();
+        const tiepTheo = screen.getByText('Cuộc họp tiếp theo').closest('section');
+        expect(tiepTheo).toHaveTextContent('Họp khoa');
+        expect(tiepTheo).not.toHaveTextContent('Họp giao ban');
+        expect(screen.queryByText('Máy nhận điểm danh từ 30 phút trước giờ họp')).not.toBeInTheDocument();
+        expect(getUserMedia).not.toHaveBeenCalled();
+    });
+
+    test('có danh sách nhưng người đặt lịch tắt điểm danh thì nói đúng như vậy', async () => {
+        getKioskState.mockResolvedValue(state({ openMeetingIds: [], meetings: [meeting({ ...tat, total: 9 })] }));
+        await show();
+        expect(screen.getByText('Cuộc họp này không bật điểm danh')).toBeInTheDocument();
+        expect(screen.queryByText(LY_DO)).not.toBeInTheDocument();
+    });
+
+    test('sắp họp: ghi "Không điểm danh" ngay trong lịch và không hứa mở máy trước 30 phút', async () => {
+        getKioskState.mockResolvedValue(state({ openMeetingIds: [], meetings: [{ ...chieu, ...tat }] }));
+        await show();
+        expect(screen.getByText('Họp khoa').closest('li')).toHaveTextContent('Không điểm danh');
+        expect(screen.getByText('Hôm nay không còn cuộc họp nào cần điểm danh')).toBeInTheDocument();
+        expect(screen.queryByText('Máy nhận điểm danh từ 30 phút trước giờ họp')).not.toBeInTheDocument();
+    });
+
+    test('đang nhận điểm danh cuộc này mà phòng có thêm cuộc không điểm danh thì vẫn quét bình thường', async () => {
+        getKioskState.mockResolvedValue(state({ meetings: [meeting(), meeting({ ...tat, id: 'm3', title: 'Tập huấn' })] }));
+        await show();
+        expect(screen.getByText('Đang nhận điểm danh').closest('section')).toHaveTextContent('Họp giao ban');
+        expect(screen.getByRole('heading', { name: 'Tập huấn' }).closest('section')).toHaveTextContent('Đang họp');
+        expect(trigger().active).toBe(true);
+    });
+
+    test('chủ trì kết thúc sớm thì không còn trong lịch', async () => {
+        getKioskState.mockResolvedValue(state({ openMeetingIds: [], meetings: [meeting({ status: 'completed' })] }));
+        await show();
+        expect(screen.queryByText('Họp giao ban')).not.toBeInTheDocument();
+        expect(screen.getByText('Hôm nay phòng không còn cuộc họp nào')).toBeInTheDocument();
+    });
+});
+
 test('máy chưa gắn phòng', async () => {
     getKioskState.mockResolvedValue(state({ roomName: null, openMeetingIds: [], meetings: [] }));
     await show();
     expect(screen.getByText('Máy chưa được gắn phòng')).toBeInTheDocument();
+    expect(screen.getByText('Hãy báo quản trị chọn phòng cho máy này')).toBeInTheDocument();
+    expect(screen.queryByText('Hôm nay phòng không còn cuộc họp nào')).not.toBeInTheDocument();
 });
 
 test('mất mạng: giữ lịch, không nhận quét, có mạng lại thì tự chạy', async () => {
@@ -344,7 +393,7 @@ test('tiếng Anh: hết chữ tiếng Việt, tên riêng giữ nguyên', async
         }
         const missing = [
             'Đang mở camera nhận diện...', 'Đứng trước màn hình để điểm danh', 'Lại gần hơn một chút', 'Giữ yên, nhìn thẳng', 'Mời người tiếp theo', 'Đang nhận diện...', 'Không tải được bộ nhận diện khuôn mặt. Đang thử lại…',
-            'Mất kết nối, đang thử lại', 'Máy chưa được gắn phòng', 'Hôm nay phòng không còn cuộc họp nào', 'Máy nhận điểm danh từ 30 phút trước giờ họp', 'Đang mở máy điểm danh...',
+            'Mất kết nối, đang thử lại', 'Máy chưa được gắn phòng', 'Hãy báo quản trị chọn phòng cho máy này', 'Hôm nay phòng không còn cuộc họp nào', 'Máy nhận điểm danh từ 30 phút trước giờ họp', 'Đang mở máy điểm danh...',
             'Link này đã dùng cho máy khác. Hãy nhờ quản trị hệ thống tạo lại link', 'Link máy điểm danh không hợp lệ hoặc đã bị thu hồi', 'Máy quét quá nhanh. Đợi một phút',
             'Máy chủ nhận diện đang lỗi. Hãy báo chủ trì điểm danh giúp', 'Không thấy webcam. Kiểm tra dây cắm', 'Trình duyệt này không mở được camera. Hãy mở bằng Chrome và địa chỉ https',
             'Chưa cho phép dùng camera. Bấm biểu tượng cạnh địa chỉ trang rồi cho phép camera', 'Trình duyệt đang chặn lưu dữ liệu nên không dùng làm máy điểm danh được',

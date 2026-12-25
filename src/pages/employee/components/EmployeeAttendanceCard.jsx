@@ -45,7 +45,7 @@ const EmployeeAttendanceCard = ({ stats, penaltySummary, loading }) => {
                 </Link>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-[20px] space-y-4">
                 {loading ? (
                     <div className="h-44 rounded-2xl bg-slate-100 animate-pulse" aria-label="Đang tải thống kê chuyên cần" />
                 ) : total > 0 && hasSlices ? (

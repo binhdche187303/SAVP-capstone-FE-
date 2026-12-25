@@ -55,12 +55,12 @@ test('ngày có 35.000 lượt: chỉ xin đúng một trang, số liệu lấy 
     view();
     expect(await screen.findByText('Người a')).toBeInTheDocument();
     expect(getRoomAccessLog.mock.calls.map(paramsOf)).toEqual([expect.objectContaining({ page: 1, limit: 10, grouped: true, sortOrder: 'desc' })]);
-    expect(screen.getByRole('button', { name: /Tổng lượt ra\/vào/ })).toHaveTextContent('35000');
-    expect(screen.getByRole('button', { name: /Lượt hợp lệ/ })).toHaveTextContent('30000');
-    expect(screen.getByRole('button', { name: /Chưa khớp bối cảnh/ })).toHaveTextContent('3000');
-    expect(screen.getByText(/35000 lượt nhật ký · 120 nhóm nhiều người/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tổng lượt ra\/vào/ })).toHaveTextContent('35.000');
+    expect(screen.getByRole('button', { name: /Lượt hợp lệ/ })).toHaveTextContent('30.000');
+    expect(screen.getByRole('button', { name: /Chưa khớp bối cảnh/ })).toHaveTextContent('3.000');
+    expect(screen.getByText(/35\.000 lượt nhật ký · 120 nhóm nhiều người/)).toBeInTheDocument();
     fireEvent.click(screen.getByText('Tất cả hướng'));
-    expect(await screen.findByText('Vào cửa (21000)')).toBeInTheDocument();
+    expect(await screen.findByText('Vào cửa (21.000)')).toBeInTheDocument();
     expect(screen.getByText('Thấy (0)')).toBeInTheDocument();
 });
 

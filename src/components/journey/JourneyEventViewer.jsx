@@ -5,6 +5,7 @@ import useAuthImage from '../../hooks/useAuthImage';
 import { EventPlaybackPanel } from '../anpr/EventPlaybackModal';
 import TrajectoryPlayer from './TrajectoryPlayer';
 import { getHgEventMedia, getHgEventTrajectory } from '../../service/hgvisionService';
+import { hasPermission } from '../../utils/permissionUtils';
 
 const TABS = [
     { key: 'photo', label: 'Ảnh', icon: ImageIcon },
@@ -20,12 +21,14 @@ const errorText = (err, fallback) => err?.error?.message || err?.message || fall
  * camera HGVision và người xem có quyền xem camera; không thì chỉ còn tab Ảnh.
  */
 const JourneyEventViewer = ({ eventId, title, subtitle, initialTab = 'photo', photoType, onClose }) => {
-    const [tab, setTab] = useState(initialTab);
-    const [media, setMedia] = useState({ loading: true, data: null, error: null });
+    const canWatch = hasPermission('hgvision.camera.read');
+    const [tab, setTab] = useState(canWatch ? initialTab : 'photo');
+    const [media, setMedia] = useState({ loading: canWatch, data: null, error: null });
     const [traj, setTraj] = useState({ loading: false, data: null, error: null });
     const photo = useAuthImage(eventId ? `/ivss/device-events/${eventId}/snapshot${photoType ? `?type=${photoType}` : ''}` : null);
 
     useEffect(() => {
+        if (!canWatch) return undefined;
         let alive = true;
         setMedia({ loading: true, data: null, error: null });
         Promise.resolve()
@@ -37,7 +40,7 @@ const JourneyEventViewer = ({ eventId, title, subtitle, initialTab = 'photo', ph
             })
             .catch((err) => { if (alive) setMedia({ loading: false, data: null, error: errorText(err, 'Không mở được video cho lượt ghi nhận này.') }); });
         return () => { alive = false; };
-    }, [eventId]);
+    }, [eventId, canWatch]);
 
     // Tải quỹ đạo 1 lần / sự kiện, khi mở tab Hành trình lần đầu.
     const trajRequested = useRef(null);
@@ -78,7 +81,7 @@ const JourneyEventViewer = ({ eventId, title, subtitle, initialTab = 'photo', ph
                     <button type="button" onClick={onClose} className="text-slate-blue hover:text-midnight-indigo" aria-label="Đóng"><X className="w-5 h-5" /></button>
                 </div>
 
-                <div role="tablist" aria-label="Chế độ xem" className="px-5 pt-3 flex flex-wrap gap-2">
+                {canWatch && <div role="tablist" aria-label="Chế độ xem" className="px-5 pt-3 flex flex-wrap gap-2">
                     {TABS.map(({ key, label, icon: Icon }) => {
                         const disabled = key !== 'photo' && !videoReady;
                         return (
@@ -91,9 +94,9 @@ const JourneyEventViewer = ({ eventId, title, subtitle, initialTab = 'photo', ph
                         );
                     })}
                     {media.loading && <Loader2 className="w-4 h-4 animate-spin text-slate-blue self-center" aria-label="Đang kiểm tra camera" />}
-                </div>
+                </div>}
 
-                <div className="p-5" role="tabpanel">
+                <div className="p-5" role={canWatch ? 'tabpanel' : undefined}>
                     {tab === 'photo' && (photo.src
                         ? <img src={photo.src} alt="Ảnh hiện trường" className="w-full max-h-[70vh] object-contain rounded-xl bg-black" />
                         : placeholder(photo.loading ? <Loader2 className="w-6 h-6 animate-spin" aria-label="Đang tải ảnh" /> : 'Không có ảnh cho lượt ghi nhận này.'))}

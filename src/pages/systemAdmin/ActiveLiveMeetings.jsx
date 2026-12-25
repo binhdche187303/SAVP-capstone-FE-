@@ -35,7 +35,7 @@ const ActiveLiveMeetings = () => {
     return (
         <div data-page-surface="wide" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <PageHeading icon={<Radio />}>Cuộc họp đang diễn ra</PageHeading>
+                <PageHeading badge="Cuộc họp" icon={<Radio />}>Cuộc họp đang diễn ra</PageHeading>
                 <Link to="/system-admin/attendance-kiosks" className={`${ACTION} border border-platinum-tint bg-white text-midnight-indigo hover:bg-cloud-mist`}><ScanFace className="w-4 h-4" aria-hidden="true" /> Máy điểm danh</Link>
             </div>
             {error && <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>}

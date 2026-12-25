@@ -8,7 +8,7 @@ const ROLE_LABEL = {
     '/teacher': 'Giảng viên',
     '/manager': 'Quản lý',
     '/guard': 'Bảo vệ',
-    '/employee': 'Nhân viên',
+    '/employee': 'Cán bộ, viên chức',
 };
 
 /**

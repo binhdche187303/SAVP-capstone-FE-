@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
+import { MEETING_FEATURES_ENABLED } from '../../config/featureFlags';
 
 const SECTIONS = [
     {
@@ -23,7 +24,6 @@ const SECTIONS = [
         type: 'group',
         children: [
             { id: 'docs-user', title: 'Hướng dẫn sử dụng' },
-            { id: 'docs-api', title: 'Tài liệu API' },
         ]
     },
     {
@@ -51,7 +51,7 @@ const LegalAndSupport = () => {
             if (['terms', 'privacy'].includes(tab)) {
                 setExpandedGroups(prev => ({ ...prev, 'terms-group': true }));
             }
-            if (['docs-user', 'docs-api'].includes(tab)) {
+            if (tab === 'docs-user') {
                 setExpandedGroups(prev => ({ ...prev, 'docs-group': true }));
             }
         }
@@ -154,8 +154,10 @@ const LegalAndSupport = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
                             {[
                                 { title: 'Đăng ký khuôn mặt FaceID', desc: 'Quy trình cung cấp ảnh khuôn mặt đúng tiêu chuẩn để AI nhận diện khi bước vào phòng họp.' },
-                                { title: 'Đặt phòng họp thông minh', desc: 'Tìm phòng trống, mời người tham gia và thiết lập tuỳ chọn ghi hình/bóc băng.' },
-                                { title: 'Giao diện Trong cuộc họp (In-Meeting)', desc: 'Sử dụng công cụ bóc băng, điểm danh trực tiếp và gán tên người nói (Speaker Diarization).' },
+                                ...(MEETING_FEATURES_ENABLED ? [
+                                    { title: 'Đặt phòng họp thông minh', desc: 'Tìm phòng trống, mời người tham gia và thiết lập tuỳ chọn ghi hình/bóc băng.' },
+                                    { title: 'Giao diện Trong cuộc họp (In-Meeting)', desc: 'Sử dụng công cụ bóc băng, điểm danh trực tiếp và gán tên người nói (Speaker Diarization).' },
+                                ] : []),
                                 { title: 'Phân tích & Báo cáo', desc: 'Dành cho quản lý: Đọc các chỉ số lấp đầy phòng, tỷ lệ No-show và tối ưu tài nguyên.' },
                             ].map((doc, i) => (
                                 <div key={i} className="p-6 rounded-2xl border border-platinum-tint bg-white hover:border-action-blue/50 hover:shadow-md transition-all cursor-pointer group">
@@ -166,77 +168,16 @@ const LegalAndSupport = () => {
                         </div>
                     </div>
                 );
-            case 'docs-api':
-                return (
-                    <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        <h1 className="text-4xl md:text-5xl font-extrabold text-midnight-indigo tracking-tight mb-4">Tài liệu API</h1>
-                        <p className="text-base text-gray-700 leading-relaxed mb-8">Tài liệu tham khảo dành cho Developer và Đội ngũ tích hợp hệ thống.</p>
-                        
-                        <div className="bg-[#0d1117] rounded-2xl overflow-hidden border border-gray-800">
-                            <div className="px-4 py-3 border-b border-gray-800 flex items-center gap-2">
-                                <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                                <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-                                <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                                <span className="text-gray-400 text-xs font-mono ml-2">REST API Overview</span>
-                            </div>
-                            <div className="p-6">
-                                <pre className="text-sm font-mono text-gray-300 overflow-x-auto">
-                                    <code>
-{`// Base URL: https://api.smartracking.io.vn/api/v1
-
-// 1. Authentication
-POST /auth/login
-POST /auth/refresh-token
-
-// 2. User & Biometrics
-GET /me/profile
-POST /me/biometric-submission (multipart/form-data)
-
-// 3. Meetings
-GET /meetings/schedule
-POST /meetings/book
-GET /meetings/:id/transcription
-
-// For full documentation, please contact your System Administrator
-// or refer to the internal Swagger UI at /api/docs`}
-                                    </code>
-                                </pre>
-                            </div>
-                        </div>
-                    </div>
-                );
             case 'support':
                 return (
                     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <h1 className="text-4xl md:text-5xl font-extrabold text-midnight-indigo tracking-tight mb-4">Liên hệ hỗ trợ</h1>
-                        <p className="text-base text-gray-700 leading-relaxed mb-8">
-                            Nếu bạn gặp sự cố kỹ thuật hoặc cần hỗ trợ về tài khoản, vui lòng điền vào biểu mẫu dưới đây.
+                        <p className="text-base text-gray-700 leading-relaxed mb-4">
+                            Nếu gặp sự cố kỹ thuật hoặc cần hỗ trợ về tài khoản, vui lòng liên hệ quản trị hệ thống của Trường.
                         </p>
-                        
-                        <div className="bg-cloud-mist/50 p-8 rounded-2xl border border-platinum-tint max-w-2xl">
-                            <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
-                                <div>
-                                    <label className="block text-sm font-bold text-midnight-indigo mb-1.5">Tiêu đề vấn đề</label>
-                                    <input type="text" className="w-full px-4 py-2.5 rounded-xl border border-outline-gray focus:border-action-blue focus:ring-1 focus:ring-action-blue outline-none transition-all" placeholder="Ví dụ: Lỗi không nhận diện được khuôn mặt..." />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-bold text-midnight-indigo mb-1.5">Phân loại</label>
-                                    <select className="w-full px-4 py-2.5 rounded-xl border border-outline-gray focus:border-action-blue focus:ring-1 focus:ring-action-blue outline-none transition-all bg-white">
-                                        <option>Lỗi ứng dụng (Bug)</option>
-                                        <option>Tài khoản & Đăng nhập</option>
-                                        <option>Thiết bị phần cứng (Camera, Mic)</option>
-                                        <option>Góp ý tính năng</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-bold text-midnight-indigo mb-1.5">Chi tiết</label>
-                                    <textarea rows={5} className="w-full px-4 py-2.5 rounded-xl border border-outline-gray focus:border-action-blue focus:ring-1 focus:ring-action-blue outline-none transition-all resize-none" placeholder="Mô tả chi tiết lỗi bạn đang gặp phải..."></textarea>
-                                </div>
-                                <button className="px-6 py-3 bg-action-blue hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors mt-2">
-                                    Gửi yêu cầu hỗ trợ
-                                </button>
-                            </form>
-                        </div>
+                        <p className="text-base text-gray-700 leading-relaxed">
+                            Khi báo lỗi, hãy cho biết trang đang mở, thời điểm xảy ra và kèm ảnh chụp màn hình để được xử lý nhanh hơn.
+                        </p>
                     </div>
                 );
             default:

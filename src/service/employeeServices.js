@@ -208,11 +208,11 @@ export const updateMeeting = async (id, data) => {
 };
 
 export const updateMeetingTime = async (id, data) => {
-    return await patch(`/meetings/${id}/time`, data);
+    return await patch(`/meetings/${id}/time`, data, { skipToast: true }); // trang tự báo lỗi hoặc mở hộp xác nhận
 };
 
 export const updateMeetingRoom = async (id, data) => {
-    return await patch(`/meetings/${id}/room`, data);
+    return await patch(`/meetings/${id}/room`, data, { skipToast: true });
 };
 
 export const updateMeetingRecordingConfig = async (id, data) => {

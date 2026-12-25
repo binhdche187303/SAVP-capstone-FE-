@@ -537,7 +537,7 @@ const AddParticipantsModal = ({
                             )}
 
                             {error && (
-                                <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+                                <div role="alert" className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
                                     <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                                     <span className="font-medium">{error}</span>
                                 </div>

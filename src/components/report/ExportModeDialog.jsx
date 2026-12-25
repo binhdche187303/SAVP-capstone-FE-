@@ -4,6 +4,7 @@ import { FileText, Stamp } from 'lucide-react';
 import SimpleModal from '../common/SimpleModal';
 import FilterBar, { FilterField } from '../common/FilterBar';
 import SignerPicker from './SignerPicker';
+import { hasPermission } from '../../utils/permissionUtils';
 import { listTemplates } from '../../service/reportTemplateService';
 import useAreaBase from '../../hooks/useAreaBase';
 import { FORMAT_LABELS } from './scheduleLabels';
@@ -26,7 +27,9 @@ const ExportModeDialog = ({ isOpen, format, formats, reportType, onClose, onConf
     const [range, setRange] = useState(initialRange || {});
     const [pending, setPending] = useState(false);
     const [downloadInfo, setDownloadInfo] = useState(null);
-    const standardSupported = allowStandard && selectedFormat !== 'csv';
+    // Máy chủ chỉ cho người xuất được báo cáo ở Trung tâm báo cáo đọc danh sách mẫu.
+    const canUseTemplates = hasPermission('report.center.export');
+    const standardSupported = allowStandard && canUseTemplates && selectedFormat !== 'csv';
 
     useEffect(() => {
         if (!isOpen) return;
@@ -56,7 +59,7 @@ const ExportModeDialog = ({ isOpen, format, formats, reportType, onClose, onConf
     };
 
     useEffect(() => {
-        if (!isOpen || !allowStandard) return undefined;
+        if (!isOpen || !allowStandard || !canUseTemplates) return undefined;
         let stale = false;
         setMode('normal');
         setTemplates(null);
@@ -77,7 +80,7 @@ const ExportModeDialog = ({ isOpen, format, formats, reportType, onClose, onConf
             }
         });
         return () => { stale = true; };
-    }, [isOpen, reportType, allowStandard]);
+    }, [isOpen, reportType, allowStandard, canUseTemplates]);
 
     const hasTemplates = Boolean(templates?.length);
     // Có mẫu riêng của loại thì chỉ dùng mẫu riêng; không thì mẫu "Tất cả báo cáo".
@@ -169,8 +172,8 @@ const ExportModeDialog = ({ isOpen, format, formats, reportType, onClose, onConf
                 ))}
                 {pdfPrint && selectedFormat === 'pdf' && mode === 'normal' && <p className="text-xs text-slate-blue">Bản thường PDF mở cửa sổ in để lưu thành PDF; bản quy chuẩn tải file PDF.</p>}
                 {pending && <p role="status" className="text-sm text-action-blue">Đang tạo và chuẩn bị tải file báo cáo...</p>}
-                {!standardSupported && <p className="text-xs text-slate-blue">{selectedFormat === 'csv' ? 'CSV chỉ hỗ trợ bản thường.' : 'Loại dữ liệu này chưa hỗ trợ bản quy chuẩn.'}</p>}
-                <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Kiểu bản xuất">
+                {canUseTemplates && !standardSupported && <p className="text-xs text-slate-blue">{selectedFormat === 'csv' ? 'CSV chỉ hỗ trợ bản thường.' : 'Loại dữ liệu này chưa hỗ trợ bản quy chuẩn.'}</p>}
+                {canUseTemplates && <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Kiểu bản xuất">
                     <label className={optionCls(mode === 'normal', pending)}>
                         <input type="radio" name="export-mode" className="mt-1 accent-[#144E8C]" checked={mode === 'normal'} disabled={pending} onChange={() => { setMode('normal'); setError(null); }} />
                         <span>
@@ -185,7 +188,7 @@ const ExportModeDialog = ({ isOpen, format, formats, reportType, onClose, onConf
                             <span data-ui-text="secondary" className="block text-[11px] text-slate-blue mt-1">Theo thể thức Nghị định 30/2020: quốc hiệu, số ký hiệu, kính gửi, khối ký, nơi nhận, phụ lục.</span>
                         </span>
                     </label>
-                </div>
+                </div>}
 
                 {standardSupported && templates === null && <p className="text-xs text-slate-blue">Đang tải danh sách mẫu...</p>}
                 {standardSupported && templates !== null && !hasTemplates && (

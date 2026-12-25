@@ -317,7 +317,7 @@ const MyVisitors = () => {
                     <button data-filter-action type="button" className={btnGhost} onClick={clearFilter} disabled={!filter.q && !filter.status && !filter.from && !filter.to}><Filter className="w-4 h-4" aria-hidden="true" /> Xóa bộ lọc</button>
                 </div>
             </FilterBar>
-            {error && <div className={errorBoxCls}>{error}</div>}
+            {error && <div role="alert" className={errorBoxCls}>{error}</div>}
             {!error && !visits && <div className="flex items-center justify-center h-64"><Loader2 className={spinnerCls} /></div>}
 
             {visits && (

@@ -248,7 +248,7 @@ const EmployeeUpcomingMeetingsCard = ({
                 </div>
             </div>
 
-            <div className="p-5 space-y-5">
+            <div className="p-[20px] space-y-5">
                 {loading ? (
                     <div className="space-y-3" aria-label="Đang tải lịch họp">
                         <div className="h-28 rounded-2xl bg-slate-100 animate-pulse" />
@@ -256,7 +256,7 @@ const EmployeeUpcomingMeetingsCard = ({
                         <div className="h-16 rounded-xl bg-slate-100 animate-pulse" />
                     </div>
                 ) : error ? (
-                    <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                         Không thể tải danh sách lịch họp. Bạn vẫn có thể kiểm tra trực tiếp tại{' '}
                         <Link to={`${area}/schedule`} className="font-bold underline text-rose-800">Lịch cá nhân</Link>.
                     </div>

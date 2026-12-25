@@ -26,8 +26,8 @@ const AuthHeroPanel = ({ variant = 'login' }) => {
         },
         changepass: {
             tag: "Cập nhật bảo mật",
-            title: "KIỂM SOÁT QUYỀN LỰC",
-            slogan: "Thiết lập lớp phòng thủ vững chắc mới. Giám sát không gian của bạn an tâm hơn.",
+            title: "BẢO VỆ TÀI KHOẢN",
+            slogan: "Đặt mật khẩu mới để giữ an toàn cho tài khoản của bạn.",
         }
     };
 

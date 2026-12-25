@@ -31,6 +31,7 @@ import { groupZones, zoneLocationOptions, zonePathLabel } from '../../utils/zone
 import ZoneLocationPicker, { parseZoneCoordinates } from '../../components/campus/ZoneLocationPicker';
 import useRefreshState from '../../hooks/useRefreshState';
 import fetchAllPages from '../../utils/fetchAllPages';
+import { fmtCount } from '../../utils/campusKpi';
 import './ZoneManagement.css';
 
 
@@ -63,7 +64,7 @@ const StatusFilterChips = ({ value, onChange, counts }) => (
         ].map(([key, label, count, active]) => (
             <button key={key || 'all'} type="button" onClick={() => onChange(key)} aria-pressed={value === key}
                 className={`h-8 px-3 rounded-lg text-xs font-semibold border transition-colors ${value === key ? active : 'bg-white text-slate-blue border-platinum-tint hover:border-action-blue/50'}`}>
-                {label} <span className="tabular-nums">{count ?? 0}</span>
+                {label} <span className="tabular-nums">{fmtCount(count)}</span>
             </button>
         ))}
     </div>
@@ -226,7 +227,7 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
             {/* Card header: hàng 1 = tiêu đề · giờ cập nhật | Ngày/Tuần/Tháng/Năm + làm mới; hàng 2 = trạng thái | từ – đến */}
             <div className="zone-event-filters px-4 py-3 border-b border-platinum-tint bg-cloud-mist/30 space-y-2">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <h3 className="text-sm font-bold text-slate-blue uppercase tracking-wider flex items-center gap-2 h-9">
+                    <h3 className="text-sm font-bold text-slate-blue uppercase tracking-wider flex items-center gap-2 min-h-9">
                         <History className="w-4 h-4 text-action-blue" />
                         {zoneId ? 'Nhật ký ra vào khu vực' : 'Ra/vào gần đây · tất cả khu vực'}
                     </h3>
@@ -280,7 +281,7 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
 
             {/* Error */}
             {error && (
-                <div data-ui-text="badge" className="mx-5 mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
+                <div role="alert" data-ui-text="badge" className="mx-5 mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                     {error}
                 </div>
@@ -289,7 +290,7 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
             {/* Event grid */}
             <div className={`p-3${refreshing ? ' camai-refreshing' : ''}`}>
                 {initialLoading ? (
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         {Array.from({ length: 9 }).map((_, i) => (
                             <div key={i} className="rounded-xl border border-platinum-tint overflow-hidden animate-pulse">
                                 <div className="w-full aspect-video bg-slate-100" />
@@ -309,7 +310,7 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
                         <p className="text-xs">{statusFilter === 'matched' ? 'Chưa có người quen nào được nhận diện trong khoảng thời gian này' : statusFilter === 'stranger' ? 'Không có người lạ trong khoảng thời gian này' : 'Không có sự kiện nào trong khoảng thời gian này'}</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         {events.map((ev) => {
                             const time = fmtEventTime(ev.eventTime || ev.timestamp, multiDay);
                             const name = ev.fullName || (ev.isStranger ? 'Người lạ' : 'Không nhận diện được');
@@ -336,8 +337,8 @@ const ZoneAccessLogCard = ({ zoneId, onOpenZone }) => {
                                         </span>
                                     </div>
                                     {/* Info row */}
-                                    <div className="px-3 py-2.5 flex items-center justify-between gap-2">
-                                        <div className="min-w-0">
+                                    <div className="px-[10px] sm:px-3 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1">
+                                        <div className="min-w-0 max-w-full">
                                             <p data-ui-text="primary" className={`text-xs font-bold truncate ${ev.isStranger ? 'text-red-700' : 'text-midnight-indigo'}`}
                                                 title={ev.user ? [name, ev.user.employeeCode, ev.user.email, ev.user.department].filter(Boolean).join(' · ') : name}>
                                                 {name}
@@ -612,7 +613,7 @@ export const ZoneTimelineCard = ({ zoneId }) => {
                     <div>
                         <p data-ui-text="label" className="text-[10px] font-bold text-midnight-indigo uppercase mb-3 flex items-center gap-1.5">
                             <History className="w-3.5 h-3.5 text-slate-blue" />
-                            {`${recentEvents.length} lượt gần nhất (tổng ${total})`}
+                            {`${recentEvents.length} lượt gần nhất (tổng ${fmtCount(total)})`}
                         </p>
                         <div className="border border-platinum-tint rounded-xl overflow-hidden">
                             <PaginatedCollection items={recentEvents} itemLabel="lượt">
@@ -1054,7 +1055,7 @@ const ZoneManagement = () => {
 
                 {/* MESSAGES */}
                 {(error || successMessage) && (
-                    <div className={`p-4 rounded-xl border flex items-center ${error ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-700'}`}>
+                    <div role={error ? 'alert' : 'status'} className={`p-4 rounded-xl border flex items-center ${error ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-700'}`}>
                         {error ? <AlertTriangle className="w-5 h-5 mr-3 shrink-0" /> : <CheckCircle className="w-5 h-5 mr-3 shrink-0" />}
                         <p className="text-sm font-medium">{error || successMessage}</p>
                     </div>

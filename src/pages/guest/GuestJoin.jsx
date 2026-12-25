@@ -1,4 +1,5 @@
 import LoadingState from '../../components/common/LoadingState';
+import logo from '../../assets/images/logo.png';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -61,7 +62,7 @@ const GuestJoin = () => {
                 }
             } catch (err) {
                 const code = err?.error?.code;
-                setError(ERROR_MAP[code] || 'Không thể kết nối đến máy chủ.');
+                setError(ERROR_MAP[code] || err?.message || 'Không thể kết nối đến máy chủ.');
                 setStep(STEP.ERROR);
             } finally {
                 setLoading(false);
@@ -103,7 +104,7 @@ const GuestJoin = () => {
                 setError(ERROR_MAP[res?.error?.code] || 'Không thể gửi mã xác nhận.');
             }
         } catch (err) {
-            setError(ERROR_MAP[err?.error?.code] || 'Lỗi kết nối, vui lòng thử lại.');
+            setError(ERROR_MAP[err?.error?.code] || err?.message || 'Lỗi kết nối, vui lòng thử lại.');
         } finally {
             setLoading(false);
         }
@@ -122,7 +123,7 @@ const GuestJoin = () => {
                 setError(ERROR_MAP[res?.error?.code] || 'Không thể gửi lại mã.');
             }
         } catch (err) {
-            setError(ERROR_MAP[err?.error?.code] || 'Lỗi kết nối.');
+            setError(ERROR_MAP[err?.error?.code] || err?.message || 'Lỗi kết nối.');
         } finally {
             setLoading(false);
         }
@@ -146,7 +147,7 @@ const GuestJoin = () => {
                 setError(ERROR_MAP[res?.error?.code] || 'Mã xác nhận không hợp lệ.');
             }
         } catch (err) {
-            setError(ERROR_MAP[err?.error?.code] || 'Lỗi kết nối.');
+            setError(ERROR_MAP[err?.error?.code] || err?.message || 'Lỗi kết nối.');
         } finally {
             setLoading(false);
         }
@@ -184,9 +185,7 @@ const GuestJoin = () => {
             <div className="w-full max-w-md">
                 {/* Logo / Brand */}
                 <div className="text-center mb-8">
-                    <div className="w-12 h-12 bg-action-blue rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-action-blue/30">
-                        <span className="text-white font-extrabold text-lg">S</span>
-                    </div>
+                    <img src={logo} alt="Logo UEL" className="h-14 mx-auto mb-3" />
                     <p className="text-xs text-slate-blue font-medium">Hệ thống nhận diện thông minh - VISMA IVA — Cổng vào cuộc họp cho khách</p>
                 </div>
 
@@ -206,7 +205,7 @@ const GuestJoin = () => {
                             <div className="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center mx-auto">
                                 <AlertTriangle className="w-7 h-7 text-red-500" />
                             </div>
-                            <div>
+                            <div role="alert">
                                 <h2 className="text-base font-extrabold text-midnight-indigo">Không thể truy cập</h2>
                                 <p className="text-sm text-slate-blue mt-2">{error}</p>
                             </div>
@@ -246,7 +245,7 @@ const GuestJoin = () => {
                             </div>
 
                             {error && (
-                                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 font-medium">{error}</p>
+                                <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 font-medium">{error}</p>
                             )}
 
                             <button
@@ -300,7 +299,7 @@ const GuestJoin = () => {
                             </div>
 
                             {error && (
-                                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 font-medium text-center">{error}</p>
+                                <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 font-medium text-center">{error}</p>
                             )}
 
                             <button
@@ -333,7 +332,7 @@ const GuestJoin = () => {
                                 Đang chờ phản hồi...
                             </div>
                             {error && (
-                                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 font-medium">{error}</p>
+                                <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 font-medium">{error}</p>
                             )}
                         </motion.div>
                     )}

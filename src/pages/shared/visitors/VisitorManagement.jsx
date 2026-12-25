@@ -177,7 +177,7 @@ const VisitorManagement = () => {
                 </div>
             </FilterBar>
 
-            {error && <div className={errorBoxCls}>{error}</div>}
+            {error && <div role="alert" className={errorBoxCls}>{error}</div>}
 
             <div className={`${cardCls} overflow-hidden visitor-management-table`}>
                 <div className="overflow-x-auto visitor-management-table-scroll">

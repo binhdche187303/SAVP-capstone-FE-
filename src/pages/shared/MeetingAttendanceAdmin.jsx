@@ -331,7 +331,7 @@ const MeetingAttendanceAdmin = () => {
                 {initialLoading ? (
                     <div className="p-8 flex flex-col items-center gap-3"><LoadingState compact label="Đang tải danh sách cuộc họp..." /></div>
                 ) : error ? (
-                    <div className="p-8 flex flex-col items-center gap-3 text-center">
+                    <div role="alert" className="p-8 flex flex-col items-center gap-3 text-center">
                         <AlertTriangle className="w-8 h-8 text-red-500" />
                         <p data-ui-text="primary" className="text-xs text-red-700 font-semibold">{error}</p>
                         <button onClick={fetchMeetings} className="text-xs font-bold text-action-blue hover:underline">Thử lại</button>

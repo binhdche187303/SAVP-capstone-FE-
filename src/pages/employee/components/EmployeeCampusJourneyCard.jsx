@@ -117,7 +117,7 @@ const EmployeeCampusJourneyCard = ({
                 </div>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-[20px] space-y-4">
                 {/* Summary strip */}
                 <div className="grid grid-cols-3 gap-2">
                     <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/70 px-3 py-2 text-center">

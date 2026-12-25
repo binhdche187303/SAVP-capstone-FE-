@@ -104,7 +104,7 @@ export const PERMISSION_NAME_TRANSLATIONS = {
 
 const ROLE_TRANSLATIONS = {
     'SYSTEM_ADMIN': 'Quản trị hệ thống',
-    'BUSINESS_ADMIN': 'Quản trị doanh nghiệp',
+    'BUSINESS_ADMIN': 'Quản trị nghiệp vụ',
     'MANAGER': 'Quản lý',
     'EMPLOYEE': 'Cán bộ, viên chức',
     'TEACHER': 'Giảng viên',

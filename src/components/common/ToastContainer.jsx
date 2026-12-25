@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Check, Info, X } from 'lucide-react';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TOAST_EVENT } from '../../utils/toast';
 
 const ICONS = {
@@ -32,26 +32,67 @@ const BAR_COLOR = {
 };
 
 const DURATION = 4000;
+const REQUEST_ERROR_WAIT = 400; // chờ trang tự báo lỗi trước khi bật hộp dự phòng
+
+// Các ô báo lỗi đang nhìn thấy trong trang.
+const inlineErrors = () => [...document.querySelectorAll('[role="alert"]')]
+    .filter(el => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return bottom >= 0 && top <= window.innerHeight;
+    })
+    .map(el => el.textContent);
 
 const ToastContainer = () => {
     const [toasts, setToasts] = useState([]);
+    const overlayRef = useRef(null);
 
     const remove = useCallback((id) => {
         setToasts(prev => prev.filter(t => t.id !== id));
     }, []);
 
     useEffect(() => {
-        const handler = (e) => {
-            const { id, message, type } = e.detail;
-            setToasts(prev => [...prev, { id, message, type }]);
+        let toldAt = 0;     // lần cuối người dùng được báo lỗi
+        let pageToldAt = 0; // lần cuối trang tự bật hộp báo lỗi
+        let actedAt = 0;    // lần cuối người dùng bấm hoặc gõ phím trong trang
+        let seen = [];      // các ô báo lỗi đã có trong trang lúc đó
+        const show = ({ id, message, type }) => {
+            setToasts(prev => (prev.some(t => t.type === type && t.message === message) ? prev : [...prev, { id, message, type }]));
             setTimeout(() => remove(id), DURATION);
         };
+        const handler = ({ detail }) => {
+            if (!detail.request) {
+                if (detail.type === 'error' || detail.type === 'warning') toldAt = pageToldAt = Date.now();
+                show(detail);
+                return;
+            }
+            // Lỗi từ utils/request: một lỗi chỉ báo một lần, nên trang đã tự báo (ô trong trang hoặc hộp riêng) thì thôi.
+            const failedAt = Date.now();
+            const before = inlineErrors();
+            setTimeout(() => {
+                // Một trang thường tải nhiều mục cùng lúc và tự làm mới: mỗi lần người dùng bấm chỉ báo lỗi tải một lần.
+                if (detail.load && toldAt && toldAt >= actedAt) return;
+                toldAt = Date.now();
+                const pageTold = inlineErrors().some(text => !before.includes(text) || !seen.includes(text));
+                if (pageToldAt < failedAt && !pageTold) show(detail);
+            }, REQUEST_ERROR_WAIT);
+        };
+        const onAct = (e) => {
+            if (overlayRef.current?.contains(e.target)) return;
+            actedAt = Date.now();
+            seen = inlineErrors();
+        };
         window.addEventListener(TOAST_EVENT, handler);
-        return () => window.removeEventListener(TOAST_EVENT, handler);
+        window.addEventListener('pointerdown', onAct, true);
+        window.addEventListener('keydown', onAct, true);
+        return () => {
+            window.removeEventListener(TOAST_EVENT, handler);
+            window.removeEventListener('pointerdown', onAct, true);
+            window.removeEventListener('keydown', onAct, true);
+        };
     }, [remove]);
 
     return (
-        <div className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center gap-3 w-full h-full transition-all duration-300 ${toasts.length > 0 ? 'bg-midnight-indigo/40 backdrop-blur-sm pointer-events-auto' : 'pointer-events-none'}`}>
+        <div ref={overlayRef} className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center gap-3 w-full h-full transition-all duration-300 ${toasts.length > 0 ? 'bg-midnight-indigo/40 backdrop-blur-sm pointer-events-auto' : 'pointer-events-none'}`}>
             {/* Inject keyframes animation style */}
             <style>{`
                 @keyframes shrinkWidth {
@@ -75,6 +116,7 @@ const ToastContainer = () => {
                             <span className="leading-snug break-words">{t.message}</span>
                         </div>
                         <button
+                            aria-label="Đóng thông báo"
                             onClick={() => remove(t.id)}
                             className="p-1.5 hover:bg-slate-50 rounded-lg text-slate-400 hover:text-slate-600 transition-colors shrink-0"
                         >

@@ -300,7 +300,7 @@ const Strangers = () => {
                 </div>
             </FilterBar>
 
-            {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>}
+            {error && <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>}
 
             {!loading && items.length === 0 && !error && (
                 <div className="bg-white rounded-2xl border border-platinum-tint p-12 text-center text-slate-blue text-sm">

@@ -151,7 +151,7 @@ const MeetingAccessLogTab = ({ meetingId }) => {
                 )}
             </div>
 
-            {error && <div data-ui-text="badge" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">{error}</div>}
+            {error && <div role="alert" data-ui-text="badge" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">{error}</div>}
 
             <FilterBar variant="card" className="flex flex-wrap items-center gap-2 rounded-xl border border-platinum-tint bg-white p-3">
                 <label className="relative min-w-[180px] flex-1">

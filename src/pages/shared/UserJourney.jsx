@@ -136,6 +136,7 @@ const UserJourney = () => {
 
     // Cửa sổ chi tiết 1 lượt ghi nhận: Ảnh / Xem video / Hành trình.
     const [viewer, setViewer] = useState(null);
+    const canWatch = hasPermission('hgvision.camera.read'); // video, hành trình lấy từ hệ thống camera
 
     const dropdownRef = useRef(null);
     const urlUserId = searchParams.get('userId');
@@ -479,7 +480,7 @@ const UserJourney = () => {
                         {event.groupNames?.length > 0 && <div><dt data-ui-text="label">Nhóm camera</dt><dd data-ui-text="body">{event.groupNames.join(', ')}</dd></div>}
                         <div><dt data-ui-text="label">Thời điểm</dt><dd data-ui-text="body">{toVNFull(event.time)}{event.endTime ? ` → ${toVNFull(event.endTime)}` : ''}</dd></div>
                         {type === 'meeting' && event.eventCount > 0 && <div><dt data-ui-text="label">Số lần ghi nhận</dt><dd data-ui-text="body">{event.eventCount} lần trong buổi họp</dd></div>}
-                        {event.sourceEventId && !isKiosk && !sightings && (
+                        {canWatch && event.sourceEventId && !isKiosk && !sightings && (
                             <div>
                                 <dt data-ui-text="label">Xem lại</dt>
                                 <dd className="flex flex-wrap gap-2">
@@ -507,7 +508,7 @@ const UserJourney = () => {
                                             <span className={`journey-row-photo-img journey-row-photo-empty${photoType ? ' journey-row-photo-body' : ''}`}>Không có ảnh</span>
                                         )}
                                         {caption && <figcaption data-ui-text="secondary">{caption}</figcaption>}
-                                        {sightings && (
+                                        {canWatch && sightings && (
                                             <span className="flex gap-1.5">
                                                 <button type="button" className="journey-row-action" title="Xem video" aria-label={`Xem video lúc ${caption}`} onClick={() => openViewer(id, 'video', time)}>
                                                     <Film size={14} aria-hidden="true" />
@@ -738,7 +739,7 @@ const UserJourney = () => {
             {initialLoading ? (
                 <LoadingState compact />
             ) : error ? (
-                <div className="p-6 bg-red-50 border border-red-200 rounded-2xl text-red-800 flex flex-col items-center justify-center text-center space-y-3 shadow-sm">
+                <div role="alert" className="p-6 bg-red-50 border border-red-200 rounded-2xl text-red-800 flex flex-col items-center justify-center text-center space-y-3 shadow-sm">
                     <AlertCircle className="w-10 h-10 text-red-600" />
                     <div>
                         <h4 className="font-bold text-base">Đã xảy ra lỗi</h4>

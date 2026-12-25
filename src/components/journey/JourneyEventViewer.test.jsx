@@ -22,10 +22,19 @@ const traj = {
 
 describe('JourneyEventViewer', () => {
     beforeEach(() => {
+        localStorage.setItem('user', JSON.stringify({ permissions: ['hgvision.camera.read'] }));
         getHgEventMedia.mockResolvedValue({ success: true, data: media });
         getHgEventTrajectory.mockResolvedValue({ success: true, data: traj });
     });
-    afterEach(() => jest.clearAllMocks());
+    afterEach(() => { jest.clearAllMocks(); localStorage.clear(); });
+
+    it('không có quyền xem camera: chỉ xem ảnh, không gọi máy chủ để rồi bị từ chối', () => {
+        localStorage.setItem('user', JSON.stringify({ permissions: [] }));
+        render(<JourneyEventViewer eventId="e1" onClose={jest.fn()} />);
+        expect(screen.getByAltText('Ảnh hiện trường')).toBeInTheDocument();
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+        expect(getHgEventMedia).not.toHaveBeenCalled();
+    });
 
     it('mở tab Ảnh, chuyển sang Xem video và Hành trình', async () => {
         render(<JourneyEventViewer eventId="e1" title="Tòa A – Tầng 1" onClose={jest.fn()} />);

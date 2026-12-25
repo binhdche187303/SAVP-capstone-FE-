@@ -31,7 +31,7 @@ import { getZones } from '../../service/zoneServices';
 import { getSecurityAlerts } from '../../service/securityAlertService';
 import { getVehicleControlList } from '../../service/anprService';
 import { getBusinessAdminSummary } from '../../service/campusService';
-import { alertsSub, campusKpi, gateVehicleSub, vehicleControlSub } from '../../utils/campusKpi';
+import { alertsSub, campusKpi, fmtCount, gateVehicleSub, vehicleControlSub } from '../../utils/campusKpi';
 import DashboardBanner from '../../components/common/DashboardBanner';
 import ZonePresenceTable from '../../components/campus/ZonePresenceTable';
 import { getAlertTypeLabel, getAlertSubject, getAlertPlace, formatAlertTime } from '../../constants/alertType';
@@ -210,8 +210,8 @@ const PulseSkeleton = ({ height = 220 }) => (
     <div className="rounded-xl flex items-center justify-center" style={{ minHeight: height }}><LoadingState compact /></div>
 );
 
-const EmptyState = ({ message = 'Không có dữ liệu' }) => (
-    <div className="h-full flex flex-col items-center justify-center gap-2 py-6" style={{ color: D.muted2 }}>
+const EmptyState = ({ message = 'Không có dữ liệu', role }) => (
+    <div role={role} className="h-full flex flex-col items-center justify-center gap-2 py-6" style={{ color: D.muted2 }}>
         <ShieldAlert className="w-8 h-8 opacity-30" />
         <p className="text-xs">{message}</p>
     </div>
@@ -223,7 +223,7 @@ const DonutLegend = ({ data }) => (
             <div key={d.name} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: d.color, flexShrink: 0 }} />
                 <span style={{ fontSize: 11, fontWeight: 600, color: D.text }}>
-                    {d.name}&nbsp;<span style={{ fontWeight: 400, color: D.muted }}>({d.value})</span>
+                    {d.name}&nbsp;<span style={{ fontWeight: 400, color: D.muted }}>({Number(d.value).toLocaleString('vi-VN')})</span>
                 </span>
             </div>
         ))}
@@ -692,7 +692,7 @@ const DashBoard = () => {
                                                     {severityData.map(e => <Cell key={e.name} fill={e.color} />)}
                                                 </Pie>
                                                 <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle">
-                                                    <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total}</tspan>
+                                                    <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total.toLocaleString('vi-VN')}</tspan>
                                                 </text>
                                                 <text x="50%" y="57%" textAnchor="middle" dominantBaseline="middle">
                                                     <tspan style={{ fontSize: 10, fill: D.muted }}>Tổng cảnh báo</tspan>
@@ -708,7 +708,7 @@ const DashBoard = () => {
                         <ChartCard accent={D.cyan} delay={100} title="Lưu lượng phương tiện 24h" sub="Sự kiện phương tiện hôm nay; thẻ tổng gồm mọi lượt vào và ra trong nhật ký cổng."
                             renderChart={(visible) => {
                                 if (!visible || campusLoading) return <PulseSkeleton />;
-                                if (trafficError) return <EmptyState message="Chưa tải được lưu lượng phương tiện. Vui lòng làm mới để thử lại." />;
+                                if (trafficError) return <EmptyState role="alert" message="Chưa tải được lưu lượng phương tiện. Vui lòng làm mới để thử lại." />;
                                 if (!trafficData.some(row => row['Vào'] > 0 || row['Ra'] > 0 || row['Chưa rõ hướng'] > 0)) return <EmptyState message="Chưa có sự kiện phương tiện hôm nay. Lượt trong nhật ký cổng được thống kê riêng ở thẻ tổng." />;
                                 return (
                                     <ResponsiveContainer width="100%" height={240}>
@@ -912,7 +912,7 @@ const DashBoard = () => {
                                                     {attendanceData.map(e => <Cell key={e.name} fill={e.color} />)}
                                                 </Pie>
                                                 <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle">
-                                                    <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total}</tspan>
+                                                    <tspan style={{ fontSize: 22, fontWeight: 800, fill: D.text }}>{total.toLocaleString('vi-VN')}</tspan>
                                                 </text>
                                                 <text x="50%" y="57%" textAnchor="middle" dominantBaseline="middle">
                                                     <tspan style={{ fontSize: 10, fill: D.muted }}>Người tham dự</tspan>
@@ -1046,7 +1046,7 @@ const DashBoard = () => {
                     {/* Alert trend 7d (sysadmin API) + Audit hourly (sysadmin API) */}
                     <div className={`grid grid-cols-1 ${canReadAudit ? 'lg:grid-cols-2' : ''} gap-5`}>
                         <GChartCard accent={D.red} delay={0} title="Xu hướng cảnh báo an ninh 7 ngày"
-                            sub={alertTrendTotal > 0 ? `Tổng ${alertTrendTotal} sự kiện · phân loại theo loại` : 'Dữ liệu từ Security Alerts API'}
+                            sub={alertTrendTotal > 0 ? `Tổng ${fmtCount(alertTrendTotal)} sự kiện · phân loại theo loại` : 'Dữ liệu từ Security Alerts API'}
                             loading={campusLoading} empty={!alertTrendGCData || alertTrendGCData.length <= 1}
                             emptyMsg="Không có dữ liệu xu hướng cảnh báo (có thể cần quyền truy cập)"
                         >

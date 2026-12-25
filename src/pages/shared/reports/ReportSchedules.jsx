@@ -90,7 +90,7 @@ const ReportSchedules = () => {
                     <Link to={`${base}/report-schedules/runs`} className="font-semibold underline">Xem lịch sử gửi</Link>
                 </div>
             )}
-            {error && <div className={errorBoxCls}>{error}</div>}
+            {error && <div role="alert" className={errorBoxCls}>{error}</div>}
 
             <div className={`${cardCls} overflow-hidden`}>
                 <div className="min-w-0">

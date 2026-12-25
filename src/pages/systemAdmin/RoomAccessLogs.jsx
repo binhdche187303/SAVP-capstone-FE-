@@ -707,7 +707,7 @@ const RoomAccessLogs = () => {
                         </span>
                     </div>
                     <h1 className="text-2xl font-extrabold text-midnight-indigo tracking-tight">Nhật ký ra/vào phòng</h1>
-                    <p className="text-slate-blue text-sm mt-1">Đối soát an ninh ra/vào dựa trên API camera nhận diện khuôn mặt</p>
+                    <p className="text-slate-blue text-sm mt-1">Lượt ra vào phòng do camera nhận diện khuôn mặt ghi lại</p>
                 </div>
                 <div className="self-start sm:self-center flex items-center">
                     <ReportActions>
@@ -764,7 +764,7 @@ const RoomAccessLogs = () => {
             {/* ── Error ── */}
             <AnimatePresence>
                 {(error || roomsError || meetingsError) && (
-                    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                    <motion.div role="alert" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                         className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0" />
@@ -786,7 +786,7 @@ const RoomAccessLogs = () => {
                     <div className="camai-filter-field space-y-1.5">
                         <label className="text-xs font-bold text-slate-blue uppercase tracking-wider block">Phòng họp</label>
                         <div className="relative">
-                            <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue pointer-events-none" />
+                            <Building className="absolute z-10 left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue pointer-events-none" />
                             <FilterMultiSelect
                                 value={selectedRoomId}
                                 onChange={(e) => setSelectedRoomId(e.target.value)}
@@ -811,7 +811,7 @@ const RoomAccessLogs = () => {
                     <div className="camai-filter-field space-y-1.5">
                         <label className="text-xs font-bold text-slate-blue uppercase tracking-wider block">Ngày giám sát</label>
                         <div className="relative">
-                            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue pointer-events-none" />
+                            <Calendar className="absolute z-10 left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue pointer-events-none" />
                             <input
                                 type="date"
                                 value={selectedDate}
@@ -825,7 +825,7 @@ const RoomAccessLogs = () => {
                     <div className="camai-filter-field space-y-1.5">
                         <label className="text-xs font-bold text-slate-blue uppercase tracking-wider block">Ca họp</label>
                         <div className="relative">
-                            <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue pointer-events-none" />
+                            <Clock className="absolute z-10 left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-blue pointer-events-none" />
                             <FilterMultiSelect
                                 singleSelect
                                 value={selectedMeetingId}
@@ -976,7 +976,7 @@ const RoomAccessLogs = () => {
                         onPageChange={setCurrentPage}
                         itemLabel={"nhóm nhật ký"}
                         loading={logsLoading}
-                        note={`${totalItems} lượt nhật ký${multiGroupCount > 0 ? ` · ${multiGroupCount} nhóm nhiều người` : ""}`}
+                        note={`${totalItems.toLocaleString('vi-VN')} lượt nhật ký${multiGroupCount > 0 ? ` · ${multiGroupCount} nhóm nhiều người` : ""}`}
                      onPageSizeChange={size => { setLogsPerPage(size); setCurrentPage(1); }} /></PaginationRegion>}
             </div>
 

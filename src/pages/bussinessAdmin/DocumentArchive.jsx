@@ -332,8 +332,8 @@ const DocumentArchive = ({ scope = 'all' }) => {
             } else {
                 toast.error('Không thể tạo liên kết tải xuống.');
             }
-        } catch {
-            toast.error('Lỗi kết nối khi tải file.');
+        } catch (err) {
+            toast.error(err?.error?.message || 'Lỗi kết nối khi tải file.');
         }
     };
 
@@ -346,8 +346,8 @@ const DocumentArchive = ({ scope = 'all' }) => {
             } else {
                 toast.error('Không thể ẩn file này.');
             }
-        } catch {
-            toast.error('Lỗi kết nối khi ẩn file.');
+        } catch (err) {
+            toast.error(err?.error?.message || 'Lỗi kết nối khi ẩn file.');
         }
     };
 

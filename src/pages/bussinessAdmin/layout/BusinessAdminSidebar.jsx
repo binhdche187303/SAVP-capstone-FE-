@@ -395,7 +395,7 @@ const BusinessAdminSidebar = ({
                             {displayName}
                         </p>
                         <p className="text-[11.5px] text-steel-gray truncate">
-                            Quản trị kinh doanh
+                            Quản trị nghiệp vụ
                         </p>
                     </div>
                     {!isMini && (

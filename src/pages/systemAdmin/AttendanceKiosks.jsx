@@ -242,7 +242,7 @@ const AttendanceKiosks = () => {
     return (
         <div data-page-surface="wide" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <PageHeading icon={<ScanFace />}>Máy điểm danh</PageHeading>
+                <PageHeading badge="Phòng họp" icon={<ScanFace />}>Máy điểm danh</PageHeading>
                 <button type="button" onClick={() => setDialog({ type: 'form' })} className={PRIMARY}><Plus className="w-4 h-4" aria-hidden="true" /> Thêm máy</button>
             </div>
             <p className="text-sm text-slate-blue">Đặt màn hình có webcam ở phòng họp để người dự tự điểm danh bằng khuôn mặt.</p>

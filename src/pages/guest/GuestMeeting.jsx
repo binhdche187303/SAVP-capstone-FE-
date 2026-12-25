@@ -101,7 +101,7 @@ const GuestMeeting = () => {
                     <div className="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center mx-auto">
                         <AlertTriangle className="w-7 h-7 text-red-500" />
                     </div>
-                    <div>
+                    <div role="alert">
                         <h2 className="text-base font-extrabold text-midnight-indigo">Không thể truy cập</h2>
                         <p className="text-sm text-slate-blue mt-2">{errorMsg}</p>
                     </div>

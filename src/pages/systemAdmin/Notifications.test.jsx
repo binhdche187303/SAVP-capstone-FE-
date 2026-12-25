@@ -48,6 +48,13 @@ test('mặc định gom nhóm theo loại + ngày: 1 dòng cho 470 cảnh báo x
     expect(getNotificationGroups).toHaveBeenCalledWith(expect.objectContaining({ page: 1 }));
 });
 
+test('số lớn có dấu ngăn hàng nghìn', async () => {
+    getNotificationGroups.mockResolvedValue({ success: true, data: [{ ...vehicleGroup, total: 3478, unread: 1350 }], meta: { total: 1, totalPages: 1 } });
+    view();
+    expect(await screen.findByText('3.478 thông báo · 1.350 chưa đọc')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xem 3.478 thông báo' })).toBeInTheDocument();
+});
+
 test('tab Chưa đọc lọc ở server', async () => {
     view();
     await screen.findByRole('listitem', { name: /Biển số không xác định/ });

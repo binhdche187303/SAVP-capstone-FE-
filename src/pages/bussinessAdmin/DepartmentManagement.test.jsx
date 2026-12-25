@@ -59,6 +59,12 @@ test('cột thành viên tách cán bộ và SV', async () => {
     expect(screen.getByRole('button', { name: '1 cán bộ' })).toBeInTheDocument();
 });
 
+test('số lớn có dấu ngăn hàng nghìn', async () => {
+    svc.getDepartments.mockResolvedValue({ success: true, data: [{ ...depts[0], staffCount: 1075, studentCount: 24949 }], meta: { total: 1, totalPages: 1 } });
+    render(<MemoryRouter><DepartmentManagement /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: '1.075 cán bộ · 24.949 SV' })).toBeInTheDocument();
+});
+
 test('mở phòng ban: mặc định chỉ cán bộ của đúng phòng ban đó, có tab xem SV', async () => {
     render(<MemoryRouter><DepartmentManagement /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: '1 cán bộ · 2 SV' }));

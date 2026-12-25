@@ -258,7 +258,7 @@ const EmployeeTodayOverview = ({ pendingApprovals = null }) => {
     return (
         <div className="emp-home-root space-y-6" data-typography-preserve>
             {/* Live Context & Quick Status Strip */}
-            <section className="emp-context-bar px-5 py-3.5 flex flex-wrap items-center justify-between gap-3" aria-label="Trạng thái hiện tại">
+            <section className="emp-context-bar px-[20px] py-3.5 flex flex-wrap items-center justify-between gap-3" aria-label="Trạng thái hiện tại">
                 <div className="flex flex-wrap items-center gap-2.5">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-xs font-bold emp-ink">
                         <Calendar className="w-3.5 h-3.5 text-sky-700" />

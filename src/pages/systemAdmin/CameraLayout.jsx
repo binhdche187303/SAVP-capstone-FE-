@@ -573,7 +573,7 @@ const CameraLayout = ({ readOnly = false }) => {
       <KpiTiles items={cameraStatusItems} maxVisible={4} ariaLabel="Thống kê camera theo trạng thái" />
 
       {error && (
-        <div className={errorBoxCls}>
+        <div role="alert" className={errorBoxCls}>
           {error}
         </div>
       )}

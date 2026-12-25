@@ -130,7 +130,7 @@ const CameraRecording = () => {
         </span>
       </div>
 
-      {error && <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{error}</div>}
+      {error && <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">{error}</div>}
 
       <StatisticGrid columns={4} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatisticCard extraPosition="footer" icon={HardDrive} label="Dung lượng ghi hình"

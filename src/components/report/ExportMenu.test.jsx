@@ -8,7 +8,8 @@ jest.mock('../../config/featureFlags', () => ({
 }));
 const SEED_ID = '10000000-0000-4000-8000-000000000001';
 const renderMenu = props => render(<MemoryRouter initialEntries={['/system-admin/room-access-logs']}><ExportMenu {...props} /></MemoryRouter>);
-beforeEach(() => resetTemplates());
+beforeEach(() => { resetTemplates(); localStorage.setItem('user', JSON.stringify({ permissions: ['report.center.export'] })); });
+afterEach(() => localStorage.clear());
 
 test('one dialog chooses a format and normal mode before starting export', async () => {
     const onExport = jest.fn().mockResolvedValue({ success: true });
@@ -20,6 +21,17 @@ test('one dialog chooses a format and normal mode before starting export', async
     fireEvent.click(screen.getByRole('button', { name: 'Xuất file' }));
     await waitFor(() => expect(onExport).toHaveBeenCalledWith('pdf', {}));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+test('người không có quyền dùng mẫu báo cáo chỉ thấy bản thường, không thấy lỗi tải mẫu', async () => {
+    localStorage.setItem('user', JSON.stringify({ permissions: [] }));
+    const onExport = jest.fn().mockResolvedValue({ success: true });
+    renderMenu({ onExport, askMode: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất báo cáo' }));
+    expect(screen.queryByRole('radio', { name: /Bản quy chuẩn/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/mẫu/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất file' }));
+    await waitFor(() => expect(onExport).toHaveBeenCalled());
 });
 
 test('standard mode uses a saved template and signer choices in the same dialog', async () => {

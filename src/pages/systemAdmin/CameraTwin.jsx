@@ -378,7 +378,7 @@ const CameraTwin = () => {
             <MapControls apiRef={apiRef} />
 
             {/* Chú giải */}
-            <div data-ui-text="secondary" className="absolute bottom-4 left-4 z-10 max-w-[360px] rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-[11px] text-slate-600 shadow-sm">
+            <div data-ui-text="secondary" className="absolute bottom-4 left-4 right-16 z-10 rounded-xl sm:right-auto sm:max-w-[360px] border border-slate-200 bg-white/95 px-3 py-2 text-[11px] text-slate-600 shadow-sm">
               <div className="flex flex-wrap gap-x-3 gap-y-1">
                 {Object.entries(KIND).map(([k, v]) => (
                   <span key={k} className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: v.color }} />{v.label}</span>

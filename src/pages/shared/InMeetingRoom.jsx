@@ -1928,7 +1928,7 @@ const InMeetingRoom = ({ isPublic = false }) => {
                     <div className="flex items-center gap-3.5 border-l border-platinum-tint/50 pl-4">
                         <img src={logo} alt="Logo" className="h-9 w-auto object-contain shrink-0 drop-shadow-sm" />
                         <div className="flex flex-col justify-center">
-                            <h1 className="text-[17px] font-extrabold text-midnight-indigo leading-tight tracking-tight">
+                            <h1 title={meetingState.title} className="line-clamp-1 text-[17px] font-extrabold text-midnight-indigo leading-tight tracking-tight">
                                 {meetingState.title}
                             </h1>
                             <span data-ui-text="label" className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">{meetingState.roomName}</span>
@@ -2628,7 +2628,7 @@ const InMeetingRoom = ({ isPublic = false }) => {
 	                                                        : autoFaceCameraStream
 	                                                            ? `Camera đang tự quét ${autoFaceScanDirection === 'out' ? 'lượt ra khỏi phòng' : 'lượt vào phòng'}. Khi khuôn mặt ổn định, hệ thống sẽ tự kiểm tra FaceID.`
 	                                                            : hasAutoFaceScanTargets
-	                                                                ? `Bật camera để test luồng API camera nhận diện FaceID tự động cho lượt ${autoFaceScanDirection === 'out' ? 'ra khỏi phòng' : 'vào phòng'}.`
+	                                                                ? `Bật camera để tự động điểm danh bằng khuôn mặt cho lượt ${autoFaceScanDirection === 'out' ? 'ra khỏi phòng' : 'vào phòng'}.`
 	                                                                : autoFaceScanDirection === 'out'
 	                                                                    ? 'Chưa có ai đang ở trong phòng cần ghi nhận ra.'
 	                                                                    : 'Tất cả người tham gia đã được điểm danh vào phòng.')}

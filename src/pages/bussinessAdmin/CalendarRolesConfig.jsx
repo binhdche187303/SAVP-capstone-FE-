@@ -260,7 +260,7 @@ const CalendarRolesConfig = () => {
             </div>
 
             {notice && (
-                <div className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium ${
+                <div role={notice.type === 'success' ? 'status' : 'alert'} className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium ${
                     notice.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
                 }`}>
                     {notice.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}

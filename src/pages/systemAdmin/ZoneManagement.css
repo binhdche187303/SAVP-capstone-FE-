@@ -24,7 +24,7 @@
         padding-inline: 6px;
         white-space: nowrap;
     }
-    .zone-event-dates {
+    .zone-event-filters .zone-event-dates {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         width: 100%;
@@ -63,7 +63,6 @@
 
 @media screen and (max-width: 639px) {
     .zone-event-filters > div:first-child > h3 {
-        white-space: nowrap;
         font-size: 12px;
         line-height: 18px;
         gap: 6px;

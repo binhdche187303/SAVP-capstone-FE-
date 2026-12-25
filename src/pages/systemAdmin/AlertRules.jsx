@@ -338,7 +338,7 @@ const AlertRules = () => {
 
             {/* MESSAGES */}
             {(error || successMessage) && (
-                <div className={`p-4 rounded-xl border flex items-center ${error ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-700'}`}>
+                <div role={error ? 'alert' : 'status'} className={`p-4 rounded-xl border flex items-center ${error ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-700'}`}>
                     {error ? <AlertTriangle className="w-5 h-5 mr-3 shrink-0" /> : <CheckCircle className="w-5 h-5 mr-3 shrink-0" />}
                     <p className="text-sm font-medium">{error || successMessage}</p>
                 </div>
@@ -348,7 +348,7 @@ const AlertRules = () => {
             <FilterBar data-filter-grid variant="card" className="bg-white p-4 rounded-2xl shadow-sm border border-platinum-tint grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="camai-filter-field relative">
                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Loại sự kiện</label>
-                    <FilterMultiSelect counts={alert_typeCounts}
+                    <FilterMultiSelect aria-label="Loại sự kiện" counts={alert_typeCounts}
                         value={filters.alert_type}
                         onChange={(e) => handleFilterChange('alert_type', e.target.value)}
                         className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue"
@@ -366,7 +366,7 @@ const AlertRules = () => {
                 </div>
                 <div className="camai-filter-field relative">
                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Khu vực áp dụng</label>
-                    <FilterMultiSelect counts={zone_idCounts}
+                    <FilterMultiSelect aria-label="Khu vực áp dụng" counts={zone_idCounts}
                         value={filters.zone_id}
                         onChange={(e) => handleFilterChange('zone_id', e.target.value)}
                         className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue"
@@ -379,7 +379,7 @@ const AlertRules = () => {
                 </div>
                 <div className="camai-filter-field relative">
                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1">Trạng thái</label>
-                    <FilterMultiSelect singleSelect counts={enabledCounts}
+                    <FilterMultiSelect aria-label="Trạng thái" singleSelect counts={enabledCounts}
                         value={filters.enabled}
                         onChange={(e) => handleFilterChange('enabled', e.target.value)}
                         className="w-full px-3 py-2 border border-platinum-tint rounded-xl text-sm focus:outline-none focus:border-action-blue"
@@ -537,7 +537,7 @@ const AlertRules = () => {
                             <form id="rule-form" onSubmit={handleSubmit} noValidate className="space-y-5">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Loại sự kiện <span className="text-red-500">*</span></label>
-                                    <select
+                                    <select aria-label="Loại sự kiện"
                                         required
                                         disabled={modal.type === 'edit'}
                                         value={formData.alert_type}
@@ -560,7 +560,7 @@ const AlertRules = () => {
                                 {formData.alert_type === 'crowd' && (
                                     <div>
                                         <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Ngưỡng cảnh báo (Số người) <span className="text-red-500">*</span></label>
-                                        <input
+                                        <input aria-label="Ngưỡng cảnh báo (Số người)"
                                             type="number"
                                             required
                                             min="1"
@@ -575,7 +575,7 @@ const AlertRules = () => {
 
                                 <div>
                                     <label className="block text-xs font-bold text-slate-blue uppercase mb-1.5">Khu vực áp dụng <span className="text-red-500">*</span></label>
-                                    <select
+                                    <select aria-label="Khu vực áp dụng"
                                         required
                                         value={formData.zone_id}
                                         onChange={(e) => handleFormChange('zone_id', e.target.value)}

@@ -452,7 +452,7 @@ const EmployeeOnTimeAnalytics = () => {
 
             {/* Error */}
             {error && (
-                <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl flex items-start text-sm gap-2">
+                <div role="alert" className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl flex items-start text-sm gap-2">
                     <Info className="w-5 h-5 shrink-0 mt-0.5" />
                     <p className="flex-1">{error}</p>
                     <button

@@ -126,7 +126,7 @@ const ChangePasswordModal = ({ isOpen, onClose, forced = false }) => {
                         </div>
                     )}
                     {error && (
-                        <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-start text-sm animate-fade-in-up">
+                        <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-start text-sm animate-fade-in-up">
                             <AlertTriangle className="w-4 h-4 mr-2 mt-0.5 flex-shrink-0" />
                             <p>{error}</p>
                         </div>
