@@ -1,13 +1,13 @@
 import LoadingState from '../../components/common/LoadingState';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
-import { Settings, Camera, GraduationCap, Plus, Trash2, Pencil, X, Loader2 } from 'lucide-react';
+import { Settings, Camera, DoorOpen, GraduationCap, Plus, Trash2, Pencil, X, Loader2 } from 'lucide-react';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 
-import { getSystemConfigs, updateSystemConfig, getChannelMaps, updateChannelMap, getRooms, getZones, getNoShowConfig, updateNoShowConfig, getSecurityAlertsConfig, updateSecurityAlertsConfig } from '../../service/sysAdminServices';
+import { getSystemConfigs, updateSystemConfig, getChannelMaps, updateChannelMap, getRooms, getZones, /* getNoShowConfig, updateNoShowConfig, */ getEmptyRoomAlertConfig, updateEmptyRoomAlertConfig, getSecurityAlertsConfig, updateSecurityAlertsConfig } from '../../service/sysAdminServices';
 import {
     DEFAULT_CLASS_ATTENDANCE_SETTINGS,
     fetchClassAttendanceClasses,
@@ -24,6 +24,9 @@ import fetchAllPages from '../../utils/fetchAllPages';
  * BR-NS-03: Cấu hình ngưỡng no-show và tự động giải phóng phòng
  * BR-PRIV-04: Cấu hình thời gian lưu trữ media (retention) — tab hiện đang ẩn, xem PLAN FE 2026-08-06
  * BR-MTG-OVERRUN-01: Cấu hình thời gian ân hạn kết thúc muộn — tab hiện đang ẩn, xem PLAN FE 2026-08-06
+ *
+ * [2026-12-26] Lịch họp đồng bộ từ VPĐT: chỉ cảnh báo phòng chưa có người (/empty-room-alert-config).
+ * Phần No-show cũ bên dưới đã comment, không xóa.
  *
  * Pipeline No-show (theo PLAN FE gửi Nam 2026-08-06): Phát hiện vắng mặt (thresholdMinutes)
  * → Cảnh báo (luôn tự động, không tắt được) → đợi (autoReleaseGraceMinutes) →
@@ -62,29 +65,37 @@ const SystemSettings = () => {
     const [successMessage, setSuccessMessage] = useState(null);
     const [confirm, setConfirm] = useState(null);
 
-    // Cấu hình No-show (nguồn riêng: GET/PUT /no-show-config — KHÔNG dùng chung
-    // với /system-configurations, đúng theo PLAN FE gửi Nam 2026-08-06)
-    const [noShowConfig, setNoShowConfig] = useState({
-        thresholdMinutes: 15,
-        warningGraceMinutes: 2,
-        autoReleaseGraceMinutes: 5,
-        autoReleaseEnabled: true,
-        presenceConfirmSeconds: 30,
-        presenceNoiseToleranceSeconds: 5,
-        confirmExtensionMinutes: 10
-    });
-    const [dbNoShowConfig, setDbNoShowConfig] = useState({
-        thresholdMinutes: 15,
-        warningGraceMinutes: 2,
-        autoReleaseGraceMinutes: 5,
-        autoReleaseEnabled: true,
-        presenceConfirmSeconds: 30,
-        presenceNoiseToleranceSeconds: 5,
-        confirmExtensionMinutes: 10
-    });
+    // [TẠM BỎ 2026-12-26] Lịch họp lấy từ VPĐT nên không còn thu hồi/giữ phòng; giữ lại để dùng khi mở lại đặt phòng trên SAVP.
+    // // Cấu hình No-show (nguồn riêng: GET/PUT /no-show-config — KHÔNG dùng chung
+    // // với /system-configurations, đúng theo PLAN FE gửi Nam 2026-08-06)
+    // const [noShowConfig, setNoShowConfig] = useState({
+        // thresholdMinutes: 15,
+        // warningGraceMinutes: 2,
+        // autoReleaseGraceMinutes: 5,
+        // autoReleaseEnabled: true,
+        // presenceConfirmSeconds: 30,
+        // presenceNoiseToleranceSeconds: 5,
+        // confirmExtensionMinutes: 10
+    // });
+    // const [dbNoShowConfig, setDbNoShowConfig] = useState({
+        // thresholdMinutes: 15,
+        // warningGraceMinutes: 2,
+        // autoReleaseGraceMinutes: 5,
+        // autoReleaseEnabled: true,
+        // presenceConfirmSeconds: 30,
+        // presenceNoiseToleranceSeconds: 5,
+        // confirmExtensionMinutes: 10
+    // });
+
+    // Cảnh báo phòng họp VPĐT chưa có người (GET/PUT /empty-room-alert-config)
+    const [emptyRoomConfig, setEmptyRoomConfig] = useState({ enabled: false, thresholdMinutes: 15 });
+    const [dbEmptyRoomConfig, setDbEmptyRoomConfig] = useState({ enabled: false, thresholdMinutes: 15 });
+    const [emptyRoomLoadError, setEmptyRoomLoadError] = useState(null);
+    const [retentionLoadError, setRetentionLoadError] = useState(null);
 
     // Cấu hình Security Alerts (nguồn riêng: GET/PUT /security-alerts-config)
     const [securityAlertsConfig, setSecurityAlertsConfig] = useState({ autoResolveTimeoutMinutes: 15 });
+    const [autoResolveActive, setAutoResolveActive] = useState(true); // công tắc tự đóng trên máy chủ
     const [securityAlertsLoadError, setSecurityAlertsLoadError] = useState(null);
     const [classSettingsLoading, setClassSettingsLoading] = useState(false);
     const [classSettingsError, setClassSettingsError] = useState(null);
@@ -229,24 +240,37 @@ const SystemSettings = () => {
         setLoading(true);
         setLoadError(null);
         try {
-            // No-show config là nguồn dữ liệu bắt buộc cho tab duy nhất đang hiển thị —
-            // nếu lỗi thì chặn form + hiện nút Thử lại, không dùng dữ liệu giả (AGENTS.md API RULES).
-            const noShowRes = await getNoShowConfig();
-            if (!noShowRes?.success || !noShowRes.data) {
-                throw new Error(noShowRes?.error?.message || 'Không thể tải cấu hình chính sách No-show.');
+            // [TẠM BỎ 2026-12-26] Lịch họp lấy từ VPĐT nên không còn thu hồi/giữ phòng; giữ lại để dùng khi mở lại đặt phòng trên SAVP.
+            // // No-show config là nguồn dữ liệu bắt buộc cho tab duy nhất đang hiển thị —
+            // // nếu lỗi thì chặn form + hiện nút Thử lại, không dùng dữ liệu giả (AGENTS.md API RULES).
+            // const noShowRes = await getNoShowConfig();
+            // if (!noShowRes?.success || !noShowRes.data) {
+                // throw new Error(noShowRes?.error?.message || 'Không thể tải cấu hình chính sách No-show.');
+            // }
+            // const nsData = noShowRes.data;
+            // const mergedNoShow = {
+                // thresholdMinutes: nsData.thresholdMinutes?.value ?? noShowConfig.thresholdMinutes,
+                // warningGraceMinutes: nsData.warningGraceMinutes?.value ?? noShowConfig.warningGraceMinutes,
+                // autoReleaseGraceMinutes: nsData.autoReleaseGraceMinutes?.value ?? noShowConfig.autoReleaseGraceMinutes,
+                // autoReleaseEnabled: nsData.autoReleaseEnabled?.value ?? noShowConfig.autoReleaseEnabled,
+                // presenceConfirmSeconds: nsData.presenceConfirmSeconds?.value ?? noShowConfig.presenceConfirmSeconds,
+                // presenceNoiseToleranceSeconds: nsData.presenceNoiseToleranceSeconds?.value ?? noShowConfig.presenceNoiseToleranceSeconds,
+                // confirmExtensionMinutes: nsData.confirmExtensionMinutes?.value ?? noShowConfig.confirmExtensionMinutes
+            // };
+            // setNoShowConfig(mergedNoShow);
+            // setDbNoShowConfig(mergedNoShow);
+
+            // Cảnh báo phòng chưa có người — lỗi không chặn phần còn lại
+            try {
+                setEmptyRoomLoadError(null);
+                const erRes = await getEmptyRoomAlertConfig();
+                if (!erRes?.success || !erRes.data) throw new Error('Không tải được cấu hình.');
+                const erData = { enabled: erRes.data.enabled === true, thresholdMinutes: Number(erRes.data.thresholdMinutes) };
+                setEmptyRoomConfig(erData);
+                setDbEmptyRoomConfig(erData);
+            } catch {
+                setEmptyRoomLoadError('Không tải được cấu hình cảnh báo phòng chưa có người. Vui lòng làm mới để thử lại.');
             }
-            const nsData = noShowRes.data;
-            const mergedNoShow = {
-                thresholdMinutes: nsData.thresholdMinutes?.value ?? noShowConfig.thresholdMinutes,
-                warningGraceMinutes: nsData.warningGraceMinutes?.value ?? noShowConfig.warningGraceMinutes,
-                autoReleaseGraceMinutes: nsData.autoReleaseGraceMinutes?.value ?? noShowConfig.autoReleaseGraceMinutes,
-                autoReleaseEnabled: nsData.autoReleaseEnabled?.value ?? noShowConfig.autoReleaseEnabled,
-                presenceConfirmSeconds: nsData.presenceConfirmSeconds?.value ?? noShowConfig.presenceConfirmSeconds,
-                presenceNoiseToleranceSeconds: nsData.presenceNoiseToleranceSeconds?.value ?? noShowConfig.presenceNoiseToleranceSeconds,
-                confirmExtensionMinutes: nsData.confirmExtensionMinutes?.value ?? noShowConfig.confirmExtensionMinutes
-            };
-            setNoShowConfig(mergedNoShow);
-            setDbNoShowConfig(mergedNoShow);
 
             // Security alerts config — lỗi không chặn phần còn lại
             try {
@@ -259,6 +283,7 @@ const SystemSettings = () => {
                     const saData = { autoResolveTimeoutMinutes: Number(timeout) };
                     setSecurityAlertsConfig(saData);
                     setDbSecurityAlertsConfig(saData);
+                    setAutoResolveActive(saRes.data.autoResolveActive !== false);
                 } else {
                     throw new Error('Không tải được cấu hình tự đóng cảnh báo.');
                 }
@@ -266,8 +291,9 @@ const SystemSettings = () => {
                 setSecurityAlertsLoadError('Không tải được thời gian tự đóng cảnh báo. Vui lòng làm mới để thử lại.');
             }
 
-            // Cấu hình chung — chỉ phục vụ 2 tab đang ẩn, lỗi ở đây không chặn tab No-show/Camera
+            // Cấu hình chung (thời hạn lưu dữ liệu + 2 tab đang ẩn) — lỗi ở đây không chặn tab khác
             try {
+                setRetentionLoadError(null);
                 const res = await getSystemConfigs();
                 if (res?.success && Array.isArray(res.data)) {
                     const mappedConfigs = {};
@@ -281,9 +307,12 @@ const SystemSettings = () => {
                     const merged = { ...configs, ...mappedConfigs };
                     setConfigs(merged);
                     setDbConfigs(merged);
+                } else {
+                    throw new Error('Không tải được cấu hình chung.');
                 }
             } catch (genErr) {
-                console.error('Không thể tải cấu hình hệ thống chung (tab đang ẩn):', genErr);
+                console.error('Không thể tải cấu hình hệ thống chung:', genErr);
+                setRetentionLoadError('Không tải được thời hạn lưu dữ liệu. Vui lòng làm mới để thử lại.');
             }
 
             // Channel maps là nguồn dữ liệu bắt buộc cho tab Camera & Cảm biến
@@ -373,12 +402,16 @@ const SystemSettings = () => {
         }));
     };
 
-    // Handle thay đổi cấu hình No-show
-    const handleNoShowChange = (key, value) => {
-        setNoShowConfig(prev => ({
-            ...prev,
-            [key]: value
-        }));
+    // // Handle thay đổi cấu hình No-show
+    // const handleNoShowChange = (key, value) => {
+        // setNoShowConfig(prev => ({
+            // ...prev,
+            // [key]: value
+        // }));
+    // };
+
+    const handleEmptyRoomChange = (key, value) => {
+        setEmptyRoomConfig(prev => ({ ...prev, [key]: value }));
     };
 
     // Form validation check
@@ -431,14 +464,14 @@ const SystemSettings = () => {
         }
     };
 
-    const validateConfigs = (noShow, data) => {
+    const validateConfigs = (data) => {
         const checks = [
-            [noShow.thresholdMinutes, 1, 'Ngưỡng phát hiện vắng mặt'],
-            [noShow.warningGraceMinutes, 0, 'Thời gian cảnh báo'],
-            [noShow.autoReleaseGraceMinutes, 1, 'Thời gian chờ phản hồi'],
-            [noShow.presenceConfirmSeconds, 1, 'Thời gian có mặt tối thiểu'],
-            [noShow.presenceNoiseToleranceSeconds, 0, 'Độ trễ chấp nhận nhiễu cảm biến'],
-            [noShow.confirmExtensionMinutes, 1, 'Thời gian gia hạn'],
+            // [noShow.thresholdMinutes, 1, 'Ngưỡng phát hiện vắng mặt'],
+            // [noShow.warningGraceMinutes, 0, 'Thời gian cảnh báo'],
+            // [noShow.autoReleaseGraceMinutes, 1, 'Thời gian chờ phản hồi'],
+            // [noShow.presenceConfirmSeconds, 1, 'Thời gian có mặt tối thiểu'],
+            // [noShow.presenceNoiseToleranceSeconds, 0, 'Độ trễ chấp nhận nhiễu cảm biến'],
+            // [noShow.confirmExtensionMinutes, 1, 'Thời gian gia hạn'],
             [data.recording_retention_days, 1, 'Thời gian lưu trữ ghi hình'],
             [data.overrun_grace_minutes, 1, 'Thời gian ân hạn quá hạn họp'],
             ...Object.keys(THRESHOLD_DEFAULTS).map(key => [channelMaps[key], key === 'attendance.late_grace_minutes' ? 0 : 1,
@@ -450,7 +483,11 @@ const SystemSettings = () => {
                 return false;
             }
         }
-        for (const [value, min, label] of RETENTION_FIELDS.map(f => [data[f.key], f.min, f.label])) {
+        if (!emptyRoomLoadError && !validInteger(emptyRoomConfig.thresholdMinutes, 1, 240)) {
+            setError('Số phút chờ trước khi cảnh báo phải là số nguyên từ 1 đến 240.');
+            return false;
+        }
+        for (const [value, min, label] of retentionLoadError ? [] : RETENTION_FIELDS.map(f => [data[f.key], f.min, f.label])) {
             if (!validInteger(value, min, 3650)) {
                 setError(`${label} phải là số nguyên từ ${min} đến 3650 ngày.`);
                 return false;
@@ -471,7 +508,7 @@ const SystemSettings = () => {
         setError(null);
         setSuccessMessage(null);
 
-        if (!validateConfigs(noShowConfig, configs)) return;
+        if (!validateConfigs(configs)) return;
 
         setSaving(true);
 
@@ -483,12 +520,15 @@ const SystemSettings = () => {
             .filter(key => channelMaps[key] !== dbChannelMaps[key]);
 
         // No-show config — đổi field nào so với DB (toggle hoặc 2 ô số)
-        const noShowChanged = Object.keys(noShowConfig).some(key => noShowConfig[key] !== dbNoShowConfig[key]);
+        // const noShowChanged = Object.keys(noShowConfig).some(key => noShowConfig[key] !== dbNoShowConfig[key]);
+
+        const emptyRoomChanged = !emptyRoomLoadError && (emptyRoomConfig.enabled !== dbEmptyRoomConfig.enabled
+            || Number(emptyRoomConfig.thresholdMinutes) !== Number(dbEmptyRoomConfig.thresholdMinutes));
 
         // Security alerts config
         const securityAlertsChanged = !securityAlertsLoadError && Number(securityAlertsConfig.autoResolveTimeoutMinutes) !== Number(dbSecurityAlertsConfig.autoResolveTimeoutMinutes);
 
-        if (changedKeys.length === 0 && changedThresholdKeys.length === 0 && !noShowChanged && !securityAlertsChanged) {
+        if (changedKeys.length === 0 && changedThresholdKeys.length === 0 && !emptyRoomChanged && !securityAlertsChanged) {
             setSuccessMessage('Không có thay đổi nào cần lưu.');
             setSaving(false);
             return;
@@ -500,15 +540,22 @@ const SystemSettings = () => {
                 return updateSystemConfig({ key, value: valueString });
             });
 
-            if (noShowChanged) {
-                updatePromises.push(updateNoShowConfig({
-                    thresholdMinutes: Number(noShowConfig.thresholdMinutes),
-                    warningGraceMinutes: Number(noShowConfig.warningGraceMinutes),
-                    autoReleaseGraceMinutes: Number(noShowConfig.autoReleaseGraceMinutes),
-                    autoReleaseEnabled: Boolean(noShowConfig.autoReleaseEnabled),
-                    presenceConfirmSeconds: Number(noShowConfig.presenceConfirmSeconds),
-                    presenceNoiseToleranceSeconds: Number(noShowConfig.presenceNoiseToleranceSeconds),
-                    confirmExtensionMinutes: Number(noShowConfig.confirmExtensionMinutes)
+            // if (noShowChanged) {
+                // updatePromises.push(updateNoShowConfig({
+                    // thresholdMinutes: Number(noShowConfig.thresholdMinutes),
+                    // warningGraceMinutes: Number(noShowConfig.warningGraceMinutes),
+                    // autoReleaseGraceMinutes: Number(noShowConfig.autoReleaseGraceMinutes),
+                    // autoReleaseEnabled: Boolean(noShowConfig.autoReleaseEnabled),
+                    // presenceConfirmSeconds: Number(noShowConfig.presenceConfirmSeconds),
+                    // presenceNoiseToleranceSeconds: Number(noShowConfig.presenceNoiseToleranceSeconds),
+                    // confirmExtensionMinutes: Number(noShowConfig.confirmExtensionMinutes)
+                // }));
+            // }
+
+            if (emptyRoomChanged) {
+                updatePromises.push(updateEmptyRoomAlertConfig({
+                    enabled: emptyRoomConfig.enabled,
+                    thresholdMinutes: Number(emptyRoomConfig.thresholdMinutes)
                 }));
             }
 
@@ -539,7 +586,8 @@ const SystemSettings = () => {
     // Reset current tab inputs to DB state
     const handleReset = () => {
         setError(null);
-        setNoShowConfig({ ...dbNoShowConfig });
+        // setNoShowConfig({ ...dbNoShowConfig });
+        setEmptyRoomConfig({ ...dbEmptyRoomConfig });
         setSecurityAlertsConfig({ ...dbSecurityAlertsConfig });
         setConfigs({ ...dbConfigs });
         setChannelMaps({ ...dbChannelMaps });
@@ -911,7 +959,17 @@ const SystemSettings = () => {
                             : 'border-transparent text-slate-blue hover:text-midnight-indigo'
                     }`}
                 >
-                    Quy tắc không gian
+                    Cảnh báo
+                </button>
+                <button
+                    onClick={() => setActiveTab('retention')}
+                    className={`whitespace-nowrap px-4 py-2.5 text-sm font-bold border-b-2 transition-all ${
+                        activeTab === 'retention'
+                            ? 'border-action-blue text-action-blue'
+                            : 'border-transparent text-slate-blue hover:text-midnight-indigo'
+                    }`}
+                >
+                    Lưu trữ dữ liệu
                 </button>
                 <button
                     onClick={() => setActiveTab('camera')}
@@ -939,11 +997,65 @@ const SystemSettings = () => {
             <div className="bg-white p-6 rounded-2xl border border-platinum-tint shadow-sm-2 overflow-hidden">
                 <form onSubmit={handleSubmit} className="space-y-8">
 
-                    {/* TAB 1: WORKSPACE RULES */}
+                    {/* TAB 1: CẢNH BÁO */}
                     {activeTab === 'workspace' && (
                         <div className="space-y-8">
 
-                            {/* SECTION A: No-Show Policy */}
+                            {/* SECTION A: Phòng họp VPĐT chưa có người */}
+                            <div className="space-y-4">
+                                <div className="border-b border-platinum-tint/60 pb-3">
+                                    <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2">
+                                        <DoorOpen className="w-5 h-5 text-action-blue" />
+                                        Phòng chưa có người
+                                    </h2>
+                                    <p className="text-xs text-slate-blue mt-1">Áp dụng cho lịch họp đồng bộ từ VPĐT, ở phòng có camera hoặc máy điểm danh. Hệ thống chỉ gửi cảnh báo, không thu hồi phòng và không kết thúc cuộc họp.</p>
+                                </div>
+                                {emptyRoomLoadError && <p role="alert" className="text-sm text-red-600">{emptyRoomLoadError}</p>}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="p-4 bg-cloud-mist/50 border border-platinum-tint/70 rounded-xl flex flex-col justify-between h-full">
+                                        <div>
+                                            <span className="block text-xs font-bold text-slate-blue uppercase">Cảnh báo phòng chưa có người</span>
+                                            <span className="text-xs text-steel-gray mt-1 block">Gửi thông báo cho chủ trì và thư ký. Chủ trì chưa có tài khoản thì gửi quản trị hệ thống.</span>
+                                        </div>
+                                        <div className="flex items-center mt-3">
+                                            <label className="relative inline-flex items-center cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label="Cảnh báo phòng chưa có người"
+                                                    checked={emptyRoomConfig.enabled}
+                                                    disabled={!!emptyRoomLoadError || saving}
+                                                    onChange={(e) => handleEmptyRoomChange('enabled', e.target.checked)}
+                                                    className="sr-only peer"
+                                                />
+                                                <div className="w-11 h-6 bg-platinum-tint peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-action-blue"></div>
+                                                <span className="ml-3 text-sm font-semibold text-midnight-indigo">
+                                                    {emptyRoomConfig.enabled ? 'Bật' : 'Tắt'}
+                                                </span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
+                                        <label htmlFor="empty-room-threshold" className="block text-xs font-bold text-slate-blue uppercase">Cảnh báo sau giờ bắt đầu</label>
+                                        <span className="text-xs text-steel-gray mt-1 block flex-1">Quá số phút này mà camera, máy điểm danh và điểm danh tay đều chưa ghi nhận người dự nào thì gửi cảnh báo. Thiết bị của phòng mất kết nối thì không cảnh báo.</span>
+                                        <div className="mt-3 flex min-w-0 items-center gap-[12px]">
+                                            <input
+                                                id="empty-room-threshold"
+                                                type="number"
+                                                min="1"
+                                                max="240"
+                                                value={emptyRoomConfig.thresholdMinutes}
+                                                disabled={!!emptyRoomLoadError || saving || !emptyRoomConfig.enabled}
+                                                onChange={(e) => handleEmptyRoomChange('thresholdMinutes', e.target.value)}
+                                                className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue disabled:bg-cloud-mist"
+                                            />
+                                            <span data-ui-text="primary" className="w-9 shrink-0 whitespace-nowrap text-xs text-slate-blue font-semibold pointer-events-none">phút</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* [TẠM BỎ 2026-12-26] Lịch họp lấy từ VPĐT nên không còn thu hồi/giữ phòng; giữ lại để dùng khi mở lại đặt phòng trên SAVP.
+                            [ghi chú: SECTION A: No-Show Policy ]
                             <div className="space-y-4">
                                 <div className="border-b border-platinum-tint/60 pb-3">
                                     <h2 className="text-base font-bold text-midnight-indigo flex items-center gap-2">
@@ -956,7 +1068,7 @@ const SystemSettings = () => {
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                    {/* Enable toggle */}
+                                    [ghi chú: Enable toggle ]
                                     <div className="p-4 bg-cloud-mist/50 border border-platinum-tint/70 rounded-xl flex flex-col justify-between h-full">
                                         <div>
                                             <span className="block text-xs font-bold text-slate-blue uppercase">Xử lý vắng mặt tự động</span>
@@ -978,7 +1090,7 @@ const SystemSettings = () => {
                                         </div>
                                     </div>
 
-                                    {/* Detection threshold minutes */}
+                                    [ghi chú: Detection threshold minutes ]
                                     <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Ngưỡng phát hiện vắng mặt</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Thời gian không check-in kể từ giờ họp trước khi bị đánh dấu no-show (phút).</span>
@@ -995,7 +1107,7 @@ const SystemSettings = () => {
                                         </div>
                                     </div>
 
-                                    {/* Warning grace minutes */}
+                                    [ghi chú: Warning grace minutes ]
                                     <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Trễ gửi cảnh báo</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Sau khi đã tính No-Show, trễ thêm bấy nhiêu phút thì gửi cảnh báo (0 = gửi ngay khi đạt ngưỡng).</span>
@@ -1012,7 +1124,7 @@ const SystemSettings = () => {
                                         </div>
                                     </div>
 
-                                    {/* Auto-release grace minutes */}
+                                    [ghi chú: Auto-release grace minutes ]
                                     <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Thời gian chờ phản hồi</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Thời gian cho phép Host xác nhận trước khi nhả phòng (phút). <span className="italic">Cần đủ dài để người tổ chức có cơ hội thực sự phản hồi cảnh báo trước khi phòng bị thu hồi.</span></span>
@@ -1029,7 +1141,7 @@ const SystemSettings = () => {
                                         </div>
                                     </div>
 
-                                    {/* Presence confirm seconds */}
+                                    [ghi chú: Presence confirm seconds ]
                                     <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Thời gian có mặt tối thiểu để xác nhận tham dự</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Số giây cảm biến phát hiện có mặt liên tục trước khi hệ thống xác nhận check-in.</span>
@@ -1046,7 +1158,7 @@ const SystemSettings = () => {
                                         </div>
                                     </div>
 
-                                    {/* Presence noise tolerance seconds */}
+                                    [ghi chú: Presence noise tolerance seconds ]
                                     <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Độ trễ chấp nhận nhiễu cảm biến</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Khoảng thời gian cảm biến mất tín hiệu ngắn được coi là nhiễu và không làm gián đoạn xác nhận có mặt (giây).</span>
@@ -1063,8 +1175,8 @@ const SystemSettings = () => {
                                         </div>
                                     </div>
 
-                                    {/* [Fix 2026-08-21, Bug 3] Confirm extension minutes — thiếu sót thuần FE,
-                                        BE (GET /no-show-config) đã trả field này từ trước, chỉ chưa có input. */}
+                                    [ghi chú: [Fix 2026-08-21, Bug 3] Confirm extension minutes — thiếu sót thuần FE,
+                                        BE (GET /no-show-config) đã trả field này từ trước, chỉ chưa có input. ]
                                     <div className="p-4 bg-white border border-platinum-tint rounded-xl flex flex-col h-full">
                                         <label className="block text-xs font-bold text-slate-blue uppercase">Thời gian gia hạn khi bấm "Tôi vẫn đến"</label>
                                         <span className="text-xs text-steel-gray mt-1 block flex-1">Khi host/organizer xác nhận "Tôi vẫn đến" (trong app hoặc qua link email), phòng được giữ thêm bấy nhiêu phút trước khi hệ thống xét lại.</span>
@@ -1082,6 +1194,7 @@ const SystemSettings = () => {
                                     </div>
                                 </div>
                             </div>
+                            */}
 
                             {/* SECTION B: Security Alerts Auto-resolve */}
                             {securityAlertsLoadError && <p role="alert" className="text-sm text-red-600">{securityAlertsLoadError}</p>}
@@ -1094,6 +1207,9 @@ const SystemSettings = () => {
                                         Cảnh báo bảo mật
                                     </h2>
                                     <p className="text-xs text-slate-blue mt-1">Kiểm soát thời gian hệ thống tự động đóng cảnh báo không tái phát.</p>
+                                    {!securityAlertsLoadError && !autoResolveActive && (
+                                        <p className="text-xs font-semibold text-amber-700 mt-1">Chưa kích hoạt trên máy chủ: cảnh báo hiện không tự đóng.</p>
+                                    )}
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
@@ -1120,7 +1236,14 @@ const SystemSettings = () => {
                                 </div>
                             </div>
 
-                            {/* SECTION C: Thời hạn lưu dữ liệu cá nhân (ISO F09) */}
+                        </div>
+                    )}
+
+                    {/* TAB: LƯU TRỮ DỮ LIỆU */}
+                    {activeTab === 'retention' && (
+                        <div className="space-y-8">
+                            {retentionLoadError && <p role="alert" className="text-sm text-red-600">{retentionLoadError}</p>}
+                            {/* Thời hạn lưu dữ liệu cá nhân (ISO F09) */}
                             <div className="space-y-4">
                                 <div className="border-b border-platinum-tint/60 pb-3">
                                     <h2 className="text-base font-bold text-midnight-indigo">Thời hạn lưu dữ liệu</h2>
@@ -1137,7 +1260,7 @@ const SystemSettings = () => {
                                                 <input
                                                     type="checkbox"
                                                     checked={!!configs.data_retention_enabled}
-                                                    disabled={saving}
+                                                    disabled={saving || !!retentionLoadError}
                                                     onChange={(e) => handleChange('data_retention_enabled', e.target.checked)}
                                                     className="sr-only peer"
                                                 />
@@ -1159,7 +1282,7 @@ const SystemSettings = () => {
                                                     min={f.min}
                                                     max="3650"
                                                     value={configs[f.key]}
-                                                    disabled={saving || !configs.data_retention_enabled}
+                                                    disabled={saving || !!retentionLoadError || !configs.data_retention_enabled}
                                                     onChange={(e) => handleChange(f.key, e.target.value === '' ? '' : Number(e.target.value))}
                                                     className="w-0 flex-1 min-w-0 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue disabled:bg-cloud-mist"
                                                 />

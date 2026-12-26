@@ -666,6 +666,15 @@ export const updateNoShowConfig = async (data) => {
     return await request('/no-show-config', { method: 'PUT', body: data });
 };
 
+// Cảnh báo phòng họp VPĐT chưa có người
+export const getEmptyRoomAlertConfig = async () => {
+    return await get('/empty-room-alert-config');
+};
+
+export const updateEmptyRoomAlertConfig = async (data) => {
+    return await request('/empty-room-alert-config', { method: 'PUT', body: data });
+};
+
 // B-M9.6b — Lấy cấu hình Security Alerts (GET /security-alerts-config)
 export const getSecurityAlertsConfig = async () => {
     return await get('/security-alerts-config');

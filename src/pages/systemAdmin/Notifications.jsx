@@ -60,7 +60,7 @@ const VEHICLE_TYPES = ['unknown_vehicle_alert', 'vehicle_unauthorized_alert', 'v
 const TYPE_CATEGORIES = [
     { key: 'vehicle', label: 'Xe ra vào', types: VEHICLE_TYPES },
     { key: 'camera', label: 'Camera & an ninh', types: ['device_offline_alert', 'security_alert', 'unknown_face_alert', 'person_watchlist_match'] },
-    { key: 'attendance', label: 'Chuyên cần', types: ['no_show_alert', 'late_checkin_alert', 'late_checkin_host_summary', 'attendance_excuse_submitted', 'attendance_excuse_reviewed'] },
+    { key: 'attendance', label: 'Chuyên cần', types: ['empty_room_alert', 'no_show_alert', 'late_checkin_alert', 'late_checkin_host_summary', 'attendance_excuse_submitted', 'attendance_excuse_reviewed'] },
     {
         key: 'meeting', label: 'Cuộc họp', types: [
             'meeting_invite', 'reminder', 'cancellation', 'meeting_report_requested', 'minutes_signoff_requested', 'minutes_signoff_result',
@@ -82,6 +82,7 @@ const TYPE_LABEL = {
     security_alert: 'Cảnh báo an ninh',
     unknown_face_alert: 'Người lạ',
     person_watchlist_match: 'Người trong danh sách giám sát',
+    empty_room_alert: 'Phòng chưa có người',
     no_show_alert: 'Vắng mặt cuộc họp',
     late_checkin_alert: 'Đi muộn cuộc họp',
     late_checkin_host_summary: 'Tổng hợp đi muộn (chủ trì)',
@@ -132,6 +133,7 @@ const getIcon = (type) => {
     switch (type) {
         case 'meeting_request_created':
             return <Clock className="w-5 h-5 text-action-blue" />;
+        case 'empty_room_alert':
         case 'no_show_alert':
             return <AlertTriangle className="w-5 h-5 text-sunset-gold" />;
         case 'unknown_vehicle_alert':
@@ -156,6 +158,7 @@ const getBgColor = (type, read) => {
     switch (type) {
         case 'meeting_request_created':
             return 'bg-blue-50/40 border-blue-150';
+        case 'empty_room_alert':
         case 'no_show_alert':
             return 'bg-yellow-50/40 border-yellow-150';
         case 'unknown_face_alert':

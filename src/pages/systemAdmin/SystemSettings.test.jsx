@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import SystemSettings from './SystemSettings';
-import { getSystemConfigs, getChannelMaps, getRooms, getZones, getNoShowConfig, getSecurityAlertsConfig, updateNoShowConfig, updateSecurityAlertsConfig, updateChannelMap } from '../../service/sysAdminServices';
+import { getSystemConfigs, getChannelMaps, getRooms, getZones, updateSystemConfig, getEmptyRoomAlertConfig, updateEmptyRoomAlertConfig, getSecurityAlertsConfig, updateSecurityAlertsConfig, updateChannelMap } from '../../service/sysAdminServices';
 import { fetchClassAttendanceClasses, fetchClassAttendanceSettings, getClassAttendanceSettings, updateClassAttendanceSettings } from '../../service/classAttendanceService';
 
 jest.mock('../../service/sysAdminServices', () => ({
     getSystemConfigs: jest.fn(), updateSystemConfig: jest.fn(), getChannelMaps: jest.fn(), updateChannelMap: jest.fn(),
-    getRooms: jest.fn(), getZones: jest.fn(), getNoShowConfig: jest.fn(), updateNoShowConfig: jest.fn(),
+    getRooms: jest.fn(), getZones: jest.fn(), getEmptyRoomAlertConfig: jest.fn(), updateEmptyRoomAlertConfig: jest.fn(),
     getSecurityAlertsConfig: jest.fn(), updateSecurityAlertsConfig: jest.fn(),
 }));
 jest.mock('../../service/classAttendanceService', () => ({
@@ -18,7 +18,7 @@ jest.mock('../../service/classAttendanceService', () => ({
 beforeEach(() => {
     jest.clearAllMocks();
     [getSystemConfigs, getChannelMaps, getRooms, getZones].forEach(api => api.mockResolvedValue({ success: true, data: [] }));
-    getNoShowConfig.mockResolvedValue({ success: true, data: {} });
+    getEmptyRoomAlertConfig.mockResolvedValue({ success: true, data: { enabled: false, thresholdMinutes: 15 } });
     getSecurityAlertsConfig.mockResolvedValue({ success: true, data: { autoResolveTimeoutMinutes: { value: 25, source: 'system_configs' } } });
     fetchClassAttendanceClasses.mockResolvedValue([]);
     fetchClassAttendanceSettings.mockResolvedValue({ classStartTime: '08:00', lateThresholdMinutes: 10, autoScanIntervalSeconds: 4 });
@@ -36,8 +36,8 @@ test('class list is not loaded until the admin searches; defaults apply to every
     expect(fetchClassAttendanceClasses).not.toHaveBeenCalled();
     await waitFor(() => expect(fetchClassAttendanceSettings).toHaveBeenCalledWith(undefined, undefined));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu cấu hình lớp học', exact: true })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Quy tắc không gian', exact: true }));
-    expect(screen.getByRole('heading', { name: 'Chính sách Vắng mặt', exact: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cảnh báo', exact: true }));
+    expect(screen.getByRole('heading', { name: 'Phòng chưa có người', exact: true })).toBeInTheDocument();
     expect(updateClassAttendanceSettings).not.toHaveBeenCalled();
 });
 
@@ -65,8 +65,8 @@ test('a class-list failure is shown in the search results without blocking navig
     const search = screen.getByLabelText('Tìm lớp để đặt cấu hình riêng');
     fireEvent.change(search, { target: { value: 'a' } });
     expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được danh sách lớp đã đồng bộ');
-    fireEvent.click(screen.getByRole('button', { name: 'Quy tắc không gian', exact: true }));
-    expect(screen.getByRole('heading', { name: 'Chính sách Vắng mặt', exact: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cảnh báo', exact: true }));
+    expect(screen.getByRole('heading', { name: 'Phòng chưa có người', exact: true })).toBeInTheDocument();
 });
 
 
@@ -119,7 +119,7 @@ test('header save writes the default classroom settings instead of reporting no 
         expect.objectContaining({ lateThresholdMinutes: 20 }), undefined, undefined,
     ));
     expect(await screen.findByText('Đã lưu cấu hình mặc định cho mọi lớp.')).toBeInTheDocument();
-    expect(updateNoShowConfig).not.toHaveBeenCalled();
+    expect(updateEmptyRoomAlertConfig).not.toHaveBeenCalled();
 });
 
 test('classroom settings load failure blocks saving stale cached values', async () => {
@@ -159,4 +159,48 @@ test('kênh trỏ tới khu vực đã xóa: báo rõ tên cũ và bắt chọn 
     fireEvent.click(await screen.findByRole('button', { name: 'Lưu thay đổi' }));
     expect((await screen.findAllByText('Vui lòng chọn Khu vực.')).length).toBeGreaterThan(0);
     expect(updateChannelMap).not.toHaveBeenCalled();
+});
+
+const openSettings = () => render(<MemoryRouter><SystemSettings /></MemoryRouter>);
+
+test('cảnh báo phòng chưa có người: bật rồi lưu; các ô thu hồi phòng cũ không còn hiện', async () => {
+    updateEmptyRoomAlertConfig.mockResolvedValue({ success: true });
+    openSettings();
+    const toggle = await screen.findByRole('checkbox', { name: 'Cảnh báo phòng chưa có người' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByLabelText('Cảnh báo sau giờ bắt đầu')).toBeDisabled();
+    expect(screen.queryByText('Thời gian chờ phản hồi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Trễ gửi cảnh báo')).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByLabelText('Cảnh báo sau giờ bắt đầu'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình', exact: true }));
+    await waitFor(() => expect(updateEmptyRoomAlertConfig).toHaveBeenCalledWith({ enabled: true, thresholdMinutes: 20 }));
+});
+
+test('lỗi tải cấu hình phòng chưa có người không chặn trang và không ghi đè', async () => {
+    getEmptyRoomAlertConfig.mockRejectedValue(new Error('404'));
+    openSettings();
+    expect(await screen.findByText(/Không tải được cấu hình cảnh báo phòng/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Cảnh báo phòng chưa có người' })).toBeDisabled();
+    expect(timeoutInput()).toHaveValue(25);
+});
+
+test('thời hạn lưu dữ liệu nằm ở tab riêng và lưu được', async () => {
+    getSystemConfigs.mockResolvedValue({ success: true, data: [{ key: 'snapshot_retention_days', value: '30' }] });
+    updateSystemConfig.mockResolvedValue({ success: true });
+    openSettings();
+    await screen.findByRole('heading', { name: 'Phòng chưa có người' });
+    expect(screen.queryByText('Thời hạn lưu dữ liệu')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu trữ dữ liệu' }));
+    const input = screen.getByLabelText('Ảnh chụp sự kiện');
+    expect(input).toHaveValue(30);
+    fireEvent.change(input, { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình', exact: true }));
+    await waitFor(() => expect(updateSystemConfig).toHaveBeenCalledWith({ key: 'snapshot_retention_days', value: '45' }));
+});
+
+test('báo rõ khi tự đóng cảnh báo chưa kích hoạt trên máy chủ', async () => {
+    getSecurityAlertsConfig.mockResolvedValue({ success: true, data: { autoResolveTimeoutMinutes: { value: 15 }, autoResolveActive: false } });
+    openSettings();
+    expect(await screen.findByText(/Chưa kích hoạt trên máy chủ/)).toBeInTheDocument();
 });
