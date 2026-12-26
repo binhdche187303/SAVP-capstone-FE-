@@ -2,14 +2,17 @@
 const NO_BUILDING = 'Chưa có tòa nhà';
 const NO_FLOOR = 'Chưa có tầng';
 /**
- * Nhãn tầng để hiển thị: mã tầng ("1", "G", "Hầm") thêm chữ "Tầng"; tên nhiều chữ như
- * "Thang máy", "Sân thượng" hoặc đã có "Tầng"/"Lầu" thì giữ nguyên.
+ * Nhãn tầng để hiển thị: chỉ thêm chữ "Tầng" cho mã tầng ("1", "3A", "G", "B1", "Hầm", "Trệt",
+ * "Lửng"); mọi tên khác như "Cổng", "Thang máy", "Tầng 3" giữ nguyên.
  */
 export const floorLabel = (f) => {
     const floor = String(f ?? '').trim();
     if (!floor) return NO_FLOOR;
-    return /^\S+$|^\d/.test(floor) ? `Tầng ${floor}` : floor;
+    return /^(\d.*|[a-z]\d*|hầm|trệt|lửng)$/i.test(floor) ? `Tầng ${floor}` : floor;
 };
+/** Khóa mặt bằng "Tòa - Tầng X" (dùng để lưu, không đổi) → nhãn hiển thị theo floorLabel. */
+export const floorKeyLabel = (key) =>
+    String(key ?? '').replace(/^(.* - )Tầng (.+)$/, (_, building, floor) => building + floorLabel(floor));
 /** Nhãn "Tòa › Tầng › Khu vực" cho một sự kiện — bỏ phần trống (không hiện "Chưa có tầng"). */
 export const zonePathLabel = ({ building, floor, zoneName } = {}) =>
     [building, floor ? floorLabel(floor) : null, zoneName].filter(Boolean).join(' › ');

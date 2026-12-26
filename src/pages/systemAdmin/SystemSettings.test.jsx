@@ -15,11 +15,17 @@ jest.mock('../../service/classAttendanceService', () => ({
     getClassAttendanceSettings: jest.fn(), saveClassAttendanceSettings: jest.fn(), updateClassAttendanceSettings: jest.fn(),
 }));
 
+const HOURS = {
+    unknown_vehicle: 168, vehicle_unauthorized: 168, stranger: 24, crowd: 24, intrusion: 24, person_watchlist_match: 0,
+    vehicle_control_match: 0, visitor_overstay: 0, visitor_must_leave: 0, visitor_zone_violation: 0,
+};
+const alertCfg = (o = {}) => ({ autoResolveEnabled: { value: true, source: 'system_configs' }, autoResolveHours: HOURS, schedulerActive: true, ...o });
+
 beforeEach(() => {
     jest.clearAllMocks();
     [getSystemConfigs, getChannelMaps, getRooms, getZones].forEach(api => api.mockResolvedValue({ success: true, data: [] }));
     getEmptyRoomAlertConfig.mockResolvedValue({ success: true, data: { enabled: false, thresholdMinutes: 15 } });
-    getSecurityAlertsConfig.mockResolvedValue({ success: true, data: { autoResolveTimeoutMinutes: { value: 25, source: 'system_configs' } } });
+    getSecurityAlertsConfig.mockResolvedValue({ success: true, data: alertCfg() });
     fetchClassAttendanceClasses.mockResolvedValue([]);
     fetchClassAttendanceSettings.mockResolvedValue({ classStartTime: '08:00', lateThresholdMinutes: 10, autoScanIntervalSeconds: 4 });
     getClassAttendanceSettings.mockReturnValue({ classStartTime: '08:00', lateThresholdMinutes: 10, autoScanIntervalSeconds: 4 });
@@ -70,24 +76,47 @@ test('a class-list failure is shown in the search results without blocking navig
 });
 
 
-const timeoutInput = () => screen.getByText('Thời gian tự động đóng cảnh báo không tái phát').parentElement.querySelector('input');
+const vehicleHours = () => screen.findByLabelText('Số giờ tự đóng: Xe lạ');
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình', exact: true }));
 
-test('reads the effective timeout returned by the real API and saves a number', async () => {
+test('khách tự đặt số giờ tự đóng cho từng loại cảnh báo', async () => {
     updateSecurityAlertsConfig.mockResolvedValue({ success: true });
     render(<MemoryRouter><SystemSettings /></MemoryRouter>);
-    await screen.findByText('Thời gian tự động đóng cảnh báo không tái phát');
-    expect(timeoutInput()).toHaveValue(25);
-    fireEvent.change(timeoutInput(), { target: { value: '30' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình', exact: true }));
-    await waitFor(() => expect(updateSecurityAlertsConfig).toHaveBeenCalledWith({ autoResolveTimeoutMinutes: 30 }));
+    const input = await vehicleHours();
+    await waitFor(() => expect(input).toHaveValue(168));
+    expect(screen.getByLabelText('Số giờ tự đóng: Đối tượng theo dõi')).toHaveValue(0);
+    fireEvent.change(input, { target: { value: '72' } });
+    save();
+    await waitFor(() => expect(updateSecurityAlertsConfig).toHaveBeenCalledWith({ autoResolveEnabled: true, autoResolveHours: { ...HOURS, unknown_vehicle: 72 } }));
 });
 
-test.each(['', '0', '-1', '1.5', '1441'])('does not submit invalid timeout %s', async value => {
+test('khách tự bật/tắt tự đóng ngay trên màn hình; đang tắt thì khóa ô số giờ', async () => {
+    getSecurityAlertsConfig.mockResolvedValue({ success: true, data: alertCfg({ autoResolveEnabled: { value: false, source: 'default' } }) });
+    updateSecurityAlertsConfig.mockResolvedValue({ success: true });
     render(<MemoryRouter><SystemSettings /></MemoryRouter>);
-    await screen.findByText('Thời gian tự động đóng cảnh báo không tái phát');
-    fireEvent.change(timeoutInput(), { target: { value } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình', exact: true }));
-    expect(await screen.findByText(/Thời gian tự động đóng cảnh báo phải là số nguyên/)).toBeInTheDocument();
+    expect(await vehicleHours()).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Tự động đóng cảnh báo'));
+    expect(await vehicleHours()).toBeEnabled();
+    save();
+    await waitFor(() => expect(updateSecurityAlertsConfig).toHaveBeenCalledWith({ autoResolveEnabled: true, autoResolveHours: HOURS }));
+});
+
+test.each(['', '-1', '1.5', '8761'])('không lưu số giờ tự đóng sai: %s', async value => {
+    render(<MemoryRouter><SystemSettings /></MemoryRouter>);
+    const input = await vehicleHours();
+    await waitFor(() => expect(input).toHaveValue(168));
+    fireEvent.change(input, { target: { value } });
+    save();
+    expect(await screen.findByText(/Số giờ tự đóng của "Xe lạ" phải là số nguyên từ 0 đến 8760/)).toBeInTheDocument();
+    expect(updateSecurityAlertsConfig).not.toHaveBeenCalled();
+});
+
+test('không đổi phần tự đóng thì không ghi lại', async () => {
+    render(<MemoryRouter><SystemSettings /></MemoryRouter>);
+    const input = await vehicleHours();
+    await waitFor(() => expect(input).toHaveValue(168));
+    save();
+    expect(await screen.findByText('Không có thay đổi nào cần lưu.')).toBeInTheDocument();
     expect(updateSecurityAlertsConfig).not.toHaveBeenCalled();
 });
 
@@ -182,7 +211,7 @@ test('lỗi tải cấu hình phòng chưa có người không chặn trang và 
     openSettings();
     expect(await screen.findByText(/Không tải được cấu hình cảnh báo phòng/)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Cảnh báo phòng chưa có người' })).toBeDisabled();
-    expect(timeoutInput()).toHaveValue(25);
+    expect(await vehicleHours()).toHaveValue(168);
 });
 
 test('thời hạn lưu dữ liệu nằm ở tab riêng và lưu được', async () => {
@@ -199,8 +228,8 @@ test('thời hạn lưu dữ liệu nằm ở tab riêng và lưu được', asy
     await waitFor(() => expect(updateSystemConfig).toHaveBeenCalledWith({ key: 'snapshot_retention_days', value: '45' }));
 });
 
-test('báo rõ khi tự đóng cảnh báo chưa kích hoạt trên máy chủ', async () => {
-    getSecurityAlertsConfig.mockResolvedValue({ success: true, data: { autoResolveTimeoutMinutes: { value: 15 }, autoResolveActive: false } });
+test('báo rõ khi tác vụ nền trên máy chủ đang tắt', async () => {
+    getSecurityAlertsConfig.mockResolvedValue({ success: true, data: alertCfg({ schedulerActive: false }) });
     openSettings();
-    expect(await screen.findByText(/Chưa kích hoạt trên máy chủ/)).toBeInTheDocument();
+    expect(await screen.findByText(/Tác vụ nền trên máy chủ đang tắt/)).toBeInTheDocument();
 });

@@ -1,3 +1,4 @@
+import { floorKeyLabel } from '../../utils/zoneGroups';
 import LoadingState from '../common/LoadingState';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -136,7 +137,7 @@ const FloorPlanView = ({ zones, building, alertsLink, layoutLink, height = 560 }
             <div className="absolute top-3 left-14 z-[400] flex items-center gap-2 bg-white/95 rounded-lg shadow px-2 py-1.5">
                 <select value={plan.floorKey} onChange={(e) => setFloorKey(e.target.value)}
                     className="border border-gray-300 rounded-md px-2 py-1 text-sm bg-white" aria-label="Chọn tầng">
-                    {floors.map((p) => <option key={p.floorKey} value={p.floorKey}>{p.floorKey}</option>)}
+                    {floors.map((p) => <option key={p.floorKey} value={p.floorKey}>{floorKeyLabel(p.floorKey)}</option>)}
                 </select>
                 <span className="text-xs text-gray-500 whitespace-nowrap">{cameras.length} camera trên bản vẽ</span>
             </div>

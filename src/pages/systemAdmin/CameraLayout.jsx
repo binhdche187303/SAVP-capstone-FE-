@@ -40,6 +40,7 @@ import {
   savedLayout,
   zoneFloorKey,
 } from "../../utils/floorPlan";
+import { floorKeyLabel } from "../../utils/zoneGroups";
 import { btnGhost, btnPrimary, errorBoxCls, pageCls } from "../../components/common/uiClasses";
 import "./CameraLayout.css";
 
@@ -303,7 +304,7 @@ const CameraLayout = ({ readOnly = false }) => {
   const handleRemovePlan = async () => {
     if (
       !current ||
-      !(await confirm({ message: `Xóa ảnh mặt bằng của "${current.key}"?`, confirmLabel: 'Xóa' }))
+      !(await confirm({ message: `Xóa ảnh mặt bằng của "${floorKeyLabel(current.key)}"?`, confirmLabel: 'Xóa' }))
     )
       return;
     setPlanBusy(true);
@@ -608,7 +609,7 @@ const CameraLayout = ({ readOnly = false }) => {
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-sm ${active ? "bg-blue-50 text-action-blue font-bold" : "text-midnight-indigo hover:bg-cloud-mist"}`}
                 >
-                  <span className="truncate">{f.key}</span>
+                  <span className="truncate">{floorKeyLabel(f.key)}</span>
                   <span className="flex items-center gap-1 shrink-0">
                     <span data-ui-text="action" className="text-[11px] text-slate-blue tabular-nums">
                       {s.total}
@@ -629,7 +630,7 @@ const CameraLayout = ({ readOnly = false }) => {
             <div className="camera-layout-card-heading camera-layout-map-heading">
               <div>
                 <p data-ui-text="label">Mặt bằng đang xem</p>
-                <h2>{current.key}</h2>
+                <h2>{floorKeyLabel(current.key)}</h2>
               </div>
               <span className="camera-layout-count">{placed.length} camera</span>
             </div>

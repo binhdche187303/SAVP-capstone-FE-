@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 
 import { getSystemConfigs, updateSystemConfig, getChannelMaps, updateChannelMap, getRooms, getZones, /* getNoShowConfig, updateNoShowConfig, */ getEmptyRoomAlertConfig, updateEmptyRoomAlertConfig, getSecurityAlertsConfig, updateSecurityAlertsConfig } from '../../service/sysAdminServices';
+import { getAlertTypeLabel } from '../../constants/alertType';
 import {
     DEFAULT_CLASS_ATTENDANCE_SETTINGS,
     fetchClassAttendanceClasses,
@@ -94,12 +95,12 @@ const SystemSettings = () => {
     const [retentionLoadError, setRetentionLoadError] = useState(null);
 
     // Cấu hình Security Alerts (nguồn riêng: GET/PUT /security-alerts-config)
-    const [securityAlertsConfig, setSecurityAlertsConfig] = useState({ autoResolveTimeoutMinutes: 15 });
-    const [autoResolveActive, setAutoResolveActive] = useState(true); // công tắc tự đóng trên máy chủ
+    const [securityAlertsConfig, setSecurityAlertsConfig] = useState({ enabled: false, hours: {} });
+    const [schedulerActive, setSchedulerActive] = useState(true); // tác vụ nền trên máy chủ
     const [securityAlertsLoadError, setSecurityAlertsLoadError] = useState(null);
     const [classSettingsLoading, setClassSettingsLoading] = useState(false);
     const [classSettingsError, setClassSettingsError] = useState(null);
-    const [dbSecurityAlertsConfig, setDbSecurityAlertsConfig] = useState({ autoResolveTimeoutMinutes: 15 });
+    const [dbSecurityAlertsConfig, setDbSecurityAlertsConfig] = useState({ enabled: false, hours: {} });
     const [classAttendanceClasses, setClassAttendanceClasses] = useState([]);
     const [classAttendanceLoading, setClassAttendanceLoading] = useState(false);
     const [classTargetsLoaded, setClassTargetsLoaded] = useState(false);
@@ -277,18 +278,17 @@ const SystemSettings = () => {
                 setSecurityAlertsLoadError(null);
                 const saRes = await getSecurityAlertsConfig();
                 if (saRes?.success && saRes.data) {
-                    const rawTimeout = saRes.data.autoResolveTimeoutMinutes;
-                    const timeout = rawTimeout?.value ?? rawTimeout;
-                    if (!validInteger(timeout, 1, 1440)) throw new Error('Giá trị thời gian đóng cảnh báo không hợp lệ.');
-                    const saData = { autoResolveTimeoutMinutes: Number(timeout) };
+                    const { autoResolveEnabled, autoResolveHours, schedulerActive: active } = saRes.data;
+                    if (!autoResolveHours) throw new Error('Máy chủ chưa hỗ trợ tự đóng theo từng loại.');
+                    const saData = { enabled: autoResolveEnabled?.value === true, hours: autoResolveHours };
                     setSecurityAlertsConfig(saData);
                     setDbSecurityAlertsConfig(saData);
-                    setAutoResolveActive(saRes.data.autoResolveActive !== false);
+                    setSchedulerActive(active !== false);
                 } else {
                     throw new Error('Không tải được cấu hình tự đóng cảnh báo.');
                 }
             } catch (saErr) {
-                setSecurityAlertsLoadError('Không tải được thời gian tự đóng cảnh báo. Vui lòng làm mới để thử lại.');
+                setSecurityAlertsLoadError('Không tải được cấu hình tự đóng cảnh báo. Vui lòng làm mới để thử lại.');
             }
 
             // Cấu hình chung (thời hạn lưu dữ liệu + 2 tab đang ẩn) — lỗi ở đây không chặn tab khác
@@ -415,8 +415,8 @@ const SystemSettings = () => {
     };
 
     // Form validation check
-    const handleSecurityAlertsChange = (value) => {
-        setSecurityAlertsConfig({ autoResolveTimeoutMinutes: value });
+    const handleSecurityAlertHoursChange = (type, value) => {
+        setSecurityAlertsConfig(prev => ({ ...prev, hours: { ...prev.hours, [type]: value } }));
     };
 
     const handleClassAttendanceChange = (key, value) => {
@@ -493,9 +493,11 @@ const SystemSettings = () => {
                 return false;
             }
         }
-        if (!securityAlertsLoadError && !validInteger(securityAlertsConfig.autoResolveTimeoutMinutes, 1, 1440)) {
-            setError('Thời gian tự động đóng cảnh báo phải là số nguyên từ 1 đến 1440 phút.');
-            return false;
+        for (const [type, value] of securityAlertsLoadError ? [] : Object.entries(securityAlertsConfig.hours)) {
+            if (!validInteger(value, 0, 8760)) {
+                setError(`Số giờ tự đóng của "${getAlertTypeLabel(type)}" phải là số nguyên từ 0 đến 8760.`);
+                return false;
+            }
         }
         return true;
     };
@@ -526,7 +528,8 @@ const SystemSettings = () => {
             || Number(emptyRoomConfig.thresholdMinutes) !== Number(dbEmptyRoomConfig.thresholdMinutes));
 
         // Security alerts config
-        const securityAlertsChanged = !securityAlertsLoadError && Number(securityAlertsConfig.autoResolveTimeoutMinutes) !== Number(dbSecurityAlertsConfig.autoResolveTimeoutMinutes);
+        const securityAlertsChanged = !securityAlertsLoadError && (securityAlertsConfig.enabled !== dbSecurityAlertsConfig.enabled
+            || Object.keys(securityAlertsConfig.hours).some(type => Number(securityAlertsConfig.hours[type]) !== Number(dbSecurityAlertsConfig.hours[type])));
 
         if (changedKeys.length === 0 && changedThresholdKeys.length === 0 && !emptyRoomChanged && !securityAlertsChanged) {
             setSuccessMessage('Không có thay đổi nào cần lưu.');
@@ -562,7 +565,8 @@ const SystemSettings = () => {
             // PUT /security-alerts-config
             if (securityAlertsChanged) {
                 updatePromises.push(updateSecurityAlertsConfig({
-                    autoResolveTimeoutMinutes: Number(securityAlertsConfig.autoResolveTimeoutMinutes)
+                    autoResolveEnabled: securityAlertsConfig.enabled,
+                    autoResolveHours: Object.fromEntries(Object.entries(securityAlertsConfig.hours).map(([type, value]) => [type, Number(value)]))
                 }));
             }
 
@@ -1206,12 +1210,47 @@ const SystemSettings = () => {
                                         </svg>
                                         Cảnh báo bảo mật
                                     </h2>
-                                    <p className="text-xs text-slate-blue mt-1">Kiểm soát thời gian hệ thống tự động đóng cảnh báo không tái phát.</p>
-                                    {!securityAlertsLoadError && !autoResolveActive && (
-                                        <p className="text-xs font-semibold text-amber-700 mt-1">Chưa kích hoạt trên máy chủ: cảnh báo hiện không tự đóng.</p>
+                                    <p className="text-xs text-slate-blue mt-1">Chọn loại cảnh báo được tự đóng khi không xảy ra lại. Cảnh báo tự đóng vẫn xem lại được trong danh sách đã xử lý.</p>
+                                    {!securityAlertsLoadError && !schedulerActive && (
+                                        <p className="text-xs font-semibold text-amber-700 mt-1">Tác vụ nền trên máy chủ đang tắt: cảnh báo hiện không tự đóng.</p>
                                     )}
                                 </div>
 
+                                <label className="flex items-center gap-3 cursor-pointer w-fit">
+                                    <input
+                                        type="checkbox"
+                                        aria-label="Tự động đóng cảnh báo"
+                                        className="w-4 h-4 accent-action-blue"
+                                        checked={securityAlertsConfig.enabled}
+                                        disabled={!!securityAlertsLoadError || saving}
+                                        onChange={(e) => setSecurityAlertsConfig(prev => ({ ...prev, enabled: e.target.checked }))}
+                                    />
+                                    <span className="text-sm font-semibold text-midnight-indigo">Tự động đóng cảnh báo</span>
+                                </label>
+                                <p className="text-xs text-steel-gray">Nhập số giờ không xảy ra lại thì tự đóng (24 giờ = 1 ngày). Nhập 0 nếu loại đó phải có người xử lý. Sau khi đóng, lần xảy ra tiếp theo sẽ tạo cảnh báo và thông báo mới.</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                                    {Object.keys(securityAlertsConfig.hours).map(type => (
+                                        <label key={type} className="flex items-center justify-between gap-3 px-4 py-2 bg-white border border-platinum-tint rounded-xl">
+                                            <span className="text-sm text-midnight-indigo">{getAlertTypeLabel(type)}</span>
+                                            <span className="flex items-center gap-2 shrink-0">
+                                                <input
+                                                    aria-label={`Số giờ tự đóng: ${getAlertTypeLabel(type)}`}
+                                                    type="number"
+                                                    min="0"
+                                                    max="8760"
+                                                    value={securityAlertsConfig.hours[type]}
+                                                    disabled={!!securityAlertsLoadError || saving || !securityAlertsConfig.enabled}
+                                                    onChange={(e) => handleSecurityAlertHoursChange(type, e.target.value)}
+                                                    className="w-24 px-3 py-2 border border-platinum-tint rounded-xl text-sm font-medium text-midnight-indigo focus:outline-none focus:border-action-blue disabled:opacity-60"
+                                                />
+                                                <span data-ui-text="primary" className="text-xs text-slate-blue font-semibold">giờ</span>
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <p className="text-xs text-steel-gray">Khi bật, cảnh báo lỗi thiết bị tự đóng lúc thiết bị kết nối lại.</p>
+
+                                {/* [TẠM BỎ 2026-12-26] Một số phút chung cho mọi loại, thay bằng số giờ theo từng loại ở trên.
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
                                     <div className="md:col-span-1 p-4 bg-white border border-platinum-tint rounded-xl space-y-2">
                                         <label className="block text-xs font-bold text-slate-blue uppercase">
@@ -1234,6 +1273,7 @@ const SystemSettings = () => {
                                         </div>
                                     </div>
                                 </div>
+                                */}
                             </div>
 
                         </div>

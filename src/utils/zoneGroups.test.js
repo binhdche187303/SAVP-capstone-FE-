@@ -1,4 +1,4 @@
-import { floorLabel, groupZones } from './zoneGroups';
+import { floorKeyLabel, floorLabel, groupZones } from './zoneGroups';
 
 test('gom khu vực theo tòa nhà → tầng, khu thiếu vị trí xếp cuối', () => {
     const groups = groupZones([
@@ -34,4 +34,15 @@ test('gợi ý tòa nhà/tầng: không trùng, sắp theo số, tầng lọc th
     expect(zoneLocationOptions(zones).buildings).toEqual(['Campus', 'Campus - G']);
     expect(zoneLocationOptions(zones, 'campus - g').floors).toEqual(['Tầng 1', 'Tầng 2', 'Tầng 10']);
     expect(zoneLocationOptions(zones, 'Tòa mới').floors).toEqual(['G', 'Hầm', 'Tầng 1', 'Tầng 2', 'Tầng 10']);
+});
+
+test('tên một từ không phải mã tầng ("Cổng") giữ nguyên, không thành "Tầng Cổng"', () => {
+    expect(['Cổng', 'Sân', 'Lobby'].map(floorLabel)).toEqual(['Cổng', 'Sân', 'Lobby']);
+    expect(['G', 'g', '12', '3A', 'B2', 'trệt', 'Lửng'].map(floorLabel)).toEqual(['Tầng G', 'Tầng g', 'Tầng 12', 'Tầng 3A', 'Tầng B2', 'Tầng trệt', 'Tầng Lửng']);
+});
+
+test('nhãn của khóa mặt bằng "Tòa - Tầng X" theo cùng quy tắc', () => {
+    expect(floorKeyLabel('Khuôn viên - Tầng CỔNG')).toBe('Khuôn viên - CỔNG');
+    expect(floorKeyLabel('Campus - G - Tầng 1')).toBe('Campus - G - Tầng 1');
+    expect(floorKeyLabel('Tên khác')).toBe('Tên khác');
 });
