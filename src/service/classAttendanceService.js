@@ -108,9 +108,8 @@ export const updateClassAttendanceSettings = async (settings, classId, administr
     const response = await patch('/class-attendance/settings', {
         classId,
         administrativeClass,
-        classStartTime: settings.classStartTime,
-        lateThresholdMinutes: Number(settings.lateThresholdMinutes),
-        autoScanIntervalSeconds: Number(settings.autoScanIntervalSeconds)
+        // Chỉ gửi mục được truyền vào; null = bỏ phần đặt riêng của lớp.
+        ...settings
     });
     if (!response?.success || !response.data) throw new Error('Không lưu được cấu hình điểm danh lớp học.');
     return response.data;

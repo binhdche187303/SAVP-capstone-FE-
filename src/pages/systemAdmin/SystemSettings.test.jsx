@@ -233,3 +233,114 @@ test('báo rõ khi tác vụ nền trên máy chủ đang tắt', async () => {
     openSettings();
     expect(await screen.findByText(/Tác vụ nền trên máy chủ đang tắt/)).toBeInTheDocument();
 });
+
+describe('ánh xạ kênh camera cổng', () => {
+    const Z1 = 'zone-1';
+    const Z2 = 'zone-2';
+    const openGate = async (maps = {}) => {
+        const { room = {}, dir = { 31: 'leave' }, presence = { 31: Z1 }, gate = { 31: Z1 } } = maps;
+        getZones.mockResolvedValue({ success: true, data: [{ id: Z1, zone_name: 'Cổng 2' }, { id: Z2, zone_name: 'Cổng 3' }] });
+        getChannelMaps.mockResolvedValue({
+            success: true, cameraNames: { 31: 'Gate2-1' }, data: [
+                { key: 'ivss.channel_room_map', value: room }, { key: 'ivss.channel_direction_map', value: dir },
+                { key: 'ivss.channel_presence_zone_map', value: presence }, { key: 'ivss.channel_zone_map', value: gate },
+            ],
+        });
+        updateChannelMap.mockResolvedValue({ success: true });
+        openSettings();
+        fireEvent.click(await screen.findByRole('button', { name: 'Cấu hình Camera & Cảm biến' }));
+        fireEvent.click(await screen.findByTitle('Sửa'));
+    };
+    const saveRow = async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+        await screen.findByText('Đã cập nhật ánh xạ kênh camera.');
+    };
+
+    test('hiện đúng vai trò, khu vực, hướng và tên camera', async () => {
+        await openGate();
+        const row = document.querySelector('tbody tr');
+        expect(row).toHaveTextContent('Camera cổng ra vào');
+        expect(row).toHaveTextContent('Cổng 2 · Ra');
+        expect(row).toHaveTextContent('Gate2-1');
+    });
+
+    test('mở ra rồi lưu mà không đổi gì → không ghi đè gì', async () => {
+        await openGate();
+        await saveRow();
+        expect(updateChannelMap).not.toHaveBeenCalled();
+    });
+
+    test('đổi hướng → chỉ ghi hướng, vai trò cổng và khu vực giữ nguyên', async () => {
+        await openGate();
+        fireEvent.click(screen.getByRole('button', { name: 'Vào' }));
+        await saveRow();
+        expect(updateChannelMap.mock.calls).toEqual([[{ key: 'ivss.channel_direction_map', value: { 31: 'enter' } }]]);
+    });
+
+    test('đổi khu vực cổng → khu vực hiện diện của kênh đổi theo', async () => {
+        await openGate();
+        fireEvent.change(screen.getAllByRole('combobox').at(-1), { target: { value: Z2 } });
+        await saveRow();
+        expect(updateChannelMap).toHaveBeenCalledTimes(2);
+        expect(updateChannelMap).toHaveBeenCalledWith({ key: 'ivss.channel_presence_zone_map', value: { 31: Z2 } });
+        expect(updateChannelMap).toHaveBeenCalledWith({ key: 'ivss.channel_zone_map', value: { 31: Z2 } });
+    });
+
+    test('camera khu vực có hướng "Hiện diện" → lưu lại không làm mất hướng', async () => {
+        await openGate({ dir: { 31: 'seen' }, gate: {} });
+        await saveRow();
+        expect(updateChannelMap).not.toHaveBeenCalled();
+    });
+});
+
+describe('cấu hình riêng một lớp', () => {
+    const NONE = { classStartTime: false, lateThresholdMinutes: false, autoScanIntervalSeconds: false };
+    const openClass = async (settings) => {
+        fetchClassAttendanceClasses.mockResolvedValue([{ id: 'c1', code: 'A', subject: 'Môn A', administrativeClasses: ['K1'] }]);
+        fetchClassAttendanceSettings.mockImplementation(async (classId) => (classId
+            ? { classStartTime: '08:00', lateThresholdMinutes: 10, autoScanIntervalSeconds: 4, overrides: NONE, ...settings }
+            : { classStartTime: '08:00', lateThresholdMinutes: 10, autoScanIntervalSeconds: 4 }));
+        updateClassAttendanceSettings.mockImplementation(async (body) => ({ classStartTime: '08:00', lateThresholdMinutes: 10, autoScanIntervalSeconds: 4, overrides: NONE, ...body }));
+        await openClassroom();
+        fireEvent.change(screen.getByLabelText('Tìm lớp để đặt cấu hình riêng'), { target: { value: 'môn a' } });
+        fireEvent.click(await screen.findByRole('button', { name: /A - Môn A - Lớp K1/ }));
+        await waitFor(() => expect(screen.getByLabelText('Ngưỡng đi muộn')).toBeEnabled());
+    };
+    const saveClass = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình lớp học' }));
+
+    test('chưa đặt giờ riêng → ô giờ để trống; đổi ngưỡng muộn thì chỉ gửi ngưỡng muộn', async () => {
+        await openClass();
+        expect(screen.getByLabelText('Giờ bắt đầu vào học')).toHaveValue('');
+        fireEvent.change(screen.getByLabelText('Ngưỡng đi muộn'), { target: { value: '20' } });
+        saveClass();
+        await waitFor(() => expect(updateClassAttendanceSettings).toHaveBeenCalledWith({ lateThresholdMinutes: 20 }, 'c1', 'K1'));
+    });
+
+    test('không đổi gì → không gửi', async () => {
+        await openClass();
+        saveClass();
+        expect(await screen.findByText('Không có thay đổi nào cần lưu.')).toBeInTheDocument();
+        expect(updateClassAttendanceSettings).not.toHaveBeenCalled();
+    });
+
+    test('xóa giờ riêng → quay về thời khóa biểu', async () => {
+        await openClass({ classStartTime: '18:00', overrides: { ...NONE, classStartTime: true } });
+        expect(screen.getByLabelText('Giờ bắt đầu vào học')).toHaveValue('18:00');
+        fireEvent.change(screen.getByLabelText('Giờ bắt đầu vào học'), { target: { value: '' } });
+        saveClass();
+        await waitFor(() => expect(updateClassAttendanceSettings).toHaveBeenCalledWith({ classStartTime: null }, 'c1', 'K1'));
+    });
+
+    test('nút "Dùng lại mặc định" bỏ mọi phần đặt riêng; lớp chưa đặt riêng thì không có nút', async () => {
+        await openClass({ lateThresholdMinutes: 20, overrides: { ...NONE, lateThresholdMinutes: true } });
+        fireEvent.click(screen.getByRole('button', { name: 'Dùng lại mặc định' }));
+        await waitFor(() => expect(updateClassAttendanceSettings).toHaveBeenCalledWith(
+            { classStartTime: null, lateThresholdMinutes: null, autoScanIntervalSeconds: null }, 'c1', 'K1'));
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Dùng lại mặc định' })).not.toBeInTheDocument());
+    });
+});
+
+test('ghi rõ giờ vào học và ngưỡng đi muộn chỉ dùng cho điểm danh tự động', async () => {
+    await openClassroom();
+    expect(screen.getByText(/chỉ áp dụng khi điểm danh lớp tự động bằng khuôn mặt/)).toBeInTheDocument();
+});

@@ -119,6 +119,10 @@ const SystemSettings = () => {
     const [selectedClassAttendanceClassId, setSelectedClassAttendanceClassId] = useState('');
     const [classAttendanceConfig, setClassAttendanceConfig] = useState(DEFAULT_CLASS_ATTENDANCE_SETTINGS);
 
+    const [loadedClassConfig, setLoadedClassConfig] = useState(DEFAULT_CLASS_ATTENDANCE_SETTINGS); // giá trị đang lưu, để biết ô nào đã đổi
+    const [classOverrides, setClassOverrides] = useState({});
+    const hasClassOverride = Object.values(classOverrides).some(Boolean);
+
     const GLOBAL_CLASS_TARGET = { value: '', classId: undefined, className: undefined, item: null };
     const selectedAttendanceTarget = (selectedClassAttendanceClassId
         && classAttendanceTargets.find(target => target.value === selectedClassAttendanceClassId))
@@ -174,6 +178,7 @@ const SystemSettings = () => {
         'attendance.late_grace_minutes': 0
     });
     const [dbChannelMaps, setDbChannelMaps] = useState({});
+    const [cameraNames, setCameraNames] = useState({}); // kênh → tên camera
     const [missingPlaces, setMissingPlaces] = useState({}); // id phòng/khu vực đã xóa mà kênh còn trỏ tới → tên cũ
     const [rooms, setRooms] = useState([]);
     const [zones, setZones] = useState([]);
@@ -323,6 +328,7 @@ const SystemSettings = () => {
             const mergedChannels = parseChannelMapsData(channelRes.data);
             setChannelMaps(mergedChannels);
             setDbChannelMaps(mergedChannels);
+            setCameraNames(channelRes.cameraNames || {});
             setMissingPlaces(Object.assign({}, ...channelRes.data.map(item => item.missing || {})));
 
             // Rooms + Zones — nguồn cho dropdown của form Thêm/Sửa kênh, lỗi ở đây không chặn tab
@@ -363,13 +369,12 @@ const SystemSettings = () => {
         let cancelled = false;
         setClassSettingsLoading(true);
         setClassSettingsError(null);
+        setClassOverrides({});
         setClassAttendanceConfig(getClassAttendanceSettings(target.classId, target.className));
         fetchClassAttendanceSettings(target.classId, target.className)
             .then(settings => {
                 if (cancelled) return;
-                const nextSettings = { ...DEFAULT_CLASS_ATTENDANCE_SETTINGS, ...settings };
-                setClassAttendanceConfig(nextSettings);
-                saveClassAttendanceSettings(nextSettings, target.classId, target.className);
+                applyClassSettings(settings, target);
             })
             .catch(attendanceErr => {
                 if (!cancelled) setClassSettingsError('Không tải được cấu hình lớp học. Vui lòng làm mới để thử lại.');
@@ -423,6 +428,37 @@ const SystemSettings = () => {
         setClassAttendanceConfig(prev => ({ ...prev, [key]: value }));
     };
 
+    // Lớp chưa đặt giờ riêng thì ô giờ để trống (đang theo thời khóa biểu).
+    const applyClassSettings = (settings, target) => {
+        const overrides = (target?.classId && settings.overrides) || {};
+        const next = { ...DEFAULT_CLASS_ATTENDANCE_SETTINGS, ...settings };
+        saveClassAttendanceSettings(next, target?.classId, target?.className);
+        const form = target?.classId && !overrides.classStartTime ? { ...next, classStartTime: '' } : next;
+        setClassAttendanceConfig(form);
+        setLoadedClassConfig(form);
+        setClassOverrides(overrides);
+    };
+
+    const saveClassSettings = async (changes, message) => {
+        const target = selectedAttendanceTarget;
+        setSaving(true);
+        try {
+            applyClassSettings(await updateClassAttendanceSettings(changes, target?.classId, target?.className), target);
+            setSuccessMessage(message);
+        } catch (err) {
+            setError(err?.message || err?.error?.message || 'Không thể lưu cấu hình điểm danh lớp học.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleResetClassOverride = () => {
+        setError(null);
+        setSuccessMessage(null);
+        return saveClassSettings({ classStartTime: null, lateThresholdMinutes: null, autoScanIntervalSeconds: null },
+            `${targetLabel(selectedAttendanceTarget)} đã dùng lại cấu hình mặc định.`);
+    };
+
     const handleSaveClassAttendanceConfig = async () => {
         setError(null);
         setSuccessMessage(null);
@@ -430,7 +466,8 @@ const SystemSettings = () => {
             setError('Cấu hình lớp học chưa tải xong, vui lòng thử lại.');
             return;
         }
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(classAttendanceConfig.classStartTime)) {
+        const followsTimetable = !isGlobalClassTarget && !classAttendanceConfig.classStartTime;
+        if (!followsTimetable && !/^([01]\d|2[0-3]):[0-5]\d$/.test(classAttendanceConfig.classStartTime)) {
             setError('Giờ bắt đầu vào học phải hợp lệ (00:00–23:59).');
             return;
         }
@@ -442,26 +479,21 @@ const SystemSettings = () => {
             setError('Chu kỳ cập nhật phải là số nguyên từ 2 đến 300 giây.');
             return;
         }
-        setSaving(true);
-        try {
-            const target = selectedAttendanceTarget;
-            const saved = await updateClassAttendanceSettings({
-                ...classAttendanceConfig,
-                lateThresholdMinutes: Number(classAttendanceConfig.lateThresholdMinutes),
-                autoScanIntervalSeconds: Number(classAttendanceConfig.autoScanIntervalSeconds)
-            }, target?.classId, target?.className);
-            const nextSettings = {
-                ...DEFAULT_CLASS_ATTENDANCE_SETTINGS,
-                ...saved
-            };
-            setClassAttendanceConfig(nextSettings);
-            saveClassAttendanceSettings(nextSettings, target?.classId, target?.className);
-            setSuccessMessage(target?.classId ? `Đã lưu cấu hình riêng cho ${targetLabel(target)}.` : 'Đã lưu cấu hình mặc định cho mọi lớp.');
-        } catch (err) {
-            setError(err?.message || err?.error?.message || 'Không thể lưu cấu hình điểm danh lớp học.');
-        } finally {
-            setSaving(false);
+        // Chỉ gửi ô thực sự đổi: đặt riêng ngưỡng muộn không được kéo theo giờ vào học, đè thời khóa biểu.
+        const changes = {};
+        if (classAttendanceConfig.classStartTime !== loadedClassConfig.classStartTime) {
+            changes.classStartTime = classAttendanceConfig.classStartTime || null;
         }
+        ['lateThresholdMinutes', 'autoScanIntervalSeconds'].forEach(key => {
+            if (Number(classAttendanceConfig[key]) !== Number(loadedClassConfig[key])) changes[key] = Number(classAttendanceConfig[key]);
+        });
+        if (Object.keys(changes).length === 0) {
+            setSuccessMessage('Không có thay đổi nào cần lưu.');
+            return;
+        }
+        await saveClassSettings(changes, isGlobalClassTarget
+            ? 'Đã lưu cấu hình mặc định cho mọi lớp.'
+            : `Đã lưu cấu hình riêng cho ${targetLabel(selectedAttendanceTarget)}.`);
     };
 
     const validateConfigs = (data) => {
@@ -595,10 +627,7 @@ const SystemSettings = () => {
         setSecurityAlertsConfig({ ...dbSecurityAlertsConfig });
         setConfigs({ ...dbConfigs });
         setChannelMaps({ ...dbChannelMaps });
-        setClassAttendanceConfig(getClassAttendanceSettings(
-            selectedAttendanceTarget?.classId,
-            selectedAttendanceTarget?.className
-        ));
+        setClassAttendanceConfig(loadedClassConfig);
         setChannelEditor(emptyChannelEditor);
     };
 
@@ -630,6 +659,10 @@ const SystemSettings = () => {
         const pZoneMap = maps['ivss.channel_presence_zone_map'] || {};
         const zMap = maps['ivss.channel_zone_map'] || {};
 
+        // Camera cổng thường nằm ở cả map cổng lẫn map hiện diện nên phải xét cổng trước.
+        if (zMap[channelId] !== undefined && roomMap[channelId] === undefined) {
+            return { role: 'gate', roomId: '', direction: dirMap[channelId] || 'enter', zoneId: zMap[channelId] };
+        }
         if (pZoneMap[channelId] !== undefined && roomMap[channelId] === undefined) {
             return { role: 'zone', roomId: '', direction: '', zoneId: pZoneMap[channelId] };
         }
@@ -816,6 +849,9 @@ const SystemSettings = () => {
             }
             const freshMaps = parseChannelMapsData(freshRes.data);
             const newMaps = cloneChannelMapsWithoutId(freshMaps, channelId);
+            const oldGateZone = freshMaps['ivss.channel_zone_map']?.[channelId];
+            const oldPresenceZone = freshMaps['ivss.channel_presence_zone_map']?.[channelId];
+            const oldDirection = freshMaps['ivss.channel_direction_map']?.[channelId];
 
             if (channelEditor.role === 'checkin_out') {
                 newMaps['ivss.channel_room_map'][channelId] = channelEditor.roomId;
@@ -824,8 +860,16 @@ const SystemSettings = () => {
                 newMaps['ivss.channel_room_map'][channelId] = channelEditor.roomId;
             } else if (channelEditor.role === 'zone') {
                 newMaps['ivss.channel_presence_zone_map'][channelId] = channelEditor.zoneId;
+                // Vẫn là camera khu vực thì giữ hướng đã lưu (form không hiện ô hướng cho vai này).
+                if (oldGateZone === undefined && oldPresenceZone !== undefined && oldDirection !== undefined) {
+                    newMaps['ivss.channel_direction_map'][channelId] = oldDirection;
+                }
             } else if (channelEditor.role === 'gate') {
                 newMaps['ivss.channel_zone_map'][channelId] = channelEditor.zoneId;
+                // Camera cổng đang tính cả hiện diện thì giữ phần đó, đi theo khu vực cổng khi đổi khu vực.
+                if (oldPresenceZone !== undefined) {
+                    newMaps['ivss.channel_presence_zone_map'][channelId] = channelEditor.zoneId === oldGateZone ? oldPresenceZone : channelEditor.zoneId;
+                }
                 newMaps['ivss.channel_direction_map'][channelId] = channelEditor.direction;
             }
 
@@ -1347,6 +1391,9 @@ const SystemSettings = () => {
                                 <p className="text-xs text-slate-blue mt-1">
                                     Ngưỡng đi muộn và chu kỳ cập nhật áp dụng chung cho mọi lớp; giờ vào học lấy theo thời khóa biểu. Có thể đặt riêng cho từng lớp khi cần.
                                 </p>
+                                <p className="text-xs font-semibold text-amber-700 mt-1">
+                                    Giờ vào học và ngưỡng đi muộn chỉ áp dụng khi điểm danh lớp tự động bằng khuôn mặt, chức năng này hiện chưa bật. Khi điểm danh tay, giảng viên tự chọn trạng thái.
+                                </p>
                             </div>
 
                             {classSettingsError && <p role="alert" className="text-sm text-red-600">{classSettingsError}</p>}
@@ -1365,6 +1412,11 @@ const SystemSettings = () => {
                                         {!isGlobalClassTarget && (
                                             <button type="button" onClick={() => setSelectedClassAttendanceClassId('')} className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-platinum-tint bg-white text-slate-blue hover:text-action-blue">
                                                 Quay lại mặc định
+                                            </button>
+                                        )}
+                                        {!isGlobalClassTarget && hasClassOverride && (
+                                            <button type="button" onClick={handleResetClassOverride} disabled={classSettingsLoading || saving} className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-platinum-tint bg-white text-red-600 hover:bg-red-50 disabled:opacity-50">
+                                                Dùng lại mặc định
                                             </button>
                                         )}
                                     </div>
@@ -1404,7 +1456,7 @@ const SystemSettings = () => {
                                     <span className="text-xs text-steel-gray mt-1 block flex-1">
                                         {isGlobalClassTarget
                                             ? 'Hệ thống lấy giờ bắt đầu theo thời khóa biểu của từng buổi học. Giờ này chỉ dùng khi buổi học không có giờ trên thời khóa biểu.'
-                                            : 'Giờ vào học riêng cho lớp này — thay cho giờ trên thời khóa biểu.'}
+                                            : 'Để trống thì theo thời khóa biểu. Nhập giờ nếu lớp này cần giờ vào học khác thời khóa biểu.'}
                                     </span>
                                     <input aria-label="Giờ bắt đầu vào học"
                                         type="time"
@@ -1651,14 +1703,16 @@ const SystemSettings = () => {
                                         <div className="overflow-x-auto">
                                             <ResponsiveTable className="w-full text-left text-sm">
 <colgroup>
-<col style={{ width: '17%' }} />
-<col style={{ width: '18%' }} />
-<col style={{ width: '57%' }} />
-<col style={{ width: '8%' }} />
+<col style={{ width: '10%' }} />
+<col style={{ width: '22%' }} />
+<col style={{ width: '20%' }} />
+<col style={{ width: '39%' }} />
+<col style={{ width: '9%' }} />
 </colgroup>
                                                 <thead className="bg-cloud-mist/50 border-b border-platinum-tint">
                                                     <tr>
                                                         <th className="px-3 py-2.5 font-bold text-[11px] text-slate-blue uppercase tracking-wider w-24 text-center">ID Kênh</th>
+                                                        <th className="px-3 py-2.5 font-bold text-[11px] text-slate-blue uppercase tracking-wider text-left">Camera</th>
                                                         <th className="px-3 py-2.5 font-bold text-[11px] text-slate-blue uppercase tracking-wider w-52 text-center">Vai trò</th>
                                                         <th className="px-3 py-2.5 font-bold text-[11px] text-slate-blue uppercase tracking-wider text-left">Chi tiết</th>
                                                         <th className="px-3 py-2.5 w-20 text-right"></th>
@@ -1668,6 +1722,7 @@ const SystemSettings = () => {
                                                     {paginatedChannelRows.map((row) => (
                                                         <tr key={row.id} className="hover:bg-cloud-mist/30 transition-colors">
                                                             <td className="px-3 py-2.5 font-mono text-xs font-semibold text-midnight-indigo text-center">{row.id}</td>
+                                                            <td className="px-3 py-2.5 text-left text-sm font-semibold text-midnight-indigo">{cameraNames[row.id] || <span className="font-normal text-steel-gray">Chưa có tên</span>}</td>
                                                             <td className="px-3 py-2.5 text-center">
                                                                 <span data-ui-text="badge" className={`inline-flex px-2 py-1 rounded-full text-[11px] font-bold ${row.role === 'conflict' ? 'bg-red-100 text-red-600' : 'bg-blue-50 text-action-blue'}`}>
                                                                     {ROLE_LABELS[row.role] || row.role}
@@ -1725,6 +1780,7 @@ const SystemSettings = () => {
                         <h3 className="font-bold text-midnight-indigo text-base flex items-center gap-2">
                             <Camera className="w-4 h-4 text-action-blue" />
                             {channelEditor.mode === 'add' ? 'Thêm kênh camera' : 'Chỉnh sửa kênh camera'}
+                            {channelEditor.mode === 'edit' && cameraNames[channelEditor.channelId] ? <span>: {cameraNames[channelEditor.channelId]}</span> : null}
                         </h3>
                         <button
                             type="button"
