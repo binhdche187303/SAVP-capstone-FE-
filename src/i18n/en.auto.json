@@ -5933,10 +5933,120 @@
     "Phát hiện vắng mặt → gửi cảnh báo (luôn tự động) → chờ phản hồi → nếu bật, tự động đổi trạng thái phòng.": "Absence detected → send alert (always automatic) → wait for response → if enabled, automatically change the room status.",
     "Quy tắc không gian": "Space rules",
     "Lưu trữ dữ liệu": "Data retention",
+    "Giờ vào học và ngưỡng đi muộn chỉ áp dụng khi điểm danh lớp tự động bằng khuôn mặt. Hệ thống hiện chưa có chức năng này; khi điểm danh tay, giảng viên tự chọn trạng thái.": "Class start time and late threshold apply only to automatic face-based class attendance. The system does not have this feature yet; for manual attendance, the lecturer selects the status.",
+    "Ra": "Out",
+    "Khu vực đã xóa": "Deleted zone",
+    "Phòng đã xóa": "Deleted room",
+    "(tên cũ:": "(former name:",
+    ", cần chọn lại": ", please select again",
+    "Chưa tải được tên khu vực": "Zone name could not be loaded",
+    "Chưa tải được tên phòng": "Room name could not be loaded",
+    "Không tải được danh sách lớp đã đồng bộ. Vui lòng thử lại.": "Could not load the synced class list. Please try again.",
+    "Không tải được cấu hình.": "Could not load settings.",
+    "Không tải được cấu hình cảnh báo phòng chưa có người. Vui lòng làm mới để thử lại.": "Could not load empty room alert settings. Please refresh to try again.",
+    "Không tải được cấu hình tự đóng cảnh báo. Vui lòng làm mới để thử lại.": "Could not load alert auto-close settings. Please refresh to try again.",
+    "Không tải được cấu hình chung.": "Could not load general settings.",
+    "Không tải được thời hạn lưu dữ liệu. Vui lòng làm mới để thử lại.": "Could not load data retention periods. Please refresh to try again.",
+    "Lớp này đã dùng lại cấu hình mặc định.": "This class now uses the default settings.",
+    "Cấu hình lớp học chưa tải xong, vui lòng thử lại.": "Class settings have not finished loading, please try again.",
+    "Đã lưu cấu hình mặc định cho mọi lớp.": "Default settings saved for all classes.",
+    "Đã lưu cấu hình riêng cho lớp này.": "Settings saved for this class.",
+    "Số phút chờ trước khi cảnh báo phải là số nguyên từ 1 đến 240.": "Minutes before alerting must be a whole number from 1 to 240.",
+    "Ngưỡng đi muộn và chu kỳ cập nhật áp dụng chung cho mọi lớp; giờ vào học lấy theo thời khóa biểu. Có thể đặt riêng cho từng lớp khi cần.": "The late threshold and refresh interval apply to all classes; start times follow the timetable. You can set values for an individual class when needed.",
+    "Phạm vi áp dụng": "Scope",
+    "Mặc định áp dụng cho": "By default, these apply to",
+    "mọi lớp": "all classes",
+    ". Chỉ khi một lớp cần khác (vd. lớp ca tối, thực hành) mới tìm lớp đó để đặt riêng.": ". Search for a class only if it needs different values (e.g. evening or lab classes).",
+    "Đang sửa: Mặc định cho mọi lớp": "Editing: Default for all classes",
+    "Đang sửa riêng:": "Editing class:",
+    "Quay lại mặc định": "Back to defaults",
+    "Tìm lớp để đặt cấu hình riêng": "Find a class to set its own values",
+    "Tìm lớp để đặt riêng (không bắt buộc): gõ mã lớp, tên môn hoặc lớp hành chính…": "Find a class to customize (optional): type a class code, course name or administrative class…",
+    "Đang tải danh sách lớp…": "Loading classes…",
+    "Không tìm thấy lớp phù hợp.": "No matching classes found.",
+    "Hệ thống lấy giờ bắt đầu theo thời khóa biểu của từng buổi học. Giờ này chỉ dùng khi buổi học không có giờ trên thời khóa biểu.": "The start time comes from each session's timetable. This time is used only when a session has no timetable start time.",
+    "Chọn tất cả trên trang": "Select all on this page",
+    "Xem và duyệt lý do": "View and review reason",
+    "Gõ để tìm…": "Type to search…",
+    "Không có kết quả phù hợp": "No matching results",
+    ", đang kết nối lại": ", reconnecting",
+    "Vui lòng nhập lý do từ chối (ít nhất 3 ký tự).": "Please enter a rejection reason (at least 3 characters).",
+    "Đã khóa (quá 24 giờ sau khi kết thúc)": "Locked (more than 24 hours after the meeting ended)",
+    "Tối thiểu 5 ký tự": "At least 5 characters",
+    "Nêu lý do từ chối để người gửi biết (tối thiểu 3 ký tự)": "Tell the sender why it was rejected (at least 3 characters)",
+    "Ngày gửi": "Send date",
+    "Đơn vị của cán bộ nhận": "Recipient's unit",
+    "Gõ để tìm đơn vị…": "Type to find a unit…",
+    "Gõ tên, mã hoặc email cán bộ…": "Type a staff name, code or email…",
+    "Từ đầu tháng đến hôm qua": "Start of month to yesterday",
+    "Quý trước": "Previous quarter",
+    "Học kỳ vừa kết thúc": "Last completed semester",
+    "Học kỳ hiện tại (đến hôm qua)": "Current semester (to yesterday)",
+    "Năm học hiện tại (đến hôm qua)": "Current academic year (to yesterday)",
+    "Hằng quý": "Quarterly",
+    "Mỗi học kỳ (2 lần/năm)": "Every semester (twice a year)",
+    "Hằng năm": "Yearly",
+    "Gửi vào tháng đầu mỗi quý (tháng 1, 4, 7, 10).": "Sent in the first month of each quarter (January, April, July, October).",
+    "Gửi tháng 2 (sau học kỳ 1) và tháng 8 (sau học kỳ 2); kỳ dữ liệu lấy theo học kỳ đồng bộ từ UEL.": "Sent in February (after semester 1) and August (after semester 2); the data period follows semesters synced from UEL.",
+    "Năm học tính từ 01/09 đến 31/08 (hoặc theo học kỳ đồng bộ từ UEL).": "The academic year runs from 01/09 to 31/08 (or follows semesters synced from UEL).",
+    "cuối tháng": "end of month",
+    "Cập nhật cảnh báo phòng chưa có người": "Update empty room alert",
+    "Tạo máy điểm danh": "Create attendance kiosk",
+    "Đổi phòng máy điểm danh": "Change attendance kiosk room",
+    "Tạo lại link máy điểm danh": "Regenerate attendance kiosk link",
+    "Thu hồi máy điểm danh": "Revoke attendance kiosk",
+    "Sửa máy điểm danh": "Edit attendance kiosk",
+    "Xóa máy điểm danh": "Delete attendance kiosk",
+    "loại khu vực": "zone type",
+    "link xem live cuộc họp": "live meeting link",
+    "Link xem live cuộc họp": "Live meeting link",
+    "máy điểm danh": "attendance kiosk",
+    "Gõ mã hoặc tên đơn vị…": "Type a unit code or name…",
+    "Gồm cả": "Including",
+    "đơn vị con": "sub-units",
+    "mở khóa": "unlock",
+    "tạm dừng": "suspend",
+    "Khóa hàng loạt": "Bulk lock",
+    "Áp dụng cho các tài khoản sau:": "Applies to these accounts:",
+    "Lý do khóa": "Lock reason",
+    "Lý do mở khóa": "Unlock reason",
+    "Tình trạng điểm danh của bạn trong các cuộc họp đang diễn ra hoặc đã kết thúc. Bấm \"Xem ghi nhận\" để xem ảnh camera nhận diện bạn quanh phòng họp.": "Your attendance status for meetings in progress or ended. Select \"View records\" to see camera images that recognized you near the meeting room.",
+    "Xem ghi nhận": "View records",
+    "Không tải được báo cáo chuyên cần": "Could not load the attendance report",
+    "phê duyệt": "approve",
+    "từ chối": "reject",
+    "Chọn tất cả yêu cầu chờ duyệt trên trang": "Select all pending requests on this page",
+    "Chọn tất cả yêu cầu chờ duyệt (": "Select all pending requests (",
+    "Yêu cầu bị trùng lịch cần duyệt từng cái trong chi tiết": "Conflicting requests must be reviewed one by one in their details",
+    "yêu cầu trùng lịch — mở chi tiết để duyệt riêng": "conflicting requests — open details to review individually",
+    "Các yêu cầu sau không trùng lịch và sẽ được phê duyệt:": "These requests have no conflicts and will be approved:",
+    "Các yêu cầu sau sẽ bị từ chối:": "These requests will be rejected:",
+    "Ghi chú phê duyệt (tùy chọn)": "Approval note (optional)",
+    "Không cần": "Not required",
+    "Gửi lý do tại trang chi tiết cuộc họp, mục “Tình trạng điểm danh”, nút “Gửi lý do” — trong vòng 24 giờ sau khi cuộc họp kết thúc": "Submit a reason on the meeting detail page, under “Attendance status”, using “Submit reason” — within 24 hours after the meeting ends",
+    "Chưa gửi lý do": "No reason submitted",
+    "Số được mời": "Invited",
+    "Ghi nhận của bạn": "Your records",
+    "Tình trạng điểm danh và các lượt camera nhận diện bạn quanh phòng họp (camera trong phòng và hành lang gần phòng), từ 30 phút trước giờ bắt đầu đến 15 phút sau giờ kết thúc.": "Your attendance status and camera sightings near the meeting room (in-room and nearby corridor cameras), from 30 minutes before the start to 15 minutes after the end.",
+    "Tổng lượt qua (mọi khu)": "Total passes (all zones)",
+    "Lượt qua": "Passes",
+    "Số lần người đi qua vạch đếm của camera (vào + ra); 1 người đi vào rồi đi ra = 2 lượt": "Times people crossed the camera counting line (in + out); one person entering and leaving = 2 passes",
+    "Số lượt qua lớn nhất trong 1 phút": "Highest number of passes in 1 minute",
+    "Số lượt qua trong từng mốc phút": "Passes in each minute",
+    "Số lượt qua theo giờ": "Passes by hour",
+    "vô hiệu": "disable",
+    "đối tượng": "people",
+    "Các đối tượng sau sẽ bị xóa khỏi danh sách giám sát:": "These people will be removed from the watchlist:",
+    "Áp dụng cho các đối tượng sau:": "Applies to these people:",
+    "Các biển số sau sẽ bị xóa khỏi danh sách kiểm soát (không hoàn tác được):": "These plates will be removed from the control list (cannot be undone):",
+    "Áp dụng cho các biển số sau:": "Applies to these plates:",
+    "Áp dụng cho các biển số sau": "Applies to these plates",
+    "Thao tác với xe đã chọn": "Actions for selected vehicles",
+    "(không hoàn tác được)": "(cannot be undone)",
+    "Lý do (dùng chung cho tất cả) *": "Reason (applies to all) *",
     "Dùng lại mặc định": "Use defaults again",
     "Chưa có tên": "No name",
     "Camera": "Camera",
-    "Giờ vào học và ngưỡng đi muộn chỉ áp dụng khi điểm danh lớp tự động bằng khuôn mặt, chức năng này hiện chưa bật. Khi điểm danh tay, giảng viên tự chọn trạng thái.": "Class start time and late threshold apply only to automatic face-based class attendance, which is not enabled yet. For manual attendance, the lecturer selects the status.",
     "Để trống thì theo thời khóa biểu. Nhập giờ nếu lớp này cần giờ vào học khác thời khóa biểu.": "Leave blank to follow the timetable. Enter a time only if this class starts at a different time.",
     "Phòng chưa có người": "Empty rooms",
     "Cảnh báo phòng chưa có người": "Empty room alert",
@@ -9020,6 +9130,86 @@
     "Mật khẩu không có chữ có dấu. Tắt bộ gõ tiếng Việt rồi nhập lại": "The password has no accented letters. Turn off the Vietnamese keyboard and type it again"
   },
   "templates": [
+    [
+      "Số giờ tự đóng của \"{0}\" phải là số nguyên từ 0 đến 8760.",
+      "Auto-close hours for \"{0}\" must be a whole number from 0 to 8760."
+    ],
+    [
+      "Số giờ tự đóng: {0}",
+      "Auto-close hours: {0}"
+    ],
+    [
+      "Thao tác với {0} đã chọn",
+      "Actions for selected {0}"
+    ],
+    [
+      "Đã {0} {1} mục.",
+      "Done ({0}): {1} items."
+    ],
+    [
+      "Đã {0} {1}/{2} mục. {3} mục lỗi — {4}",
+      "Done ({0}): {1}/{2} items. {3} failed — {4}"
+    ],
+    [
+      "Gõ để tìm {0}…",
+      "Type to find {0}…"
+    ],
+    [
+      "Hằng quý, ngày {0} tháng 1/4/7/10 {1}",
+      "Quarterly, day {0} of Jan/Apr/Jul/Oct {1}"
+    ],
+    [
+      "Mỗi học kỳ, ngày {0} tháng {1} {2}",
+      "Every semester, day {0} of month {1} {2}"
+    ],
+    [
+      "Hằng năm, ngày {0} tháng {1} {2}",
+      "Yearly, day {0} of month {1} {2}"
+    ],
+    [
+      "từ {0}",
+      "from {0}"
+    ],
+    [
+      "Xem hành trình lúc {0}",
+      "View journey at {0}"
+    ],
+    [
+      "{0} ({1} lượt; đỉnh {2} lượt/phút lúc {3})",
+      "{0} ({1} passes; peak {2} per minute at {3})"
+    ],
+    [
+      "{0}; màu đậm = đông hơn (so với ô đông nhất = {1} lượt).",
+      "{0}; darker = busier (compared with the busiest cell = {1} passes)."
+    ],
+    [
+      "Số lượt qua trung bình mỗi ngày theo giờ ({0} ngày)",
+      "Average daily passes by hour ({0} days)"
+    ],
+    [
+      "Lượt qua theo khu vực × phút ({0} phút gần nhất)",
+      "Passes by zone × minute (last {0} minutes)"
+    ],
+    [
+      "Lượt qua theo khu vực × giờ (TB mỗi ngày, {0} ngày)",
+      "Passes by zone × hour (daily average, {0} days)"
+    ],
+    [
+      "{0} lượt qua",
+      "{0} passes"
+    ],
+    [
+      "{0} {1} đối tượng",
+      "{0} {1} people"
+    ],
+    [
+      "Đã {0} {1}/{2} xe. {3} xe lỗi — {4}",
+      "Done ({0}): {1}/{2} vehicles. {3} failed — {4}"
+    ],
+    [
+      "Đã {0} {1} xe.",
+      "Done ({0}): {1} vehicles."
+    ],
     [
       "{0} giờ",
       "{0} h"

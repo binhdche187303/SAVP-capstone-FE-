@@ -1,5 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import auto from '../../i18n/en.auto.json';
+import en from '../../i18n/en';
+import { createTranslator } from '../../i18n/domTranslator';
+import { templatesOf } from '../../i18n';
 import SystemSettings from './SystemSettings';
 import { getSystemConfigs, getChannelMaps, getRooms, getZones, updateSystemConfig, getEmptyRoomAlertConfig, updateEmptyRoomAlertConfig, getSecurityAlertsConfig, updateSecurityAlertsConfig, updateChannelMap } from '../../service/sysAdminServices';
 import { fetchClassAttendanceClasses, fetchClassAttendanceSettings, getClassAttendanceSettings, updateClassAttendanceSettings } from '../../service/classAttendanceService';
@@ -338,6 +342,33 @@ describe('cấu hình riêng một lớp', () => {
             { classStartTime: null, lateThresholdMinutes: null, autoScanIntervalSeconds: null }, 'c1', 'K1'));
         await waitFor(() => expect(screen.queryByRole('button', { name: 'Dùng lại mặc định' })).not.toBeInTheDocument());
     });
+});
+
+test('tiếng Anh: mọi chữ giao diện ở dòng kênh và tab lớp học đều có bản dịch', async () => {
+    const { translate } = createTranslator({ statics: { ...auto.statics, ...en }, templates: [...auto.templates, ...templatesOf(en)] });
+    const missing = (root) => {
+        const out = [];
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const text = walker.currentNode.nodeValue;
+            if (/[à-ỹđ]/i.test(translate(text) ?? text)) out.push(text);
+        }
+        return out;
+    };
+    getChannelMaps.mockResolvedValue({ success: true, data: [
+        { key: 'ivss.channel_direction_map', value: { 3: 'leave' } },
+        { key: 'ivss.channel_zone_map', value: { 3: 'gone' }, missing: { gone: 'Cong chinh' } },
+    ] });
+    openSettings();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cấu hình Camera & Cảm biến' }));
+    const cells = document.querySelectorAll('tbody td');
+    const detail = [...cells].find(cell => cell.textContent.includes('Cong chinh'));
+    expect(detail).toHaveTextContent('Khu vực đã xóa (tên cũ: Cong chinh), cần chọn lại · Ra');
+    expect(missing(detail)).toEqual([]);
+    expect([...detail.childNodes].map(n => translate(n.textContent) ?? n.textContent).join('')).toBe('Deleted zone (former name: Cong chinh), please select again · Out');
+    fireEvent.click(screen.getByRole('button', { name: 'Cấu hình lớp học' }));
+    const heading = screen.getByRole('heading', { name: 'Cấu hình điểm danh lớp học' });
+    expect(missing(heading.parentElement.parentElement)).toEqual([]);
 });
 
 test('ghi rõ giờ vào học và ngưỡng đi muộn chỉ dùng cho điểm danh tự động', async () => {

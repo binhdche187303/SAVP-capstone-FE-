@@ -2,7 +2,7 @@ import LoadingState from '../../components/common/LoadingState';
 import ResponsiveTable from '../../components/common/ResponsiveTable';
 import PaginationFooter, { PaginationRegion } from '../../components/common/PaginationFooter';
 import { Settings, Camera, DoorOpen, GraduationCap, Plus, Trash2, Pencil, X, Loader2 } from 'lucide-react';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -456,7 +456,7 @@ const SystemSettings = () => {
         setError(null);
         setSuccessMessage(null);
         return saveClassSettings({ classStartTime: null, lateThresholdMinutes: null, autoScanIntervalSeconds: null },
-            `${targetLabel(selectedAttendanceTarget)} đã dùng lại cấu hình mặc định.`);
+            'Lớp này đã dùng lại cấu hình mặc định.');
     };
 
     const handleSaveClassAttendanceConfig = async () => {
@@ -493,7 +493,7 @@ const SystemSettings = () => {
         }
         await saveClassSettings(changes, isGlobalClassTarget
             ? 'Đã lưu cấu hình mặc định cho mọi lớp.'
-            : `Đã lưu cấu hình riêng cho ${targetLabel(selectedAttendanceTarget)}.`);
+            : 'Đã lưu cấu hình riêng cho lớp này.');
     };
 
     const validateConfigs = (data) => {
@@ -636,20 +636,23 @@ const SystemSettings = () => {
     // ============================================================
 
     // Phòng/khu vực không còn trong danh sách: nói rõ phải làm gì, không hiện mã.
-    const missingLabel = (kind, id) => {
-        if (!(id in missingPlaces)) return `Chưa tải được tên ${kind.toLowerCase()}`;
-        const oldName = missingPlaces[id] ? ` (tên cũ: ${missingPlaces[id]})` : '';
-        return `${kind} đã xóa${oldName}, cần chọn lại`;
+    // Trả từng mảnh chữ riêng (không ghép chuỗi) để bản tiếng Anh dịch được phần giao diện, giữ nguyên tên riêng.
+    const missingParts = (kind, id) => {
+        if (!(id in missingPlaces)) return [`Chưa tải được tên ${kind.toLowerCase()}`];
+        const oldName = missingPlaces[id];
+        return [`${kind} đã xóa`, ...(oldName ? [' (tên cũ: ', oldName, ')'] : []), ', cần chọn lại'];
     };
 
-    const getRoomName = (roomId) => {
+    const roomParts = (roomId) => {
         const room = rooms.find(r => (r.id || r.roomId) === roomId);
-        return room?.roomName || room?.room_name || missingLabel('Phòng', roomId);
+        const name = room?.roomName || room?.room_name;
+        return name ? [name] : missingParts('Phòng', roomId);
     };
 
-    const getZoneName = (zoneId) => {
+    const zoneParts = (zoneId) => {
         const zone = zones.find(z => z.id === zoneId);
-        return zone?.zoneName || zone?.zone_name || missingLabel('Khu vực', zoneId);
+        const name = zone?.zoneName || zone?.zone_name;
+        return name ? [name] : missingParts('Khu vực', zoneId);
     };
 
     // Suy ra vai trò hiện tại của 1 channelId từ 4 map — dùng để hiển thị danh sách và mở form Sửa.
@@ -686,17 +689,17 @@ const SystemSettings = () => {
         const inferred = inferChannelRole(channelId, maps);
         switch (inferred.role) {
             case 'checkin_out':
-                return `${getRoomName(inferred.roomId)} · ${DIRECTION_LABELS[inferred.direction] || inferred.direction}`;
+                return [...roomParts(inferred.roomId), ' · ', DIRECTION_LABELS[inferred.direction] || inferred.direction];
             case 'zone':
-                return getZoneName(inferred.zoneId);
+                return zoneParts(inferred.zoneId);
             case 'headcount':
-                return getRoomName(inferred.roomId);
+                return roomParts(inferred.roomId);
             case 'gate':
-                return `${getZoneName(inferred.zoneId)} · ${DIRECTION_LABELS[inferred.direction] || inferred.direction}`;
+                return [...zoneParts(inferred.zoneId), ' · ', DIRECTION_LABELS[inferred.direction] || inferred.direction];
             case 'conflict':
-                return `${getRoomName(inferred.roomId)} ↔ ${getZoneName(inferred.zoneId)}`;
+                return [...roomParts(inferred.roomId), ' ↔ ', ...zoneParts(inferred.zoneId)];
             default:
-                return '—';
+                return ['—'];
         }
     };
 
@@ -1392,7 +1395,7 @@ const SystemSettings = () => {
                                     Ngưỡng đi muộn và chu kỳ cập nhật áp dụng chung cho mọi lớp; giờ vào học lấy theo thời khóa biểu. Có thể đặt riêng cho từng lớp khi cần.
                                 </p>
                                 <p className="text-xs font-semibold text-amber-700 mt-1">
-                                    Giờ vào học và ngưỡng đi muộn chỉ áp dụng khi điểm danh lớp tự động bằng khuôn mặt, chức năng này hiện chưa bật. Khi điểm danh tay, giảng viên tự chọn trạng thái.
+                                    Giờ vào học và ngưỡng đi muộn chỉ áp dụng khi điểm danh lớp tự động bằng khuôn mặt. Hệ thống hiện chưa có chức năng này; khi điểm danh tay, giảng viên tự chọn trạng thái.
                                 </p>
                             </div>
 
@@ -1407,7 +1410,7 @@ const SystemSettings = () => {
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-semibold border ${isGlobalClassTarget ? 'bg-action-blue text-white border-action-blue' : 'bg-white text-midnight-indigo border-platinum-tint'}`}>
-                                            {isGlobalClassTarget ? 'Đang sửa: Mặc định cho mọi lớp' : `Đang sửa riêng: ${targetLabel(selectedAttendanceTarget)}`}
+                                            {isGlobalClassTarget ? 'Đang sửa: Mặc định cho mọi lớp' : <span>Đang sửa riêng:{' '}{targetLabel(selectedAttendanceTarget)}</span>}
                                         </span>
                                         {!isGlobalClassTarget && (
                                             <button type="button" onClick={() => setSelectedClassAttendanceClassId('')} className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-platinum-tint bg-white text-slate-blue hover:text-action-blue">
@@ -1728,7 +1731,7 @@ const SystemSettings = () => {
                                                                     {ROLE_LABELS[row.role] || row.role}
                                                                 </span>
                                                             </td>
-                                                            <td className={`px-3 py-2.5 text-left ${row.detail.includes('cần chọn lại') ? 'text-red-600 font-semibold' : 'text-slate-blue'}`}>{row.detail}</td>
+                                                            <td className={`px-3 py-2.5 text-left ${row.detail.includes(', cần chọn lại') ? 'text-red-600 font-semibold' : 'text-slate-blue'}`}>{row.detail.map((part, i) => <Fragment key={i}>{part}</Fragment>)}</td>
                                                             <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                                                 <button
                                                                     type="button"
